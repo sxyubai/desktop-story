@@ -55,8 +55,23 @@ Desktop Story Studio 是一个**帧驱动、确定性可回放**的桌面剧情�
 | [botoxparty/XP.css](https://github.com/botoxparty/XP.css) | 3.2k star，活跃 | **MIT**，纯 CSS 无 JS，框架无关 | XP/98 控件样式框架 | **M2 首选参考**：标题栏、按钮、输入框、边框、阴影、配色规范 |
 | [React95/React95](https://github.com/React95/React95) | 3.9k star，活跃 | 代码 **MIT**；美术素材归 Microsoft | React Win95 组件库 | 组件化与控件状态参考；95 风格不等于 XP，样式不能直接套 |
 
-### 2.3 桌面 OS 模拟（只读思路，不引依赖）
+### 2.3 Win11 桌面与现代控件参考（M2.1 / M2.2）
 
+> 下列为外部转述清单，star / 许可证 / 活跃度未独立核验；M2.1 开工前 clone 核对 README、LICENSE 与源码结构。
+
+| 项目 | 技术栈 / 许可（待核） | 定位 | 借鉴层次 | 结论 |
+| --- | --- | --- | --- | --- |
+| Disdero/win11React | React 17 + Redux + SCSS；标注 CC0-1.0 | 完整 Win11 仿桌面：桌面 / 右键 / 开始菜单 / 搜索 / 小组件 / 任务栏 / 日历 / 商店 / 终端 / 计算器 / 记事本 / 资源管理器 / 设置 / 窗口拖动缩放吸附 / 主题壁纸 | 视觉 + 整体结构 | M2.1 整体桌面蓝本；React 17 与我们 18 不一致，不搬整项目 |
+| gbFinch/windows-11-web-ui | React + TS + Vite；标注 MIT | 桌面 / 任务栏 / 开始菜单 / 可拖动缩放窗口 / 资源管理器 / CSS Design Tokens，含 Vitest | 组件 + 代码组织 | M2.1 组件拆分、主题变量、窗口交互参考；仅少量提交，不作成熟架构依据 |
+| microsoft/fluentui | 微软官方；MIT | Fluent UI React v9 / Web Components：Button / Dialog / Menu / Tooltip / Input / Checkbox / Tab / Dropdown / 主题色 | 组件 + 规范 | M2.1/M2.2 现代控件细节参考；不让 Fluent 接管整个桌面 |
+| fluent-org/fluent-windows | 第三方；标注 MIT，成熟度待核 | Fluent 风格 React 组件库、主题提供器、Hooks | 组件补充 | M2.2 可选补充，不作核心依赖 |
+| chrishtu/windows11 | TS + HTML + CSS；标注 MIT | 主题 / 壁纸 / 窗口标签 / 文件拖放 / 资源管理器 | 交互补充 | M2.2 资源管理器交互参考，不作主架构 |
+
+**M2.1 推荐组合**：win11React 定整体观感，windows-11-web-ui 参考 React + TS 组织与主题变量，Fluent UI 参考控件细节。
+
+**引入原则**：不把任何一个整套项目作为桌面实现；保留现有 M1 WM，只借鉴视觉；Win11 样式拆成独立主题 Token，经现有 WindowShell / WindowLayer / Taskbar 等原语实现，不改 M1 运行时契约。开源代码许可证不覆盖其中图片 / 字体 / 图标 / 商标素材，分发前逐项核查。
+
+### 2.4 桌面 OS 模拟（只读思路，不引依赖）
 | 项目 | 成熟度 | 许可证 | 定位 | 可借鉴点 |
 | --- | --- | --- | --- | --- |
 | [Devildonia/windows-app-center](https://github.com/Devildonia/windows-app-center) | 1 star，个人 | MIT | Vite+Three.js+Rapier 3D 沙盒，Worker/iframe 隔离、OPFS 文件系统 | 模块化进程/文件系统思路；3D 与进程隔离与我们 2D 确定性引擎差异大，不引代码 |
@@ -90,7 +105,8 @@ Desktop Story Studio 是一个**帧驱动、确定性可回放**的桌面剧情�
 
 | 里程碑 | 主要参考 | 用途 |
 | --- | --- | --- |
-| M2 XP Theme + 视觉资产 | XP.css、React95 | XP 控件规范、React 组件化参考、素材目录与来源记录 |
+| M2.1 Win11 Host 桌面 | win11React、windows-11-web-ui、Fluent UI | 整体观感、React+TS 组件组织、主题变量、现代控件细节 |
+| M2.3 XP Theme + 视觉资产 | XP.css、React95 | XP 控件规范、React 组件化参考、素材目录与来源记录 |
 | M3 App Plugin + QQ 专项 | DhruvinSarkar.dev、retro-os、Win95 | 聊天/通知/气泡/窗口任务栏交互细节 |
 | M5 Remotion Renderer | Remotion（主）、open-motion（备选跟踪）、givemotion（自审思路） | 帧渲染、音画同步、批量渲染、质量自审 |
 | 桌面架构 | windows-app-center、Win95、EmuOS（仅思路） | 模块化组织、应用注册、资产清单做法 |
@@ -111,6 +127,7 @@ Desktop Story Studio 是一个**帧驱动、确定性可回放**的桌面剧情�
 - [ ] 各参考项目源码目录结构、核心组件、测试覆盖、最近提交质量（对应里程碑前 clone 核对）。
 - [ ] EmuOS 根许可与 GPL 依赖清查。
 - [ ] DhruvinSarkar.dev LICENSE 文件复核。
+- [ ] win11React / windows-11-web-ui / fluent-windows / chrishtu/windows11 的 LICENSE、star、活跃度与源码结构核验（M2.1 开工前）。
 - [ ] Remotion 5.0 新许可条款细查。
 - [ ] Remotion 与现有 Electron + Vite 工程的集成方式（M5 前验证）。
 
