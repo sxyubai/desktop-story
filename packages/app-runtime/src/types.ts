@@ -3,8 +3,8 @@
  *
  * 分层：
  * - AppDefinition：纯 TypeScript 状态逻辑（初始状态 + Command 归约）。
- * - AppRegistry：实例化注册表，内部受控类型擦除，对外保持泛型。
- * - AppRenderer：仅在 apps/studio 渲染层，按 appType 映射展示 State。
+ * - AppRegistry：实例化注册表，内部受控类型擦除，对外返回擦除定义形状。
+ * - AppRenderer：仅在 apps/studio 渲染层，按 appType 经适配器守卫展示 State。
  */
 
 /** 一条应用内命令（由 StoryEvent 适配层转换而来，不直接暴露事件结构）。 */
