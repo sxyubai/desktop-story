@@ -1,10 +1,12 @@
 {
-  "version": "1.0",
+  "schemaVersion": "1.0",
   "theme": "windows-xp",
   "meta": {
     "title": "空白占位·第一集（引擎内核验证）",
     "note": "虚构样品，人物与机构均为虚构",
-    "fps": 24,
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
     "clock": "2004/10/11  22:47",
     "caption": "【引擎验证】React/TS 内核 + 主题层 + 应用插件 + Story JSON 驱动"
   },
@@ -18,7 +20,7 @@
   },
   "scene": {
     "id": "scene-001",
-    "duration": 60,
+    "durationFrames": 1800,
     "windows": [
       {
         "id": "qq",
@@ -67,26 +69,33 @@
     ],
     "events": [
       {
-        "time": 2.0,
+        "id": "evt-01",
+        "frame": 60,
+        "priority": 0,
         "type": "chat.receive",
         "target": "qq",
         "payload": { "who": "other", "text": "小陈，明天中午交不上 600 就换锁。" }
       },
       {
-        "time": 10.0,
+        "id": "evt-02",
+        "frame": 300,
+        "priority": 0,
         "type": "chat.send",
         "target": "qq",
         "payload": { "who": "me", "text": "我手上只有 190，还差 410。" }
       },
-
       {
-        "time": 5.0,
+        "id": "evt-03",
+        "frame": 150,
+        "priority": 0,
         "type": "chat.send",
         "target": "ai",
         "payload": { "who": "me", "text": "我怎么回到 2004 年了？还能回去吗？" }
       },
       {
-        "time": 13.0,
+        "id": "evt-04",
+        "frame": 390,
+        "priority": 0,
         "type": "chat.receive",
         "target": "ai",
         "payload": {
@@ -96,13 +105,17 @@
         }
       },
       {
-        "time": 19.0,
+        "id": "evt-05",
+        "frame": 570,
+        "priority": 0,
         "type": "chat.send",
         "target": "ai",
         "payload": { "who": "me", "text": "这年代夜里上哪儿找活？" }
       },
       {
-        "time": 25.0,
+        "id": "evt-06",
+        "frame": 750,
+        "priority": 0,
         "type": "chat.receive",
         "target": "ai",
         "payload": {
@@ -113,13 +126,17 @@
         }
       },
       {
-        "time": 31.0,
+        "id": "evt-07",
+        "frame": 930,
+        "priority": 0,
         "type": "chat.send",
         "target": "ai",
         "payload": { "who": "me", "text": "行，先找个群试试。" }
       },
       {
-        "time": 36.0,
+        "id": "evt-08",
+        "frame": 1080,
+        "priority": 0,
         "type": "chat.receive",
         "target": "ai",
         "payload": {
@@ -130,14 +147,25 @@
         }
       },
       {
-        "time": 41.0,
+        "id": "evt-09",
+        "frame": 1230,
+        "priority": 0,
         "type": "chat.send",
         "target": "ai",
         "payload": { "who": "me", "text": "这个排版候选第一个老是空的。" }
       },
-      { "time": 46.0, "type": "window.open", "target": "logtable", "payload": {} },
       {
-        "time": 46.0,
+        "id": "evt-10",
+        "frame": 1380,
+        "priority": 0,
+        "type": "window.open",
+        "target": "logtable",
+        "payload": {}
+      },
+      {
+        "id": "evt-11",
+        "frame": 1380,
+        "priority": 1,
         "type": "logtable.set",
         "target": "logtable",
         "payload": {
@@ -149,7 +177,9 @@
         }
       },
       {
-        "time": 46.0,
+        "id": "evt-12",
+        "frame": 1380,
+        "priority": 2,
         "type": "chat.receive",
         "target": "ai",
         "payload": {
@@ -160,7 +190,9 @@
         }
       },
       {
-        "time": 53.0,
+        "id": "evt-13",
+        "frame": 1590,
+        "priority": 0,
         "type": "chat.receive",
         "target": "ai",
         "payload": {
@@ -169,9 +201,10 @@
           "text": "我断过它一次，防火墙拦住，它一秒内又连回来了。"
         }
       },
-
       {
-        "time": 29.0,
+        "id": "evt-14",
+        "frame": 870,
+        "priority": 0,
         "type": "notepad.set",
         "target": "notepad",
         "payload": {
@@ -184,20 +217,62 @@
           ]
         }
       },
-
       {
-        "time": 41.0,
+        "id": "evt-15",
+        "frame": 1230,
+        "priority": 0,
         "type": "candidate.show",
         "target": "candidate",
         "payload": { "pinyin": "bie ji", "options": ["", "别", "急"], "emptyDelay": 0.3 }
       },
-
-      { "time": 0.5, "type": "mouse.move", "target": "cursor", "payload": { "x": 220, "y": 200 } },
-      { "time": 9.0, "type": "mouse.move", "target": "cursor", "payload": { "x": 320, "y": 330 } },
-      { "time": 18.0, "type": "mouse.move", "target": "cursor", "payload": { "x": 860, "y": 220 } },
-      { "time": 30.0, "type": "mouse.move", "target": "cursor", "payload": { "x": 220, "y": 520 } },
-      { "time": 41.0, "type": "mouse.move", "target": "cursor", "payload": { "x": 420, "y": 600 } },
-      { "time": 52.0, "type": "mouse.move", "target": "cursor", "payload": { "x": 900, "y": 400 } }
+      {
+        "id": "evt-16",
+        "frame": 15,
+        "priority": 0,
+        "type": "mouse.move",
+        "target": "cursor",
+        "payload": { "x": 220, "y": 200 }
+      },
+      {
+        "id": "evt-17",
+        "frame": 270,
+        "priority": 0,
+        "type": "mouse.move",
+        "target": "cursor",
+        "payload": { "x": 320, "y": 330 }
+      },
+      {
+        "id": "evt-18",
+        "frame": 540,
+        "priority": 0,
+        "type": "mouse.move",
+        "target": "cursor",
+        "payload": { "x": 860, "y": 220 }
+      },
+      {
+        "id": "evt-19",
+        "frame": 900,
+        "priority": 0,
+        "type": "mouse.move",
+        "target": "cursor",
+        "payload": { "x": 220, "y": 520 }
+      },
+      {
+        "id": "evt-20",
+        "frame": 1230,
+        "priority": 0,
+        "type": "mouse.move",
+        "target": "cursor",
+        "payload": { "x": 420, "y": 600 }
+      },
+      {
+        "id": "evt-21",
+        "frame": 1560,
+        "priority": 0,
+        "type": "mouse.move",
+        "target": "cursor",
+        "payload": { "x": 900, "y": 400 }
+      }
     ]
   }
 }

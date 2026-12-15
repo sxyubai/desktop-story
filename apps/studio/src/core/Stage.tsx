@@ -1,12 +1,12 @@
 import type { StoryFile } from "@dss/core";
-import { computeState } from "@dss/story-runtime";
+import { getStateAtFrame } from "@dss/story-runtime";
 import { getTheme } from "@dss/theme-runtime";
 import { WindowShell } from "./WindowShell";
 
 /** 桌面舞台：按某一帧状态渲染全部窗口、图标、候选条、鼠标、任务栏 */
-export function Stage({ story, t }: { story: StoryFile; t: number }) {
+export function Stage({ story, frame }: { story: StoryFile; frame: number }) {
   const theme = getTheme(story.theme);
-  const state = computeState(story, t);
+  const state = getStateAtFrame(story, frame);
   const wp = theme.wallpaper;
   const bg =
     wp.kind === "gradient"

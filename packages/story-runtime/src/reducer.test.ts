@@ -1,8 +1,18 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { validateStory, initialState, computeState } from "./reducer";
+import {
+  validateStory,
+  initialState,
+  sortEvents,
+  getStateAtFrame,
+} from "./reducer";
 import { registerApp } from "@dss/app-runtime";
-import type { StoryFile } from "@dss/core";
-import type { AppPlugin, ChatMessage } from "@dss/core";
+import {
+  secondsToFrames,
+  framesToSeconds,
+  assertFrame,
+} from "@dss/core";
+import type { StoryFile, AppPlugin, ChatMessage } from "@dss/core";
+import { validateStorySchema, migrateLegacyStory } from "@dss/story-schema";
 
 const chatApp: AppPlugin<{ messages: { who: string; text: string }[] }, ChatMessage> = {
   type: "chat",
@@ -19,13 +29,13 @@ beforeAll(() => {
 
 function makeStory(overrides: Partial<StoryFile["scene"]> = {}): StoryFile {
   return {
-    version: "1.0",
+    schemaVersion: "1.0",
     theme: "windows-xp",
-    meta: { title: "测试", fps: 24, clock: "2004/10/11 22:47" },
+    meta: { title: "测试", fps: 30, width: 1920, height: 1080, clock: "2004/10/11 22:47" },
     desktop: { icons: [] },
     scene: {
       id: "scene-001",
-      duration: 60,
+      durationFrames: 1800,
       windows: [
         {
           id: "qq",
@@ -41,13 +51,17 @@ function makeStory(overrides: Partial<StoryFile["scene"]> = {}): StoryFile {
       ],
       events: [
         {
-          time: 2,
+          id: "e1",
+          frame: 60,
+          priority: 0,
           type: "chat.receive",
           target: "qq",
           payload: { who: "other", text: "房租 600" },
         },
         {
-          time: 10,
+          id: "e2",
+          frame: 300,
+          priority: 0,
           type: "chat.send",
           target: "qq",
           payload: { who: "me", text: "只有 190" },
@@ -58,55 +72,167 @@ function makeStory(overrides: Partial<StoryFile["scene"]> = {}): StoryFile {
   };
 }
 
-describe("validateStory", () => {
+describe("时间转换", () => {
+  it("30fps 下 1 秒 = 30 帧", () => {
+    expect(secondsToFrames(1, 30)).toBe(30);
+  });
+  it("30fps 下 60 秒 = 1800 帧", () => {
+    expect(secondsToFrames(60, 30)).toBe(1800);
+  });
+  it("framesToSeconds / secondsToFrames 基本往返", () => {
+    for (const f of [0, 30, 180, 1800]) {
+      expect(secondsToFrames(framesToSeconds(f, 30), 30)).toBe(f);
+    }
+  });
+  it("非负整数帧号断言：负数与非整数被拒绝", () => {
+    expect(() => assertFrame(-1)).toThrow();
+    expect(() => assertFrame(1.5)).toThrow();
+    expect(() => assertFrame(0)).not.toThrow();
+  });
+});
+
+describe("事件排序", () => {
+  it("同帧按 priority 升序，priority 相同按 id 稳定排序", () => {
+    const events = [
+      { id: "b", frame: 10, priority: 1, type: "chat.send" as const, target: "qq", payload: {} },
+      { id: "a", frame: 10, priority: 0, type: "chat.send" as const, target: "qq", payload: {} },
+      { id: "c", frame: 10, priority: 0, type: "chat.send" as const, target: "qq", payload: {} },
+      { id: "d", frame: 20, priority: 0, type: "chat.send" as const, target: "qq", payload: {} },
+    ];
+    expect(sortEvents(events).map((e) => e.id)).toEqual(["a", "c", "b", "d"]);
+  });
+
+  it("原始数组顺序不同，排序结果一致", () => {
+    const first = sortEvents([
+      { id: "x", frame: 5, priority: 0, type: "chat.send" as const, target: "qq", payload: {} },
+      { id: "y", frame: 1, priority: 0, type: "chat.send" as const, target: "qq", payload: {} },
+    ]);
+    const second = sortEvents([
+      { id: "y", frame: 1, priority: 0, type: "chat.send" as const, target: "qq", payload: {} },
+      { id: "x", frame: 5, priority: 0, type: "chat.send" as const, target: "qq", payload: {} },
+    ]);
+    expect(first).toEqual(second);
+  });
+});
+
+describe("validateStory 语义校验", () => {
   it("合法剧情返回空错误列表", () => {
     expect(validateStory(makeStory())).toEqual([]);
   });
 
-  it("缺失 theme 报错", () => {
-    const bad = makeStory() as unknown as Record<string, unknown>;
-    bad.theme = "";
-    expect(validateStory(bad as unknown as StoryFile).length).toBeGreaterThan(0);
-  });
-
   it("事件目标未在窗口声明时报错", () => {
     const story = makeStory({
-      events: [{ time: 1, type: "chat.receive", target: "ghost", payload: {} }],
+      events: [
+        { id: "g", frame: 1, priority: 0, type: "chat.receive", target: "ghost", payload: {} },
+      ],
     });
-    expect(validateStory(story).some((e) => e.includes("ghost"))).toBe(true);
+    expect(validateStory(story).some((e) => e.message.includes("ghost"))).toBe(true);
+  });
+
+  it("同一场景内重复 event id 被拒绝", () => {
+    const story = makeStory({
+      events: [
+        { id: "dup", frame: 1, priority: 0, type: "chat.receive", target: "qq", payload: {} },
+        { id: "dup", frame: 2, priority: 0, type: "chat.receive", target: "qq", payload: {} },
+      ],
+    });
+    expect(validateStory(story).some((e) => e.message.includes("重复"))).toBe(true);
+  });
+
+  it("事件帧超出场景时长被拒绝", () => {
+    const story = makeStory({
+      events: [
+        { id: "oob", frame: 2000, priority: 0, type: "chat.receive", target: "qq", payload: {} },
+      ],
+    });
+    expect(validateStory(story).some((e) => e.message.includes("超出场景"))).toBe(true);
   });
 });
 
-describe("computeState 确定性", () => {
+describe("getStateAtFrame 确定性", () => {
   it("同一帧多次计算结果一致", () => {
     const story = makeStory();
-    const a = computeState(story, 10);
-    const b = computeState(story, 10);
-    expect(a).toEqual(b);
+    expect(getStateAtFrame(story, 300)).toEqual(getStateAtFrame(story, 300));
   });
 
   it("不修改传入的 Story 数据", () => {
     const story = makeStory();
     const before = JSON.stringify(story);
-    computeState(story, 5);
+    getStateAtFrame(story, 150);
     expect(JSON.stringify(story)).toBe(before);
   });
 
-  it("按时间追加消息：2 秒后出现第一条，10 秒后出现第二条", () => {
+  it("按帧追加消息：60 帧前为空，300 帧前一条，之后两条", () => {
     const story = makeStory();
-    const early = computeState(story, 1);
-    expect((early.apps["qq"] as { messages: unknown[] }).messages).toHaveLength(0);
+    expect((getStateAtFrame(story, 30).apps["qq"] as { messages: unknown[] }).messages).toHaveLength(0);
+    expect((getStateAtFrame(story, 100).apps["qq"] as { messages: unknown[] }).messages).toHaveLength(1);
+    expect((getStateAtFrame(story, 400).apps["qq"] as { messages: unknown[] }).messages).toHaveLength(2);
+  });
 
-    const mid = computeState(story, 5);
-    expect((mid.apps["qq"] as { messages: unknown[] }).messages).toHaveLength(1);
-
-    const late = computeState(story, 12);
-    expect((late.apps["qq"] as { messages: unknown[] }).messages).toHaveLength(2);
+  it("随机顺序 seek，两次第 180 帧状态一致", () => {
+    const story = makeStory();
+    getStateAtFrame(story, 180);
+    getStateAtFrame(story, 30);
+    getStateAtFrame(story, 240);
+    const a = getStateAtFrame(story, 180);
+    getStateAtFrame(story, 0);
+    const b = getStateAtFrame(story, 180);
+    expect(a).toEqual(b);
   });
 
   it("initialState 为注册应用填充初始状态", () => {
     const state = initialState(makeStory());
     expect(state.apps["qq"]).toBeDefined();
     expect((state.apps["qq"] as { messages: unknown[] }).messages).toEqual([]);
+  });
+});
+
+describe("Schema 校验", () => {
+  it("合法样例通过 Zod 校验", () => {
+    const res = validateStorySchema(makeStory());
+    expect(res.ok).toBe(true);
+  });
+
+  it("非法帧号返回带字段路径的错误", () => {
+    const legacy = makeStory();
+    const events = legacy.scene.events.map((e) => ({ ...e }));
+    (events[0] as Record<string, unknown>).frame = -2;
+    const bad = { ...legacy, scene: { ...legacy.scene, events } };
+    const res = validateStorySchema(bad);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.issues[0].path).toContain("frame");
+    }
+  });
+});
+
+describe("旧版样例迁移", () => {
+  const legacy = {
+    version: "1.0",
+    theme: "windows-xp",
+    meta: { title: "旧版", fps: 24, clock: "2004/10/11" },
+    desktop: { icons: [] },
+    scene: {
+      id: "scene-001",
+      duration: 60,
+      windows: [
+        { id: "qq", app: "chat", title: "房东", x: 60, y: 110, w: 470, h: 300, visible: true, z: 10 },
+      ],
+      events: [
+        { time: 2.0, type: "chat.receive", target: "qq", payload: { who: "other", text: "A" } },
+        { time: 10.0, type: "chat.send", target: "qq", payload: { who: "me", text: "B" } },
+      ],
+    },
+  };
+
+  it("60 秒迁移为 1800 帧，事件时间顺序保留", () => {
+    const migrated = migrateLegacyStory(legacy, { fps: 30 });
+    expect(migrated.scene.durationFrames).toBe(1800);
+    expect(migrated.scene.events.map((e) => e.frame)).toEqual([60, 300]);
+    expect(migrated.scene.events.map((e) => (e.payload as { text: string }).text)).toEqual(["A", "B"]);
+  });
+
+  it("迁移后文档通过 Zod 校验", () => {
+    expect(validateStorySchema(migrateLegacyStory(legacy, { fps: 30 })).ok).toBe(true);
   });
 });

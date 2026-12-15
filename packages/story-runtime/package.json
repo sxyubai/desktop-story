@@ -12,7 +12,8 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@dss/app-runtime": "workspace:*",
     "@dss/core": "workspace:*",
-    "@dss/app-runtime": "workspace:*"
+    "@dss/story-schema": "workspace:*"
   }
 }

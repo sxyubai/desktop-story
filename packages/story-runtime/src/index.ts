@@ -4,5 +4,6 @@ export type {
   LogTableState,
   CandidateState,
   EngineState,
+  RuntimeIssue,
 } from "./reducer";
-export { validateStory, initialState, computeState } from "./reducer";
+export { validateStory, initialState, sortEvents, getStateAtFrame, computeState } from "./reducer";

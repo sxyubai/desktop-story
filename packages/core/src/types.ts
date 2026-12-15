@@ -93,10 +93,14 @@ export type StoryEventType =
   | "mouse.click"
   | "anomaly.flag";
 
-/** 单条时间轴事件 */
+/** 单条时间轴事件（整数帧模型） */
 export interface StoryEvent<Payload = unknown> {
-  /** 发生时间（秒） */
-  time: number;
+  /** 事件 id，场景内唯一 */
+  id: string;
+  /** 发生帧号（非负整数） */
+  frame: number;
+  /** 同帧执行优先级，升序；相同则按 id 稳定排序 */
+  priority: number;
   type: StoryEventType;
   /** 目标窗口/应用 id */
   target: string;
@@ -114,16 +118,26 @@ export interface ChatMessage {
 /** 场景定义 */
 export interface StoryScene {
   id: string;
-  duration: number;
+  /** 场景时长（帧数，非负整数） */
+  durationFrames: number;
   windows: WindowLayout[];
   events: StoryEvent[];
 }
 
-/** 剧情文件（DSDL 轻量版，带版本号供校验） */
+/** 剧情文件（DSDL，带 schemaVersion 供校验与迁移） */
 export interface StoryFile {
-  version: "1.0";
+  schemaVersion: "1.0";
   theme: string;
-  meta: { title: string; note?: string; fps: number; clock?: string; caption?: string };
+  /** 项目级时间与画布配置；fps 为每秒帧数，事件内部一律用帧 */
+  meta: {
+    title: string;
+    note?: string;
+    fps: number;
+    width: number;
+    height: number;
+    clock?: string;
+    caption?: string;
+  };
   desktop: { icons: DesktopIcon[] };
   scene: StoryScene;
 }

@@ -63,6 +63,7 @@ export default [
         beforeAll: "readonly",
         beforeEach: "readonly",
         afterAll: "readonly",
+        URL: "readonly",
       },
     },
   },
