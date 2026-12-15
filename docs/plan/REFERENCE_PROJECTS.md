@@ -1,7 +1,6 @@
 # 开源参考项目调研与选型原则（Desktop Story Studio）
 
-> 状态：表层核验（仓库存在性、定位、许可证、星标/活跃度）。源码级深读（目录/组件/测试/提交质量）在对应里程碑前补充。
-> 核验日期：2026-12-16。本文件随调研持续更新。
+> 状态：2026-12-16 M2.1 Gate A 已 clone 深读 win11React / windows-11-web-ui（commit 证据、组件树、状态、Token、测试见 `docs/research/M2.1-Win11-OpenSource-Research.md`）；fluentui / fluent-windows / chrishtu 三项仍为表层页面核验，深读留待对应里程碑。
 
 ## 一、定位与选型原则
 
@@ -61,8 +60,8 @@ Desktop Story Studio 是一个**帧驱动、确定性可回放**的桌面剧情�
 
 | 项目 | 技术栈 / 许可（核验） | 定位 | 借鉴层次 | 结论 |
 | --- | --- | --- | --- | --- |
-| [blueedgetechno/win11React](https://github.com/blueedgetechno/win11React) | **9.6k star，1448 commits，fork 1.3k，CC0-1.0**；React 17 + Redux，SCSS / CSS Modules + tailwind，图标 fontawesome；**2024-08-14 已归档只读，不再维护** | 完整 Win11 仿桌面：桌面 / 右键 / 开始菜单 / 搜索 / 小组件 / 任务栏 / 日历 / 商店 / 终端 / 计算器 / 记事本 / 资源管理器 / 设置 / 窗口拖动缩放吸附 / 主题壁纸 | 视觉 + 整体结构 | M2.1 整体桌面蓝本；React 17/Redux/归档状态不照搬；`Disdero/win11React` 疑为别名或镜像，clone 以 GitHub 实际重定向为准 |
-| [gbFinch/windows-11-web-ui](https://github.com/gbFinch/windows-11-web-ui) | **0 star，0 fork，仅 3 commits，MIT**；React + TS + Vite；**无状态管理库**，App 本地管理桌面选中 / 开始菜单 / 开窗状态；CSS Modules + CSS 变量 `src/styles/theme.css`；结构 Desktop / Taskbar / StartMenu / Window / ThisPcContent，`data/` 静态数组 | 桌面 / 任务栏 / 开始菜单 / 可拖动缩放窗口 / 资源管理器 / CSS Design Tokens，README 称含 Vitest | 组件 + 代码组织 | M2.1 组件拆分、主题变量、窗口交互参考；提交量极少、成熟度低，README 声称的右键菜单 / 拖拽吸附 / 音效 / 浅色主题须以源码为准，不作成熟架构依据 |
+| [blueedgetechno/win11React](https://github.com/blueedgetechno/win11React) | **9.6k star，1448 commits，fork 1.3k，CC0-1.0**；clone commit `afb02e79`（2024-08-11，已归档只读）；React 18.3.1 + Redux 4.2.1 + react-redux 8.1.3 + Sass 1.77 + FontAwesome 6.6，另含 Firebase/axios/sentry/tauri/react-player/i18next 等演示依赖；窗口状态为命令式 reducer（`size/hide/max/z/dim`、独立 z 层级 `hz`），拖动缩放为 DOM 直改 | 完整 Win11 仿桌面：桌面 / 右键 / 开始菜单 / 搜索 / 小组件 / 任务栏 / 日历 / 商店 / 终端 / 计算器 / 记事本 / 资源管理器 / 设置 / 窗口拖动缩放吸附 / 主题壁纸 | 视觉 + 整体结构 | M2.1 整体桌面蓝本；Redux、命令式状态机、独立 z 层级、DOM 直改拖动缩放不照搬；`Disdero/win11React` 别名在本次 clone 中未复现 |
+| [gbFinch/windows-11-web-ui](https://github.com/gbFinch/windows-11-web-ui) | **0 star，clone 实际仅 1 条提交**（`3d73c3a`，2026-02-28；GitHub 旧页面"3 commits"已过时），MIT；React 18.3.1 + TS 5.6 + Vite 6 + @fluentui/react-icons 2.0.258，**无状态管理库**，App 本地 useState；CSS Modules + CSS 变量 `src/styles/theme.css`；9 个 Vitest 测试文件（仅回调/渲染级）；任务栏图标与开始菜单点击在源码中未接线 | 桌面 / 任务栏 / 开始菜单 / 可拖动缩放窗口 / This PC / CSS Design Tokens，仅 This PC 一个可开窗应用，其余静态数据 | 组件 + 代码组织 | M2.1 组件拆分、主题变量分组、窗口交互姿态参考；成熟度低，README 功能清单以源码为准，不作成熟架构依据 |
 | microsoft/fluentui | 微软官方；MIT | Fluent UI React v9 / Web Components：Button / Dialog / Menu / Tooltip / Input / Checkbox / Tab / Dropdown / 主题色 | 组件 + 规范 | M2.1/M2.2 现代控件细节参考；不让 Fluent 接管整个桌面 |
 | fluent-org/fluent-windows | 第三方；标注 MIT，成熟度待核 | Fluent 风格 React 组件库、主题提供器、Hooks | 组件补充 | M2.2 可选补充，不作核心依赖 |
 | chrishtu/windows11 | TS + HTML + CSS；标注 MIT | 主题 / 壁纸 / 窗口标签 / 文件拖放 / 资源管理器 | 交互补充 | M2.2 资源管理器交互参考，不作主架构 |
@@ -127,7 +126,8 @@ Desktop Story Studio 是一个**帧驱动、确定性可回放**的桌面剧情�
 - [ ] 各参考项目源码目录结构、核心组件、测试覆盖、最近提交质量（对应里程碑前 clone 核对）。
 - [ ] EmuOS 根许可与 GPL 依赖清查。
 - [ ] DhruvinSarkar.dev LICENSE 文件复核。
-- [ ] win11React / windows-11-web-ui / fluent-windows / chrishtu/windows11 的 LICENSE、star、活跃度与源码结构核验（M2.1 开工前）。
+- [x] win11React / windows-11-web-ui 源码结构、commit、许可、测试覆盖（M2.1 Gate A 已完成，见研究报告）。
+- [ ] fluent-windows / chrishtu/windows11 的 LICENSE、star、活跃度与源码结构核验（M2.2/M2.3 前）。
 - [ ] Remotion 5.0 新许可条款细查。
 - [ ] Remotion 与现有 Electron + Vite 工程的集成方式（M5 前验证）。
 

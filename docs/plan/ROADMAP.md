@@ -287,7 +287,7 @@ yg = (yh - oy) / s
 - M1 已关闭（107 测试绿，typecheck/lint/test/build 四件套通过）。
 - 主计划 V1.1 架构评审通过；外部架构复核结论：现有运行时职责划分合理，不推翻重做；单桌面模型向 Host / Remote / Guest 多空间聚合扩展方向成立。
 - 下一步：从 **M2.1 Win11 Host 桌面视觉**开始；M2.4 完成即停，不提前进 M3。
-- 外部策划已出 M2.1 任务书（归档 `docs/plan/M2.1_taskbook_raw.md`），**当前尚未授权编码**；先做 Gate A 源码调研 → Gate B 方案人工审核，通过后才进 Gate C 编码。
+- 外部策划已出 M2.1 任务书（归档 `docs/plan/M2.1_taskbook_raw.md`）；**Gate A 源码调研已完成**（交付 `docs/research/M2.1-Win11-OpenSource-Research.md`，基线 107 passed 未变，未改主工程代码/依赖/主题）；当前进入 **Gate B 方案起草**，方案经审核通过前不进 Gate C 编码。
 
 ### M2.1 执行关卡（Gate A–D）
 
@@ -300,7 +300,7 @@ yg = (yh - oy) / s
 
 **审核五项重点**：① 是否真看两个项目源码而非复述 README；② 是否找到当前工程真实 WM 调用接口；③ 是否正确复用 `listTaskbar` 与 `taskbarClickAction`；④ Win11 Token 与 XP 主题是否隔离；⑤ 修改范围是否受控、不碰 M1 核心模块。
 
-**待核验**：两仓库 GitHub 页面已核（2026-12-16）——`blueedgetechno/win11React` 9.6k star / 1448 commits / CC0-1.0 / 2024-08 已归档只读；`gbFinch/windows-11-web-ui` 0 star / 3 commits / MIT / 无状态库。Gate A 仍须 clone 深读源码组件树、Token 与真实测试；`Disdero/win11React` 别名以 GitHub 重定向为准；web-ui 提交量极少，README 功能清单以源码为准。
+**Gate A 核验结论（2026-12-16，clone 深读，commit 证据见研究报告）**：`blueedgetechno/win11React` clone 成功，commit `afb02e79`（2024-08-11），CC0-1.0，React 18 + Redux 4.2 + Sass，命令式窗口状态（`size/hide/max/z/dim`、独立 z 层级），拖动缩放为 DOM 直改；视觉/布局可借鉴，状态机与 Redux 禁迁移。`gbFinch/windows-11-web-ui` clone 成功，commit `3d73c3a`（2026-02-28，**实际仅 1 条提交**，GitHub 旧页面"3 commits"已过时），MIT，React 18 + TS + Vite + @fluentui/react-icons，无状态库，App 本地 useState；独立 `zIndex` 禁迁移，Token 分组/组件拆分可借鉴；任务栏图标与开始菜单点击在源码中**未接线**，9 个测试文件仅回调/渲染级。`Disdero/win11React` 别名未复现（blueedgetechno 直连成功）。Fluent UI 仅读公开 Token 规范，未装包。
 
 ### 遗留优先级（均不阻塞 M2.1，不回头改 M1）
 
