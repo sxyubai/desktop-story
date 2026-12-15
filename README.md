@@ -1,8 +1,8 @@
 # Desktop Story Studio
 
-程序化桌面剧情视频引擎：用代码模拟 Windows 桌面，由 Story JSON 驱动窗口、聊天、鼠标、输入法与悬疑异常，确定性渲染为 MP4；后续由 AI 按自然语言生成剧情 JSON 自动出片。
+程序化桌面剧情视频引擎：用代码模拟桌面，由 Story JSON 驱动窗口、聊天、鼠标、输入法与剧情事件，确定性渲染为 MP4；后续由 AI 按自然语言生成剧情 JSON 自动出片。
 
-> 基线方案：《Desktop_Story_Studio_总体技术架构与开发计划_V1.0.md》。本仓库按该文档的分层与里程碑推进。
+**当前定位（双时代嵌套）**：现代 Windows 11 主机（Host）经远程控制软件（Remote Session）连入一台过去的 Windows XP 电脑（Guest），现代 AI 与年代差构成剧情爽点。完整路线、架构与约束见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
 
 ## 环境要求
 
@@ -12,27 +12,27 @@
 
 ## 技术栈（当前阶段）
 
-- React 18 + TypeScript 5.6 + Vite 5
+- React 18 + TypeScript 5.6 + Vite 5 / Electron 32
 - pnpm 9 workspace Monorepo
 - 纯函数时间轴 reducer（确定性状态计算，可按帧 seek）
 - 质量工具：ESLint 8 + Prettier 3 + Vitest 2
 - 统一日志接口（core，区分 main / preload / renderer / runtime）
-- 后续里程碑接入：Electron（外壳）、Remotion + FFmpeg（出片）、Zod（校验）、Playwright（端到端测试）
+- 后续里程碑接入：Remotion + FFmpeg（出片）、Playwright（端到端测试）
 
 ## 目录结构
 
 ```
-apps/studio/            React 渲染入口（预览舞台、窗口壳、内置应用）
+apps/studio/            React 渲染入口（预览舞台、窗口壳、内置应用、Electron 外壳）
 packages/
   core/                 基础类型契约 + 统一日志接口
+  app-runtime/          应用插件注册表（AppDefinition / AppRenderer）
+  theme-runtime/        主题注册表与主题参数
+  story-schema/         Story JSON 与 Zod schema
+  window-manager/       窗口层级/焦点/几何纯函数状态机
+  desktop-runtime/      桌面状态模型（图标 + WM 聚合）
   story-runtime/        剧情加载、事件调度、纯函数状态计算
-  app-runtime/          应用插件注册表
-  theme-runtime/        主题注册表与 XP 主题参数
   project/              项目读写与版本迁移（占位）
-  story-schema/         Story JSON 与 Zod schema（占位）
   timeline/             时间轴与帧计算（占位）
-  desktop-runtime/      桌面状态模型（占位）
-  window-manager/       窗口层级/焦点/状态（占位）
   anomaly-engine/       悬疑异常分类事件（占位）
   asset-manager/        资源解析（占位）
   ai-gateway/           模型 API 与结构化输出（占位）
@@ -59,25 +59,20 @@ pnpm test:watch       # Vitest 监听模式
 
 ## 当前里程碑进度
 
-- [x] M0 工程原型骨架：pnpm workspace、TS 基线、内核迁移、类型检查与构建通过
-- [x] M0.1 工程基线补齐：ESLint / Prettier / Vitest、基础测试、日志接口、Git 基线
-- [ ] M1.1 核心契约修正：整数帧、事件 Schema、注册表实例化、纯逻辑/React Renderer 分离
-- [ ] M1.2 桌面状态模型（DesktopState / WindowState / 焦点 / 层级）
-- [ ] M1.3 窗口管理器（open/close/focus/move/resize/minimize/maximize）
-- [ ] M1.4 XP 桌面基础（壁纸/图标/任务栏/开始菜单/多窗口）
-- [ ] M1.5 帧定位与回归测试
-- [ ] M2 XP 主题系统
-- [ ] M3 应用插件体系
-- [ ] M4 Story JSON 与时间轴（整数帧、事件排序、Zod 校验）
-- [ ] M5 确定性渲染（Remotion + FFmpeg）
-- [ ] M6 悬疑异常引擎
-- [ ] M7 AI Gateway 与剧情生成
-- [ ] M8 Win7/10/11 主题
-- [ ] M9 创作编辑器
-- [ ] M10 发布与稳定性
+- [x] M0 工程基础：pnpm workspace、Electron + 安全隔离、TS/ESLint/Prettier/Vitest/日志/Git 基线
+- [x] M1 核心运行时：Story Runtime、App Runtime、Window Manager、Desktop Runtime、确定性状态与应用生命周期（107 测试绿）
+- [ ] M2 Dual OS Visual Foundation：Win11 Host 桌面、远程软件外观、XP Guest 桌面、双系统嵌套演示（架构评审中，未编码）
+- [ ] M3 Remote Session + App Runtime：双实例隔离、输入转发、坐标换算、Guest 内应用交互
+- [ ] M4 Story Project + Timeline：双系统剧情 Schema 与三类事件编排
+- [ ] M5 Deterministic Video Renderer：嵌套确定性渲染与 MP4 导出
+- [ ] M6 AI-Assisted Story Creation（零 API）
+- [ ] M7 AI Asset Workflow
+- [ ] M8 Visual QA + Human Review
+- [ ] M9 Studio 创作界面
+- [ ] M10 产品发布
 
 ## 备注
 
-- 旧原型目录 `engine/`、`xp_web/`、`render/` 为迁移前的历史产物，已在 `.gitignore` 排除，未接入新 workspace，确认后清理。
+- M0 / M1 历史过程报告与方案归档在 [`docs/archive/`](docs/archive/)；活跃信息以 `docs/ROADMAP.md` 为准。
+- 旧原型目录 `engine/`、`xp_web/`、`render/` 为迁移前的历史产物，已在 `.gitignore` 排除，未接入新 workspace。
 - 出片所需 FFmpeg、Remotion 尚未安装，留待 M5。
-- Electron 外壳接入在 M0.1 工程基线内完成（主进程 / preload / 安全隔离）。
