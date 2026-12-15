@@ -34,6 +34,45 @@ export const windowLayoutSchema = z.object({
   z: z.number().int(),
 });
 
+/** ---------------- 各事件类型 payload 基本结构 ---------------- */
+
+/** 聊天消息：who 限定发送者，text 必填；thinking/tool 可选 */
+const chatPayloadSchema = z.object({
+  who: z.enum(["me", "ai", "other"]),
+  text: z.string(),
+  thinking: z.number().int().nonnegative().optional(),
+  tool: z.string().optional(),
+});
+
+/** 记事本：行数组 */
+const notepadPayloadSchema = z.object({
+  lines: z.array(z.string()),
+});
+
+/** 日志表格：表头 + 行数组 */
+const logtablePayloadSchema = z.object({
+  headers: z.array(z.string()),
+  rows: z.array(z.array(z.string())),
+});
+
+/** 输入法候选条 */
+const candidatePayloadSchema = z.object({
+  pinyin: z.string().optional(),
+  options: z.array(z.string()).optional(),
+  emptyDelay: z.number().nonnegative().optional(),
+});
+
+/** 鼠标移动/点击：坐标 */
+const mousePayloadSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+});
+
+/**
+ * 按事件类型选择 payload 校验。
+ * 未单独建模的事件类型（window.* / anomaly.flag / text.type / mouse.click）
+ * 现阶段只做外壳校验；新增事件时在下方 discriminatedUnion 中补充对应结构。
+ */
 export const eventSchema = z.object({
   id: z.string().min(1),
   frame: z.number().int().nonnegative(),
@@ -43,11 +82,87 @@ export const eventSchema = z.object({
   payload: z.unknown(),
 });
 
+/** 带类型判别校验的事件 Schema：按 type 校验 payload 基本结构。 */
+export const typedEventSchema = z
+  .discriminatedUnion("type", [
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("chat.receive"),
+      target: z.string().min(1),
+      payload: chatPayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("chat.send"),
+      target: z.string().min(1),
+      payload: chatPayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("notepad.set"),
+      target: z.string().min(1),
+      payload: notepadPayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("logtable.set"),
+      target: z.string().min(1),
+      payload: logtablePayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("candidate.show"),
+      target: z.string().min(1),
+      payload: candidatePayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("candidate.update"),
+      target: z.string().min(1),
+      payload: candidatePayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("mouse.move"),
+      target: z.string().min(1),
+      payload: mousePayloadSchema,
+    }),
+    // 未单独建模的事件类型：payload 宽松校验
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.enum([
+        "window.open",
+        "window.close",
+        "text.type",
+        "mouse.click",
+        "anomaly.flag",
+      ]),
+      target: z.string().min(1),
+      payload: z.unknown(),
+    }),
+  ]);
+
 export const sceneSchema = z.object({
   id: z.string().min(1),
   durationFrames: z.number().int().positive(),
   windows: z.array(windowLayoutSchema),
-  events: z.array(eventSchema),
+  events: z.array(typedEventSchema),
 });
 
 export const desktopIconSchema = z.object({

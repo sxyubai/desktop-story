@@ -142,10 +142,26 @@ describe("validateStory 语义校验", () => {
   it("事件帧超出场景时长被拒绝", () => {
     const story = makeStory({
       events: [
-        { id: "oob", frame: 2000, priority: 0, type: "chat.receive", target: "qq", payload: {} },
+        { id: "oob", frame: 1800, priority: 0, type: "chat.receive", target: "qq", payload: { who: "other", text: "x" } },
       ],
     });
     expect(validateStory(story).some((e) => e.message.includes("超出场景"))).toBe(true);
+  });
+
+  it("边界帧 1799 合法，1800 越界（有效帧 0～1799）", () => {
+    const last = makeStory({
+      events: [
+        { id: "last", frame: 1799, priority: 0, type: "chat.receive", target: "qq", payload: { who: "other", text: "x" } },
+      ],
+    });
+    expect(validateStory(last)).toEqual([]);
+
+    const overflow = makeStory({
+      events: [
+        { id: "overflow", frame: 1800, priority: 0, type: "chat.receive", target: "qq", payload: { who: "other", text: "x" } },
+      ],
+    });
+    expect(validateStory(overflow).some((e) => e.message.includes("超出场景"))).toBe(true);
   });
 });
 

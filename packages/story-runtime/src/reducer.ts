@@ -53,10 +53,10 @@ export function validateStory(story: StoryFile): RuntimeIssue[] {
 
     if (!Number.isInteger(e.frame) || e.frame < 0) {
       errs.push({ path: [...base, "frame"], message: `帧号非法: ${String(e.frame)}` });
-    } else if (e.frame > story.scene.durationFrames) {
+    } else if (e.frame >= story.scene.durationFrames) {
       errs.push({
         path: [...base, "frame"],
-        message: `帧 ${e.frame} 超出场景时长 ${story.scene.durationFrames}`,
+        message: `帧 ${e.frame} 超出场景时长 ${story.scene.durationFrames}（有效帧 0～${story.scene.durationFrames - 1}）`,
       });
     }
 
