@@ -96,7 +96,14 @@ importers:
         specifier: ^18.3.12
         version: 18.3.33
 
-  packages/desktop-runtime: {}
+  packages/desktop-runtime:
+    dependencies:
+      '@dss/core':
+        specifier: workspace:*
+        version: link:../core
+      '@dss/window-manager':
+        specifier: workspace:*
+        version: link:../window-manager
 
   packages/project: {}
 

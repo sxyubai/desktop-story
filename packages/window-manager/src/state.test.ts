@@ -193,6 +193,21 @@ describe("minimize / maximize / restore 组合", () => {
     expect(reopened.windows.a.width).toBe(500);
   });
 
+  it("normal → minimize → close → reopen：restoreStatus=normal，保留原始正常几何", () => {
+    let state = createEmptyState();
+    state = openWindow(state, baseInput("a", { x: 70, y: 90, width: 420, height: 280 }));
+    state = minimize(state, "a");
+    expect(state.windows.a.restoreStatus).toBe("normal");
+    state = close(state, "a");
+    expect(state.windows.a.status).toBe("closed");
+    const reopened = open(state, baseInput("a"));
+    expect(reopened.windows.a.status).toBe("normal");
+    expect(reopened.windows.a.x).toBe(70);
+    expect(reopened.windows.a.y).toBe(90);
+    expect(reopened.windows.a.width).toBe(420);
+    expect(reopened.windows.a.height).toBe(280);
+  });
+
   it("maximize 已 maximized / minimized / closed 无效", () => {
     let state = createEmptyState();
     state = openWindow(state, baseInput("a"));

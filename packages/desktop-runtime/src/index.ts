@@ -1,1 +1,2 @@
-// desktop-runtime 占位：对应里程碑实现。
+export { initDesktopState } from "./init";
+export type { DesktopState, InitDesktopInput } from "./types";
