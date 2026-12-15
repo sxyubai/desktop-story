@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   validateStory,
   initialState,
@@ -306,5 +306,174 @@ describe("旧版样例迁移", () => {
 
   it("迁移后文档通过 Zod 校验", () => {
     expect(validateStorySchema(migrateLegacyStory(legacy, { fps: 30 })).ok).toBe(true);
+  });
+});
+
+describe("M1.1.3-C 窗口事件接入", () => {
+  const registry = makeRegistry();
+
+  it("初始迁移：可见窗口 normal 入 order，不可见 closed 不入 order", () => {
+    const story = makeStory({
+      windows: [
+        { id: "qq", app: "chat", title: "A", x: 60, y: 110, w: 470, h: 300, visible: true, z: 10 },
+        { id: "hidden", app: "notepad", title: "B", x: 60, y: 200, w: 360, h: 180, visible: false, z: 11 },
+      ],
+      events: [],
+    });
+    const state = getStateAtFrame(story, 0, registry);
+    const wm = state.desktop.windows;
+    expect(wm.windows.qq.status).toBe("normal");
+    expect(wm.windows.hidden.status).toBe("closed");
+    expect(wm.order).toEqual(["qq"]);
+    expect(wm.activeId).toBe("qq");
+  });
+
+  it("多窗口按层级排序，focus 置顶并切换 activeId", () => {
+    const story = makeStory({
+      windows: [
+        { id: "a", app: "chat", title: "A", x: 60, y: 110, w: 400, h: 300, visible: true, z: 10 },
+        { id: "b", app: "chat", title: "B", x: 610, y: 110, w: 400, h: 300, visible: true, z: 11 },
+      ],
+      events: [{ id: "f", frame: 10, priority: 0, type: "window.focus", target: "a", payload: {} }],
+    });
+    const state = getStateAtFrame(story, 10, registry);
+    const wm = state.desktop.windows;
+    expect(wm.order).toEqual(["b", "a"]);
+    expect(wm.activeId).toBe("a");
+  });
+
+  it("maximize → minimize → restore 状态迁移正确，minimized 不入 order", () => {
+    const story = makeStory({
+      events: [
+        { id: "mx", frame: 10, priority: 0, type: "window.maximize", target: "qq", payload: {} },
+        { id: "mn", frame: 20, priority: 0, type: "window.minimize", target: "qq", payload: {} },
+        { id: "rs", frame: 30, priority: 0, type: "window.restore", target: "qq", payload: {} },
+      ],
+    });
+    const maximized = getStateAtFrame(story, 10, registry).desktop.windows.windows.qq;
+    expect(maximized.status).toBe("maximized");
+
+    const minimized = getStateAtFrame(story, 20, registry).desktop.windows;
+    expect(minimized.windows.qq.status).toBe("minimized");
+    expect(minimized.order).toEqual([]);
+    expect(minimized.activeId).toBeNull();
+
+    const restored = getStateAtFrame(story, 30, registry).desktop.windows;
+    // maximized → minimize(restoreStatus=maximized) → restore：回到 maximized，保留 restoreBounds
+    expect(restored.windows.qq.status).toBe("maximized");
+    expect(restored.order).toEqual(["qq"]);
+  });
+
+  it("窗口操作不回写 AppState，应用归约不改窗口状态", () => {
+    const story = makeStory({
+      events: [
+        { id: "recv", frame: 10, priority: 0, type: "chat.receive", target: "qq", payload: { who: "other", text: "第一条" } },
+        { id: "mx", frame: 20, priority: 0, type: "window.maximize", target: "qq", payload: {} },
+        { id: "mn", frame: 30, priority: 0, type: "window.minimize", target: "qq", payload: {} },
+      ],
+    });
+    const afterRecv = getStateAtFrame(story, 10, registry);
+    const beforeOps = (afterRecv.apps.qq.state as ChatState).messages;
+    const afterOps = getStateAtFrame(story, 30, registry);
+    expect((afterOps.apps.qq.state as ChatState).messages).toEqual(beforeOps);
+    // 应用归约不改变窗口层级 / 焦点
+    expect(afterRecv.desktop.windows.order).toEqual(["qq"]);
+    expect(afterRecv.desktop.windows.activeId).toBe("qq");
+  });
+});
+
+describe("M1.1.3-C AppState 生命周期", () => {
+  const registry = makeRegistry();
+
+  it("关闭后重开：消息保留，AppState 不被重新初始化", () => {
+    const story = makeStory({
+      events: [
+        { id: "recv", frame: 10, priority: 0, type: "chat.receive", target: "qq", payload: { who: "other", text: "别丢" } },
+        { id: "cl", frame: 20, priority: 0, type: "window.close", target: "qq", payload: {} },
+        { id: "op", frame: 30, priority: 0, type: "window.open", target: "qq", payload: {} },
+      ],
+    });
+    const closed = getStateAtFrame(story, 20, registry);
+    expect(closed.desktop.windows.windows.qq.status).toBe("closed");
+    expect(closed.desktop.windows.order).not.toContain("qq");
+    // 关闭期间 AppState 仍在表中
+    expect(closed.apps.qq).toBeDefined();
+    expect((closed.apps.qq.state as ChatState).messages).toHaveLength(1);
+
+    const reopened = getStateAtFrame(story, 30, registry);
+    expect(reopened.desktop.windows.windows.qq.status).toBe("normal");
+    expect(reopened.desktop.windows.order).toContain("qq");
+    expect((reopened.apps.qq.state as ChatState).messages).toHaveLength(1);
+  });
+
+  it("重开不重复调用 createInitialState", () => {
+    const spy = vi.spyOn(chatDefinition, "createInitialState");
+    const story = makeStory({
+      events: [
+        { id: "recv", frame: 10, priority: 0, type: "chat.receive", target: "qq", payload: { who: "other", text: "x" } },
+        { id: "cl", frame: 20, priority: 0, type: "window.close", target: "qq", payload: {} },
+        { id: "op", frame: 30, priority: 0, type: "window.open", target: "qq", payload: {} },
+      ],
+    });
+    getStateAtFrame(story, 30, registry);
+    // 仅初始化阶段为 qq 创建一次；close/reopen 不再次初始化
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
+
+  it("未知 target 窗口事件与未注册应用保持状态不变", () => {
+    const story = makeStory({
+      events: [
+        { id: "ghost", frame: 10, priority: 0, type: "window.close", target: "ghost", payload: {} },
+      ],
+    });
+    const before = getStateAtFrame(story, 0, registry);
+    const after = getStateAtFrame(story, 10, registry);
+    expect(after.desktop.windows).toEqual(before.desktop.windows);
+
+    const empty = new AppRegistry();
+    const storyNoApp = makeStory();
+    const state = getStateAtFrame(storyNoApp, 10, empty);
+    expect(state.apps.qq).toBeUndefined();
+  });
+
+  it("确定性：close → reopen 序列任意帧 seek 结果一致", () => {
+    const story = makeStory({
+      events: [
+        { id: "cl", frame: 20, priority: 0, type: "window.close", target: "qq", payload: {} },
+        { id: "op", frame: 30, priority: 0, type: "window.open", target: "qq", payload: {} },
+      ],
+    });
+    getStateAtFrame(story, 30, registry);
+    getStateAtFrame(story, 5, registry);
+    const a = getStateAtFrame(story, 30, registry);
+    getStateAtFrame(story, 0, registry);
+    const b = getStateAtFrame(story, 30, registry);
+    expect(a).toEqual(b);
+  });
+
+  it("open 新建窗口（payload 详情）创建 WM 实例与 AppState", () => {
+    const story = makeStory({
+      windows: [
+        { id: "qq", app: "chat", title: "A", x: 60, y: 110, w: 470, h: 300, visible: true, z: 10 },
+      ],
+      events: [
+        {
+          id: "new",
+          frame: 10,
+          priority: 0,
+          type: "window.open",
+          target: "new-1",
+          payload: { appType: "chat", title: "新窗", x: 100, y: 100, width: 400, height: 300 },
+        },
+        { id: "recv", frame: 20, priority: 0, type: "chat.receive", target: "new-1", payload: { who: "other", text: "hi" } },
+      ],
+    });
+    const state = getStateAtFrame(story, 20, registry);
+    const inst = state.desktop.windows.windows["new-1"];
+    expect(inst?.status).toBe("normal");
+    expect(inst?.title).toBe("新窗");
+    expect(state.desktop.windows.order).toContain("new-1");
+    expect((state.apps["new-1"].state as ChatState).messages).toHaveLength(1);
   });
 });

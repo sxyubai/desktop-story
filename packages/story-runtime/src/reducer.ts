@@ -1,6 +1,17 @@
-import type { StoryFile, StoryEvent, WindowLayout } from "@dss/core";
+import type { StoryFile, StoryEvent } from "@dss/core";
 import { assertFrame } from "@dss/core";
 import type { AppRegistry } from "@dss/app-runtime";
+import { initDesktopState } from "@dss/desktop-runtime";
+import type { DesktopState } from "@dss/desktop-runtime";
+import {
+  open as wmOpen,
+  close as wmClose,
+  focus as wmFocus,
+  minimize as wmMinimize,
+  maximize as wmMaximize,
+  restore as wmRestore,
+} from "@dss/window-manager";
+import type { WindowInstance } from "@dss/window-manager";
 
 /** 各应用实例状态（由注册表内 AppDefinition 持有自己的 State 类型）。 */
 export interface AppInstanceState<State = unknown> {
@@ -19,8 +30,9 @@ export interface CandidateState {
 
 /** 引擎在某一帧的完整可序列化状态（用于重放/确定性渲染）。 */
 export interface EngineState {
-  windows: WindowLayout[];
-  /** 实例状态表：instanceId → 实例状态。 */
+  /** 桌面运行期状态：窗口管理器实例 / 层级栈 / 焦点 / 图标。 */
+  desktop: DesktopState;
+  /** 实例状态表：instanceId → 实例状态。窗口关闭不删除此表。 */
   apps: Record<string, AppInstanceState>;
   candidate: CandidateState;
   mouse: { x: number; y: number };
@@ -34,6 +46,16 @@ export interface RuntimeIssue {
 
 /** 非窗口目标：候选条、鼠标等全局元素，由全局状态处理器处理，不交给 AppRegistry。 */
 const GLOBAL_TARGETS = new Set(["candidate", "cursor"]);
+
+/** window.open 新建分支载荷（重开分支为 `{}`）。 */
+interface OpenDetailPayload {
+  appType: string;
+  title: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 /**
  * 语义校验：事件 id 唯一、帧号在场景范围内、目标窗口/全局元素合法、应用已注册。
@@ -78,8 +100,13 @@ export function sortEvents(events: StoryEvent[]): StoryEvent[] {
   });
 }
 
-/** 从初始布局 + 注册表构建空状态。 */
+/** 从初始静态布局 + 注册表构建空状态：桌面窗口状态由 Desktop Runtime 迁移，AppState 按实例初始化。 */
 export function initialState(story: StoryFile, registry: AppRegistry): EngineState {
+  const desktop = initDesktopState({
+    windows: story.scene.windows,
+    icons: story.desktop.icons,
+  });
+
   const apps: Record<string, AppInstanceState> = {};
   for (const w of story.scene.windows) {
     const def = registry.get(w.app);
@@ -92,7 +119,7 @@ export function initialState(story: StoryFile, registry: AppRegistry): EngineSta
     }
   }
   return {
-    windows: story.scene.windows.map((w) => ({ ...w })),
+    desktop,
     apps,
     candidate: { visible: false, pinyin: "", options: [], emptyDelay: 0 },
     mouse: { x: 0, y: 0 },
@@ -149,14 +176,109 @@ export function getStateAtFrame(
   return state;
 }
 
+/** 把窗口管理器状态替换回桌面状态（不可变更新）。 */
+function withWindows(
+  state: EngineState,
+  next: DesktopState["windows"],
+): EngineState {
+  return { ...state, desktop: { ...state.desktop, windows: next } };
+}
+
+/**
+ * window.open 协调：窗口层走 WM；应用层在实例缺失时经 Registry 创建，已存在则保留，
+ * 绝不重新调用 createInitialState 覆盖旧状态。
+ */
+function applyOpen(state: EngineState, ev: StoryEvent, registry: AppRegistry): EngineState {
+  const target = ev.target;
+  const existing = state.desktop.windows.windows[target];
+  const payload = (ev.payload ?? {}) as Partial<OpenDetailPayload>;
+
+  // 确定应用类型：已存在实例沿用其 appType；新建取 payload.appType。
+  const appType = existing?.appType ?? payload.appType;
+  if (!appType) return state;
+
+  const def = registry.get(appType);
+  if (!def) return state;
+
+  // 几何：已存在实例沿用现有几何；新建从 payload 取详情。
+  let title: string;
+  let x: number;
+  let y: number;
+  let width: number;
+  let height: number;
+  if (existing) {
+    title = existing.title;
+    x = existing.x;
+    y = existing.y;
+    width = existing.width;
+    height = existing.height;
+  } else {
+    const px = payload.x;
+    const py = payload.y;
+    const pw = payload.width;
+    const ph = payload.height;
+    if (
+      !payload.title ||
+      px === undefined ||
+      py === undefined ||
+      pw === undefined ||
+      ph === undefined ||
+      !Number.isFinite(px) ||
+      !Number.isFinite(py) ||
+      !Number.isFinite(pw) ||
+      !Number.isFinite(ph) ||
+      pw <= 0 ||
+      ph <= 0
+    ) {
+      return state;
+    }
+    title = payload.title;
+    x = px;
+    y = py;
+    width = pw;
+    height = ph;
+  }
+
+  // 应用状态协调：缺失才创建；已存在一律保留。
+  let apps = state.apps;
+  if (!state.apps[target]) {
+    apps = {
+      ...state.apps,
+      [target]: { appType, instanceId: target, state: def.createInitialState(target) },
+    };
+  }
+
+  const nextWm = wmOpen(state.desktop.windows, {
+    id: target,
+    appType,
+    instanceId: target,
+    title,
+    x,
+    y,
+    width,
+    height,
+  });
+  return { ...state, apps, desktop: { ...state.desktop, windows: nextWm } };
+}
+
 /** 把单条事件应用到状态。 */
 function applyEvent(state: EngineState, ev: StoryEvent, registry: AppRegistry): EngineState {
-  // 窗口开闭：改布局可见性，不经过应用注册表。
-  if (ev.type === "window.open" || ev.type === "window.close") {
-    const windows = state.windows.map((w) =>
-      w.id === ev.target ? { ...w, visible: ev.type === "window.open" } : w,
-    );
-    return { ...state, windows };
+  // ---- 窗口事件：分发到 Window Manager；窗口操作不回写 AppState ----
+  switch (ev.type) {
+    case "window.open":
+      return applyOpen(state, ev, registry);
+    case "window.close":
+      return withWindows(state, wmClose(state.desktop.windows, ev.target));
+    case "window.focus":
+      return withWindows(state, wmFocus(state.desktop.windows, ev.target));
+    case "window.minimize":
+      return withWindows(state, wmMinimize(state.desktop.windows, ev.target));
+    case "window.maximize":
+      return withWindows(state, wmMaximize(state.desktop.windows, ev.target));
+    case "window.restore":
+      return withWindows(state, wmRestore(state.desktop.windows, ev.target));
+    default:
+      break;
   }
 
   // 候选条：全局元素，独立处理。
@@ -177,11 +299,11 @@ function applyEvent(state: EngineState, ev: StoryEvent, registry: AppRegistry): 
   // 全局鼠标目标：不进入应用实例。
   if (GLOBAL_TARGETS.has(ev.target)) return state;
 
-  const win = state.windows.find((w) => w.id === ev.target);
-  const instance = win ? state.apps[win.id] : undefined;
-  if (!win || !instance) return state;
+  const inst: WindowInstance | undefined = state.desktop.windows.windows[ev.target];
+  const instance = state.apps[ev.target];
+  if (!inst || !instance) return state;
 
-  const def = registry.get(win.app);
+  const def = registry.get(inst.appType);
   if (!def) return state;
 
   // 事件 → Command 由应用定义内部适配；Runtime 不感知应用内部 State 结构。
@@ -193,7 +315,7 @@ function applyEvent(state: EngineState, ev: StoryEvent, registry: AppRegistry): 
     ...state,
     apps: {
       ...state.apps,
-      [win.id]: { ...instance, state: nextState },
+      [ev.target]: { ...instance, state: nextState },
     },
   };
 }

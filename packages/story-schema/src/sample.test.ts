@@ -87,4 +87,75 @@ describe("payload 类型校验", () => {
     });
     expect(validateStorySchema(story).ok).toBe(false);
   });
+
+  it("窗口空操作事件空 payload 通过", () => {
+    const story = baseStory({
+      scene: {
+        id: "scene-001",
+        durationFrames: 1800,
+        windows: [
+          { id: "qq", app: "chat", title: "A", x: 60, y: 110, w: 470, h: 300, visible: true, z: 10 },
+        ],
+        events: [
+          { id: "mn", frame: 10, priority: 0, type: "window.minimize", target: "qq", payload: {} },
+          { id: "rs", frame: 20, priority: 0, type: "window.restore", target: "qq", payload: {} },
+        ],
+      },
+    });
+    expect(validateStorySchema(story).ok).toBe(true);
+  });
+
+  it("window.open 重开分支 `{}` 通过", () => {
+    const story = baseStory({
+      scene: {
+        id: "scene-001",
+        durationFrames: 1800,
+        windows: [
+          { id: "qq", app: "chat", title: "A", x: 60, y: 110, w: 470, h: 300, visible: false, z: 10 },
+        ],
+        events: [{ id: "op", frame: 10, priority: 0, type: "window.open", target: "qq", payload: {} }],
+      },
+    });
+    expect(validateStorySchema(story).ok).toBe(true);
+  });
+
+  it("window.open 新建详情分支通过，缺几何被拒绝", () => {
+    const ok = baseStory({
+      scene: {
+        id: "scene-001",
+        durationFrames: 1800,
+        windows: [],
+        events: [
+          {
+            id: "op",
+            frame: 10,
+            priority: 0,
+            type: "window.open",
+            target: "new-1",
+            payload: { appType: "chat", title: "新窗", x: 100, y: 100, width: 400, height: 300 },
+          },
+        ],
+      },
+    });
+    expect(validateStorySchema(ok).ok).toBe(true);
+
+    const bad = baseStory({
+      scene: {
+        id: "scene-001",
+        durationFrames: 1800,
+        windows: [],
+        events: [
+          {
+            id: "op",
+            frame: 10,
+            priority: 0,
+            type: "window.open",
+            target: "new-1",
+            payload: { appType: "chat", title: "新窗", x: 100, y: 100, height: 300 },
+          },
+        ],
+      },
+    });
+    expect(validateStorySchema(bad).ok).toBe(false);
+  });
 });

@@ -44,6 +44,9 @@ importers:
       '@dss/theme-runtime':
         specifier: workspace:*
         version: link:../../packages/theme-runtime
+      '@dss/window-manager':
+        specifier: workspace:*
+        version: link:../../packages/window-manager
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -117,9 +120,15 @@ importers:
       '@dss/core':
         specifier: workspace:*
         version: link:../core
+      '@dss/desktop-runtime':
+        specifier: workspace:*
+        version: link:../desktop-runtime
       '@dss/story-schema':
         specifier: workspace:*
         version: link:../story-schema
+      '@dss/window-manager':
+        specifier: workspace:*
+        version: link:../window-manager
 
   packages/story-schema:
     dependencies:

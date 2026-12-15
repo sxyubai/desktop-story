@@ -10,6 +10,10 @@ import { z } from "zod";
 export const storyEventType = z.enum([
   "window.open",
   "window.close",
+  "window.focus",
+  "window.minimize",
+  "window.maximize",
+  "window.restore",
   "chat.receive",
   "chat.send",
   "text.type",
@@ -67,6 +71,22 @@ const mousePayloadSchema = z.object({
   x: z.number(),
   y: z.number(),
 });
+
+/** 窗口空操作事件（关闭/聚焦/最小化/最大化/恢复）：无载荷 */
+const windowEmptyPayloadSchema = z.object({});
+
+/** window.open 新建分支：应用类型、标题与几何 */
+const windowOpenDetailSchema = z.object({
+  appType: z.string().min(1),
+  title: z.string().min(1),
+  x: z.number().finite(),
+  y: z.number().finite(),
+  width: z.number().finite().positive(),
+  height: z.number().finite().positive(),
+});
+
+/** window.open：重开已声明窗口用空对象；新建窗口用详情分支（strict 拒绝多余键，避免两分支混淆） */
+const windowOpenPayloadSchema = z.union([z.object({}).strict(), windowOpenDetailSchema]);
 
 /**
  * 按事件类型选择 payload 校验。
@@ -141,18 +161,60 @@ export const typedEventSchema = z
       target: z.string().min(1),
       payload: mousePayloadSchema,
     }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("window.open"),
+      target: z.string().min(1),
+      payload: windowOpenPayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("window.close"),
+      target: z.string().min(1),
+      payload: windowEmptyPayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("window.focus"),
+      target: z.string().min(1),
+      payload: windowEmptyPayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("window.minimize"),
+      target: z.string().min(1),
+      payload: windowEmptyPayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("window.maximize"),
+      target: z.string().min(1),
+      payload: windowEmptyPayloadSchema,
+    }),
+    z.object({
+      id: z.string().min(1),
+      frame: z.number().int().nonnegative(),
+      priority: z.number().int(),
+      type: z.literal("window.restore"),
+      target: z.string().min(1),
+      payload: windowEmptyPayloadSchema,
+    }),
     // 未单独建模的事件类型：payload 宽松校验
     z.object({
       id: z.string().min(1),
       frame: z.number().int().nonnegative(),
       priority: z.number().int(),
-      type: z.enum([
-        "window.open",
-        "window.close",
-        "text.type",
-        "mouse.click",
-        "anomaly.flag",
-      ]),
+      type: z.enum(["text.type", "mouse.click", "anomaly.flag"]),
       target: z.string().min(1),
       payload: z.unknown(),
     }),

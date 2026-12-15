@@ -1,29 +1,34 @@
-import type { ThemeSpec, WindowLayout } from "@dss/core";
+import type { ThemeSpec } from "@dss/core";
+import type { WindowInstance } from "@dss/window-manager";
 import type { AppInstanceState } from "@dss/story-runtime";
 import { renderInstance } from "../renderers/rendererRegistry";
 
 /** 窗口壳：标题栏 + 应用本体，外观由主题控制，不含应用内容逻辑。 */
 export function WindowShell({
-  layout,
-  theme,
   instance,
+  zIndex,
+  theme,
+  appInstance,
 }: {
-  layout: WindowLayout;
+  instance: WindowInstance;
+  /** 层级：order 索引，越大越靠前（WM 为唯一层级数据源）。 */
+  zIndex: number;
   theme: ThemeSpec;
-  instance?: AppInstanceState;
+  appInstance?: AppInstanceState;
 }) {
-  const body = instance ? renderInstance(instance) : null;
+  const body = appInstance ? renderInstance(appInstance) : null;
+  const hidden = instance.status === "minimized" || instance.status === "closed";
 
   return (
     <div
       className="win"
       style={{
-        left: layout.x,
-        top: layout.y,
-        width: layout.w,
-        height: layout.h,
-        zIndex: layout.z,
-        display: layout.visible ? "flex" : "none",
+        left: instance.x,
+        top: instance.y,
+        width: instance.width,
+        height: instance.height,
+        zIndex,
+        display: hidden ? "none" : "flex",
         borderRadius: theme.window.radius,
         background: theme.window.body,
         border: `1px solid ${theme.window.border}`,
@@ -37,7 +42,7 @@ export function WindowShell({
           background: `linear-gradient(180deg, ${theme.window.titleFrom}, ${theme.window.titleTo})`,
         }}
       >
-        <span className="win-title-text">{layout.title}</span>
+        <span className="win-title-text">{instance.title}</span>
         <span className="win-btns">
           <span>—</span>
           <span>□</span>

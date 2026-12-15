@@ -63,6 +63,10 @@ export interface WindowLayout {
 export type StoryEventType =
   | "window.open"
   | "window.close"
+  | "window.focus"
+  | "window.minimize"
+  | "window.maximize"
+  | "window.restore"
   | "chat.receive"
   | "chat.send"
   | "text.type"

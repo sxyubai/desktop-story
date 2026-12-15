@@ -40,10 +40,20 @@ export function Stage({
         </div>
       ))}
 
-      {/* 窗口层 */}
-      {state.windows.map((w) => (
-        <WindowShell key={w.id} layout={w} theme={theme} instance={state.apps[w.id]} />
-      ))}
+      {/* 窗口层：层级由 WM order 决定，栈顶（末尾）最靠前 */}
+      {state.desktop.windows.order.map((id, index) => {
+        const inst = state.desktop.windows.windows[id];
+        if (!inst) return null;
+        return (
+          <WindowShell
+            key={id}
+            instance={inst}
+            zIndex={index}
+            theme={theme}
+            appInstance={state.apps[id]}
+          />
+        );
+      })}
 
       {/* 输入法候选条 */}
       {state.candidate.visible && (
