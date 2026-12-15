@@ -1,0 +1,234 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+#root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a1a1a;
+}
+
+#stage {
+  position: relative;
+  overflow: hidden;
+}
+
+/* 桌面图标 */
+.desk-icon {
+  position: absolute;
+  width: 70px;
+  text-align: center;
+}
+.desk-icon .ico {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 4px;
+  border-radius: 6px;
+  background: rgba(235, 235, 235, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+.desk-icon .lbl {
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+  line-height: 14px;
+  word-break: break-all;
+}
+
+/* 窗口 */
+.win {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.win-title {
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-weight: bold;
+  font-size: 14px;
+  gap: 8px;
+}
+.win-btns {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+.win-btns span {
+  width: 20px;
+  height: 16px;
+  border-radius: 3px;
+  background: #4682d2;
+  border: 1px solid #e6e6e6;
+  color: #fff;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+}
+.win-body {
+  flex: 1;
+  padding: 10px;
+  overflow: hidden;
+}
+
+/* 聊天 */
+.chat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.msg {
+  display: flex;
+  flex-direction: column;
+}
+.msg.me {
+  align-items: flex-end;
+}
+.bubble {
+  max-width: 78%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 19px;
+  color: #1e1e1e;
+  border: 1px solid #d6d6d6;
+}
+.thinking {
+  font-size: 12px;
+  color: #8c96a5;
+  margin: 2px 0 4px;
+}
+.toolcard {
+  background: #ebf0fa;
+  border: 1px solid #d2dceb;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #325096;
+  padding: 6px 10px;
+  margin: 0 0 8px;
+}
+
+/* 记事本 */
+.notepad-line {
+  font-size: 14px;
+  line-height: 24px;
+  color: #1e1e1e;
+}
+
+/* 日志表 */
+.log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.log-table th {
+  color: #788291;
+  text-align: left;
+  padding: 6px 8px;
+  font-weight: normal;
+}
+.log-table td {
+  padding: 8px;
+  color: #282828;
+}
+.log-table tr.hl {
+  background: #fff4e0;
+}
+.log-table td.warn {
+  color: #be3c3c;
+}
+
+/* 候选条 */
+.candidate {
+  position: absolute;
+  background: #fff;
+  border: 1px solid #b4bec8;
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  z-index: 30;
+  box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.2);
+}
+.candidate .pinyin {
+  font-family: Consolas, monospace;
+  color: #828c96;
+  font-size: 13px;
+}
+.candidate .opt {
+  font-size: 14px;
+  color: #1e1e1e;
+}
+.candidate .opt.empty {
+  color: #be3c3c;
+}
+
+/* 鼠标 */
+.cursor {
+  position: absolute;
+  width: 18px;
+  height: 22px;
+  z-index: 50;
+  pointer-events: none;
+  clip-path: polygon(0 0, 3px 18, 8px 13, 13px 22, 17px 20, 12px 11, 18px 11);
+  background: #fff;
+  border: 1px solid #3c3c3c;
+}
+
+/* 任务栏 */
+.taskbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  z-index: 40;
+}
+.start {
+  height: 28px;
+  padding: 0 22px;
+  border-radius: 6px;
+  background: #2860aa;
+  border: 1px solid #96c8f0;
+  color: #fff;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+}
+.tray {
+  margin-left: auto;
+  color: #fff;
+  font-size: 13px;
+}
+
+/* 字幕 */
+.caption {
+  position: absolute;
+  bottom: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.85);
+  color: #ebebeb;
+  font-size: 12px;
+  padding: 6px 14px;
+  z-index: 45;
+  white-space: nowrap;
+}

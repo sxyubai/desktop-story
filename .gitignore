@@ -1,0 +1,16 @@
+node_modules/
+dist/
+out/
+coverage/
+*.tsbuildinfo
+.tmp/
+*.log
+
+# 历史原型产物（暂不纳入版本管理，确认后清理）
+engine/
+xp_web/
+render/
+
+# 编辑器/系统
+.DS_Store
+Thumbs.db
