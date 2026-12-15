@@ -287,7 +287,7 @@ yg = (yh - oy) / s
 - M1 已关闭（107 测试绿，typecheck/lint/test/build 四件套通过）。
 - 主计划 V1.1 架构评审通过；外部架构复核结论：现有运行时职责划分合理，不推翻重做；单桌面模型向 Host / Remote / Guest 多空间聚合扩展方向成立。
 - 下一步：从 **M2.1 Win11 Host 桌面视觉**开始；M2.4 完成即停，不提前进 M3。
-- 外部策划已出 M2.1 任务书（归档 `docs/plan/M2.1_taskbook_raw.md`）；**Gate A 源码调研已完成**（交付 `docs/research/M2.1-Win11-OpenSource-Research.md`，基线 107 passed 未变，未改主工程代码/依赖/主题）；当前进入 **Gate B 方案起草**，方案经审核通过前不进 Gate C 编码。
+- 外部策划已出 M2.1 任务书（归档 `docs/plan/M2.1_taskbook_raw.md`）；**Gate A 源码调研已完成**（交付 `docs/research/M2.1-Win11-OpenSource-Research.md`，基线 107 passed 未变，未改主工程代码/依赖/主题）；**Gate B 方案经两轮复核收口**：第一轮"有条件通过"（D1–D7/E1/E2），第二轮"架构方向通过、修正 6 处细节后批准 Gate C"，6 条准入修订已纳入 `docs/plan/M2.1-GateB-Proposal.md`（归档 `M2.1-gpt-gateb-review.md`、`M2.1-gpt-gateb-review-round2.md`）；方案经人工最终批准前不进 Gate C 编码。
 
 ### M2.1 执行关卡（Gate A–D）
 
@@ -301,6 +301,8 @@ yg = (yh - oy) / s
 **审核五项重点**：① 是否真看两个项目源码而非复述 README；② 是否找到当前工程真实 WM 调用接口；③ 是否正确复用 `listTaskbar` 与 `taskbarClickAction`；④ Win11 Token 与 XP 主题是否隔离；⑤ 修改范围是否受控、不碰 M1 核心模块。
 
 **Gate A 核验结论（2026-12-16，clone 深读，commit 证据见研究报告）**：`blueedgetechno/win11React` clone 成功，commit `afb02e79`（2024-08-11），CC0-1.0，React 18 + Redux 4.2 + Sass，命令式窗口状态（`size/hide/max/z/dim`、独立 z 层级），拖动缩放为 DOM 直改；视觉/布局可借鉴，状态机与 Redux 禁迁移。`gbFinch/windows-11-web-ui` clone 成功，commit `3d73c3a`（2026-02-28，**实际仅 1 条提交**，GitHub 旧页面"3 commits"已过时），MIT，React 18 + TS + Vite + @fluentui/react-icons，无状态库，App 本地 useState；独立 `zIndex` 禁迁移，Token 分组/组件拆分可借鉴；任务栏图标与开始菜单点击在源码中**未接线**，9 个测试文件仅回调/渲染级。`Disdero/win11React` 别名未复现（blueedgetechno 直连成功）。Fluent UI 仅读公开 Token 规范，未装包。
+
+**Gate B 收口结论（2026-12-16，两轮复核）**：方案方向正确，不重开 M1、不引新运行时、不加第三方依赖。第二轮准入修订 6 条：① `screenToLogical` 区分浏览器 client 坐标与 Viewport 局部坐标（带 `rect.left/top`）；② 补 `logicalToScreen` 反向转换与往返一致性测试；③ PreviewState 初始化建立深层独立状态（定义可共享、实例状态不可共享）；④ 补 AppState 嵌套对象隔离测试；⑤ OverlayLayer 点击不穿透底层窗口；⑥ WindowShell 不硬编码依赖 Win11 Tokens，保持 Host/Guest 共享兼容。Gate C 范围严格限定：Win11 主题基础定义与 Tokens、HostViewport + 1920×1080 逻辑画布、Host 桌面/图标/任务栏、开始菜单、Host 窗口层、预览状态隔离、对应测试与 Electron 截图。完成标准：可实际操作的 Win11 桌面（开窗/拖动/切焦点/最小化/恢复/开始菜单，交互在确定逻辑坐标体系内运行），非一张壁纸图。
 
 ### 遗留优先级（均不阻塞 M2.1，不回头改 M1）
 
