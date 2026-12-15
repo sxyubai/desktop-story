@@ -136,7 +136,7 @@ interface EngineState {
 | ---- | ------------------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------- |
 | M0   | 工程基础                             | 工程基线是否就绪                                                         | ✅ 已完成                                           |
 | M1   | 核心运行时                           | 剧情能否驱动一台模拟电脑                                                 | ✅ 已完成（D 验收通过）                             |
-| M2   | Dual OS Visual Foundation            | 两个时代的电脑能否同时、真实地呈现在一个画面（**视觉闭环，非产品闭环**） | 🔶 M2.1 主体完成（Gate D 复核通过），收尾待人工复核 |
+| M2   | Dual OS Visual Foundation            | 两个时代的电脑能否同时、真实地呈现在一个画面（**视觉闭环，非产品闭环**） | 🔶 M2.1 主体完成；M2.2 Gate B 复核通过（四应用正式 Definition，修订纳入 Gate C），待 Gate C 编码 |
 | M3   | Remote Session + App Runtime         | 两台电脑能否真正独立运行和交互（**运行时闭环**）                         | ⬜ 未开始                                           |
 | M4   | Story Project + Timeline             | 剧情能否同时控制两台电脑与远程会话                                       | ⬜ 未开始                                           |
 | M5   | Deterministic Video Renderer         | 能否把剧情确定性渲染为完整视频（**视频输出闭环**）                       | ⬜ 未开始                                           |
@@ -298,7 +298,8 @@ yg = (yh - oy) / s
 - M1 已关闭（107 测试绿，typecheck/lint/test/build 四件套通过）。
 - 主计划 V1.1 架构评审通过；外部架构复核结论：现有运行时职责划分合理，不推翻重做；单桌面模型向 Host / Remote / Guest 多空间聚合扩展方向成立。
 - **M2.1 已收口（2026-12-16）**：Gate C 编码完成（主题/Tokens、坐标变换与 PreviewState 隔离、Host 分层组件），Gate D 四件套全绿（13 文件 / 135 passed），Electron 生产构建实跑核对桌面/多窗/焦点/最小化恢复/最大化还原/拖动/开始菜单/防穿透/XP 隔离；GPT 复核 round 1 判定**主体验收通过、架构不退回不重构、遗留 3 推迟 M4/M5**。已补三尺寸（1920×1080 / 1280×720 / 1280×760）坐标一致性与 LogTable 实跑验证。**唯一待人工项**：真实鼠标双击启动清单复核（自动化 `clickCount:2` 不合成 `dblclick`，不替代人工）。详见 `docs/plan/M2.1-GateD-acceptance.md`、`M2.1-gpt-gated-review-round1.md`。
-- 下一步：M2.2 方案阶段（Browser / AI 客户端 / File Explorer / Remote Control 窗口外观，均为视觉载体，不接真实内核/API/RDP）；M2.4 完成即停，不提前进 M3。
+- **M2.2 Gate B 已收口（2026-12-16）**：四应用全部建正式 AppDefinition（`aiclient`/`browser`/`file-explorer`/`remote-control`），新建 aiclient 保留旧 chat；GPT 复核「技术方向通过，11 项修订纳入 Gate C 后即可编码」。顺序 AI Client → Browser → File Explorer → Remote Control → M2.2.5 综合演示；不改 M1 契约、不新增大 UI 依赖、不接真实外部功能。方案 `docs/plan/M2.2-GateB-Proposal.md`；边界评审归档 `M2.2-gpt-boundary-review-round1.md`；Gate B 复核归档 `M2.2-gpt-gateb-review-round1.md`。
+- 下一步：M2.2.0 契约骨架（四 Definition 类型/归约/事件映射/注册/链路与隔离测试），再逐个补视觉；M2.2.5 完成即停，不提前进 M3。
 - 外部策划已出 M2.1 任务书（归档 `docs/plan/M2.1_taskbook_raw.md`）；**Gate A 源码调研已完成**（交付 `docs/research/M2.1-Win11-OpenSource-Research.md`，基线 107 passed 未变，未改主工程代码/依赖/主题）；**Gate B 方案经两轮复核收口**：第一轮"有条件通过"（D1–D7/E1/E2），第二轮"架构方向通过、修正 6 处细节后批准 Gate C"，6 条准入修订已纳入 `docs/plan/M2.1-GateB-Proposal.md`（归档 `M2.1-gpt-gateb-review.md`、`M2.1-gpt-gateb-review-round2.md`）；方案经人工最终批准前不进 Gate C 编码。
 
 ### M2.1 执行关卡（Gate A–D）
