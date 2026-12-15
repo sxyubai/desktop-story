@@ -14,6 +14,7 @@
   "dependencies": {
     "@dss/app-runtime": "workspace:*",
     "@dss/core": "workspace:*",
+    "@dss/desktop-runtime": "workspace:*",
     "@dss/story-runtime": "workspace:*",
     "@dss/theme-runtime": "workspace:*",
     "@dss/window-manager": "workspace:*",
