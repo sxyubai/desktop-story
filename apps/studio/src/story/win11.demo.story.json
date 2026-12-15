@@ -86,6 +86,20 @@
         "payload": { "lines": ["Host 桌面基线", "窗口 / 任务栏 / 开始菜单", "逻辑坐标 1920×1080"] }
       },
       {
+        "id": "evt-h-05",
+        "frame": 0,
+        "priority": 0,
+        "type": "logtable.set",
+        "target": "logtable",
+        "payload": {
+          "headers": ["时间", "拼音", "候选", "晚到(秒)", "选了"],
+          "rows": [
+            ["23:00:41", "bie ji", "别 别急", "0.31", "第 1 个"],
+            ["23:01:52", "an shi", "按 按时", "0.30", "没选"]
+          ]
+        }
+      },
+      {
         "id": "evt-h-04",
         "frame": 15,
         "priority": 0,

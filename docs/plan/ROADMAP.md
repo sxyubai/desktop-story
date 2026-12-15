@@ -64,8 +64,14 @@ StudioStage
 - 主题变量按作用域声明，禁止 XP 与 Win11 同名变量互相覆盖：
 
 ```css
-[data-theme="windows-11"] { --window-radius: 12px; --window-titlebar-height: 40px; }
-[data-theme="windows-xp"]  { --window-radius: 7px;  --window-titlebar-height: 30px; }
+[data-theme="windows-11"] {
+  --window-radius: 12px;
+  --window-titlebar-height: 40px;
+}
+[data-theme="windows-xp"] {
+  --window-radius: 7px;
+  --window-titlebar-height: 30px;
+}
 ```
 
 - HostStage 根节点声明 Win11 主题，GuestStage 根节点声明 XP 主题；Guest 内部主题不污染 Host。
@@ -84,11 +90,11 @@ StudioStage
 
 Stage 本地交互状态与 Story Runtime 剧情状态不得混为一谈，后续明确三种状态来源：
 
-| 模式 | 状态来源 | 是否允许临时交互 |
-| --- | --- | --- |
-| Live Preview（交互预览） | 本地交互状态 | 允许，临时改变视觉状态 |
-| Story Playback（剧情回放） | 剧情帧归约结果 | 按设计限制 |
-| Render（正式渲染） | 指定帧的确定性结果 | 不允许改变剧情状态 |
+| 模式                       | 状态来源           | 是否允许临时交互       |
+| -------------------------- | ------------------ | ---------------------- |
+| Live Preview（交互预览）   | 本地交互状态       | 允许，临时改变视觉状态 |
+| Story Playback（剧情回放） | 剧情帧归约结果     | 按设计限制             |
+| Render（正式渲染）         | 指定帧的确定性结果 | 不允许改变剧情状态     |
 
 - M2 可继续使用本地 WM 预览态；M5 必须建立统一剧情状态渲染入口，不得把 Stage 临时交互状态当作最终渲染依据。
 
@@ -126,19 +132,19 @@ interface EngineState {
 
 ## 三、阶段与必须交付的实际成果
 
-| 阶段 | 名称 | 最终应解决的问题 | 状态 |
-| --- | --- | --- | --- |
-| M0 | 工程基础 | 工程基线是否就绪 | ✅ 已完成 |
-| M1 | 核心运行时 | 剧情能否驱动一台模拟电脑 | ✅ 已完成（D 验收通过） |
-| M2 | Dual OS Visual Foundation | 两个时代的电脑能否同时、真实地呈现在一个画面（**视觉闭环，非产品闭环**） | 🔶 评审通过，准备 M2.1 |
-| M3 | Remote Session + App Runtime | 两台电脑能否真正独立运行和交互（**运行时闭环**） | ⬜ 未开始 |
-| M4 | Story Project + Timeline | 剧情能否同时控制两台电脑与远程会话 | ⬜ 未开始 |
-| M5 | Deterministic Video Renderer | 能否把剧情确定性渲染为完整视频（**视频输出闭环**） | ⬜ 未开始 |
-| M6 | AI-Assisted Story Creation（零 API） | 能否高效创作剧情 | ⬜ 未开始 |
-| M7 | AI Asset Workflow（零 API） | 能否高效生产和管理人物素材 | ⬜ 未开始 |
-| M8 | Visual QA + Human Review | 能否检查成片质量 | ⬜ 未开始 |
-| M9 | Studio 创作界面 | 能否通过专业 Studio 编辑整个项目 | ⬜ 未开始 |
-| M10 | 产品发布 | 能否稳定发布和扩展 | ⬜ 未开始 |
+| 阶段 | 名称                                 | 最终应解决的问题                                                         | 状态                                                |
+| ---- | ------------------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------- |
+| M0   | 工程基础                             | 工程基线是否就绪                                                         | ✅ 已完成                                           |
+| M1   | 核心运行时                           | 剧情能否驱动一台模拟电脑                                                 | ✅ 已完成（D 验收通过）                             |
+| M2   | Dual OS Visual Foundation            | 两个时代的电脑能否同时、真实地呈现在一个画面（**视觉闭环，非产品闭环**） | 🔶 M2.1 主体完成（Gate D 复核通过），收尾待人工复核 |
+| M3   | Remote Session + App Runtime         | 两台电脑能否真正独立运行和交互（**运行时闭环**）                         | ⬜ 未开始                                           |
+| M4   | Story Project + Timeline             | 剧情能否同时控制两台电脑与远程会话                                       | ⬜ 未开始                                           |
+| M5   | Deterministic Video Renderer         | 能否把剧情确定性渲染为完整视频（**视频输出闭环**）                       | ⬜ 未开始                                           |
+| M6   | AI-Assisted Story Creation（零 API） | 能否高效创作剧情                                                         | ⬜ 未开始                                           |
+| M7   | AI Asset Workflow（零 API）          | 能否高效生产和管理人物素材                                               | ⬜ 未开始                                           |
+| M8   | Visual QA + Human Review             | 能否检查成片质量                                                         | ⬜ 未开始                                           |
+| M9   | Studio 创作界面                      | 能否通过专业 Studio 编辑整个项目                                         | ⬜ 未开始                                           |
+| M10  | 产品发布                             | 能否稳定发布和扩展                                                       | ⬜ 未开始                                           |
 
 路线不再增加其他前置阶段。
 
@@ -164,15 +170,15 @@ interface EngineState {
 
 ### M2 / M3 交互边界（避免 M2 偷偷演变成 M3）
 
-| 能力 | M2 | M3 |
-| --- | --- | --- |
-| Host 窗口拖动、切换 | 实现 | 保留 |
-| 远程窗口内部展示 XP | 实现 | 保留 |
-| Guest 窗口视觉操作演示 | 可有限实现 | 完整实现 |
-| Host 点击远程画面转发至 Guest | 不实现 | 实现 |
-| Guest 独立状态实例 | 不要求正式接入 | 实现 |
-| Guest 鼠标键盘输入隔离 | 不实现 | 实现 |
-| 坐标缩放与换算 | 不实现 | 实现 |
+| 能力                          | M2             | M3       |
+| ----------------------------- | -------------- | -------- |
+| Host 窗口拖动、切换           | 实现           | 保留     |
+| 远程窗口内部展示 XP           | 实现           | 保留     |
+| Guest 窗口视觉操作演示        | 可有限实现     | 完整实现 |
+| Host 点击远程画面转发至 Guest | 不实现         | 实现     |
+| Guest 独立状态实例            | 不要求正式接入 | 实现     |
+| Guest 鼠标键盘输入隔离        | 不实现         | 实现     |
+| 坐标缩放与换算                | 不实现         | 实现     |
 
 - M2.4 可用预设的 Guest 场景展示多个 XP 窗口，但**不能宣称**已完成远程输入路由。
 - M2 的 Host 交互可实现视觉预览所需的本地交互状态，但不得包装成正式的双系统 Story Runtime。
@@ -197,8 +203,13 @@ interface EngineState {
   mouse: MouseState;
 }
 
-interface HostDesktopState { desktop: DesktopState; }
-interface GuestSystemState { osType: "windows-xp"; desktop: DesktopState; }
+interface HostDesktopState {
+  desktop: DesktopState;
+}
+interface GuestSystemState {
+  osType: "windows-xp";
+  desktop: DesktopState;
+}
 
 type SessionStatus = "disconnected" | "connecting" | "connected";
 
@@ -223,14 +234,14 @@ interface RemoteSessionState {
 
 ### M1 现有代码映射
 
-| 现有能力 | 未来归属 |
-| --- | --- |
-| Window Manager 纯函数状态机 | Guest 与 Host 共用，各持实例 |
-| Desktop Runtime 聚合（图标 + WM） | 各系统独立一份 |
-| App Runtime / AppRegistry | Guest 先复用；Host 现代应用后续按同契约扩展 |
-| Story Runtime 帧归约 | 扩展为聚合 host/remoteSessions/guestSystems |
-| theme-runtime 主题 Token | 扩展为多主题：windows-xp（Guest）、windows-11（Host），按作用域隔离 |
-| Studio Stage/WindowShell | 演进为分层组件（HostStage → RemoteSessionView → GuestStage），复用共同原语 |
+| 现有能力                          | 未来归属                                                                   |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| Window Manager 纯函数状态机       | Guest 与 Host 共用，各持实例                                               |
+| Desktop Runtime 聚合（图标 + WM） | 各系统独立一份                                                             |
+| App Runtime / AppRegistry         | Guest 先复用；Host 现代应用后续按同契约扩展                                |
+| Story Runtime 帧归约              | 扩展为聚合 host/remoteSessions/guestSystems                                |
+| theme-runtime 主题 Token          | 扩展为多主题：windows-xp（Guest）、windows-11（Host），按作用域隔离        |
+| Studio Stage/WindowShell          | 演进为分层组件（HostStage → RemoteSessionView → GuestStage），复用共同原语 |
 
 ## 八、输入路由与坐标换算（M3 落地）
 
@@ -286,7 +297,8 @@ yg = (yh - oy) / s
 
 - M1 已关闭（107 测试绿，typecheck/lint/test/build 四件套通过）。
 - 主计划 V1.1 架构评审通过；外部架构复核结论：现有运行时职责划分合理，不推翻重做；单桌面模型向 Host / Remote / Guest 多空间聚合扩展方向成立。
-- 下一步：从 **M2.1 Win11 Host 桌面视觉**开始；M2.4 完成即停，不提前进 M3。
+- **M2.1 已收口（2026-12-16）**：Gate C 编码完成（主题/Tokens、坐标变换与 PreviewState 隔离、Host 分层组件），Gate D 四件套全绿（13 文件 / 135 passed），Electron 生产构建实跑核对桌面/多窗/焦点/最小化恢复/最大化还原/拖动/开始菜单/防穿透/XP 隔离；GPT 复核 round 1 判定**主体验收通过、架构不退回不重构、遗留 3 推迟 M4/M5**。已补三尺寸（1920×1080 / 1280×720 / 1280×760）坐标一致性与 LogTable 实跑验证。**唯一待人工项**：真实鼠标双击启动清单复核（自动化 `clickCount:2` 不合成 `dblclick`，不替代人工）。详见 `docs/plan/M2.1-GateD-acceptance.md`、`M2.1-gpt-gated-review-round1.md`。
+- 下一步：M2.2 方案阶段（Browser / AI 客户端 / File Explorer / Remote Control 窗口外观，均为视觉载体，不接真实内核/API/RDP）；M2.4 完成即停，不提前进 M3。
 - 外部策划已出 M2.1 任务书（归档 `docs/plan/M2.1_taskbook_raw.md`）；**Gate A 源码调研已完成**（交付 `docs/research/M2.1-Win11-OpenSource-Research.md`，基线 107 passed 未变，未改主工程代码/依赖/主题）；**Gate B 方案经两轮复核收口**：第一轮"有条件通过"（D1–D7/E1/E2），第二轮"架构方向通过、修正 6 处细节后批准 Gate C"，6 条准入修订已纳入 `docs/plan/M2.1-GateB-Proposal.md`（归档 `M2.1-gpt-gateb-review.md`、`M2.1-gpt-gateb-review-round2.md`）；方案经人工最终批准前不进 Gate C 编码。
 
 ### M2.1 执行关卡（Gate A–D）
@@ -306,11 +318,11 @@ yg = (yh - oy) / s
 
 ### 遗留优先级（均不阻塞 M2.1，不回头改 M1）
 
-| 遗留 | 内容 | 优先级 / 处理时机 |
-| --- | --- | --- |
-| 遗留 1 | 动态新建窗口 Schema 校验：target 须出现在 scene.windows 声明 | 低；M4 设计完整 Story Schema 时统一处理（静态预声明 / 动态创建 / ID 唯一 / AppInstance 对应 / 关闭保留状态） |
-| 遗留 2 | 确定性 seek 增强验证：动态窗任意帧一致、反复关开不丢状态、实例间不污染、不同 seek 顺序结果一致；需校验完整引擎状态而非仅画面 | 中；M4/M5 正式回放与渲染验收前设专门用例 |
-| 遗留 3 | 本地 WM 预览态不逐帧跟随剧情 open/close | 中；M2 标明预览边界、M4 明确三态（见 2.5），M5 前统一渲染入口 |
+| 遗留   | 内容                                                                                                                         | 优先级 / 处理时机                                                                                            |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 遗留 1 | 动态新建窗口 Schema 校验：target 须出现在 scene.windows 声明                                                                 | 低；M4 设计完整 Story Schema 时统一处理（静态预声明 / 动态创建 / ID 唯一 / AppInstance 对应 / 关闭保留状态） |
+| 遗留 2 | 确定性 seek 增强验证：动态窗任意帧一致、反复关开不丢状态、实例间不污染、不同 seek 顺序结果一致；需校验完整引擎状态而非仅画面 | 中；M4/M5 正式回放与渲染验收前设专门用例                                                                     |
+| 遗留 3 | 本地 WM 预览态不逐帧跟随剧情 open/close                                                                                      | 中；M2 标明预览边界、M4 明确三态（见 2.5），M5 前统一渲染入口                                                |
 
 ### 走向双时代视觉需规避的风险
 
@@ -322,5 +334,6 @@ yg = (yh - oy) / s
 6. **素材不与窗口结构耦合**：按分层目录组织，版权授权单独确认（见 2.6）。
 
 **待验证（不阻塞 M2.1）**：
+
 - 共用原语（WindowShell/WindowFrame/Taskbar 等）在分层组件中的具体抽取粒度，M2.1 设计时定。
 - 主题 Token 清单按 Win11 / XP 各自视觉规范细化，M2.1 / M2.3 分别落。

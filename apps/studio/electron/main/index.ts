@@ -10,16 +10,20 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RENDERER_DEV_URL = process.env.ELECTRON_RENDERER_URL;
 
 function createWindow(): void {
+  // 本地预览可用环境变量覆盖窗口尺寸（DSS_WIN_W / DSS_WIN_H），默认 1280×760；不影响 Story/WM 契约。
+  const winWidth = Number(process.env.DSS_WIN_W) || 1280;
+  const winHeight = Number(process.env.DSS_WIN_H) || 760;
   const win = new BrowserWindow({
-    width: 1280,
-    height: 760,
+    width: winWidth,
+    height: winHeight,
     backgroundColor: "#1a1a1a",
     webPreferences: {
       // 安全基线：隔离上下文、关闭 Node 集成，仅经 preload 白名单暴露能力
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      preload: path.join(__dirname, "../preload/index.cjs"),    },
+      preload: path.join(__dirname, "../preload/index.cjs"),
+    },
   });
 
   // 外链一律交给系统浏览器，不在应用内打开
