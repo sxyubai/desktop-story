@@ -2,7 +2,7 @@
 
 程序化桌面剧情视频引擎：用代码模拟桌面，由 Story JSON 驱动窗口、聊天、鼠标、输入法与剧情事件，确定性渲染为 MP4；后续由 AI 按自然语言生成剧情 JSON 自动出片。
 
-**当前定位（双时代嵌套）**：现代 Windows 11 主机（Host）经远程控制软件（Remote Session）连入一台过去的 Windows XP 电脑（Guest），现代 AI 与年代差构成剧情爽点。完整路线、架构与约束见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
+**当前定位（双时代嵌套）**：现代 Windows 11 主机（Host）经远程控制软件（Remote Session）连入一台过去的 Windows XP 电脑（Guest），现代 AI 与年代差构成剧情爽点。完整路线、架构与约束见 [`docs/plan/ROADMAP.md`](docs/plan/ROADMAP.md)。
 
 ## 环境要求
 
@@ -74,6 +74,6 @@ pnpm test:watch       # Vitest 监听模式
 ## 备注
 
 - `docs/HANDOFF_FOR_AI.md`：固定交付稿，纯文字自包含，每次整段复制给外部 AI；`docs/handoffs/` 按里程碑归档各步交接稿快照。
-- M0 / M1 历史过程报告与方案归档在 [`docs/archive/`](docs/archive/)；活跃信息以 `docs/ROADMAP.md` 为准。
+- M0 / M1 历史过程报告与方案归档在 [`docs/archive/`](docs/archive/)；活跃信息以 `docs/plan/ROADMAP.md` 为准。
 - 旧原型目录 `engine/`、`xp_web/`、`render/` 为迁移前的历史产物，已在 `.gitignore` 排除，未接入新 workspace。
 - 出片所需 FFmpeg、Remotion 尚未安装，留待 M5。
