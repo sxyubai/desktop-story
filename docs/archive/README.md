@@ -20,4 +20,5 @@
 - `M1.1.3-B_DELIVERY_REPORT.md`：Desktop Runtime 聚合与静态布局迁移。
 - `M1.1.3-C_DELIVERY_REPORT.md`：Story Runtime 集成与应用状态生命周期。
 - `M1.1.3-D_DELIVERY_REPORT.md`：Studio Renderer 视觉适配与窗口交互（M1 验收版）。
-- `HANDOFF_M1.1.3-D.md`：D 阶段纯文字交接（无图片依赖）。
+
+> 各阶段纯文字交接稿统一归档在 [`../handoffs/`](../handoffs/)，不在本目录。

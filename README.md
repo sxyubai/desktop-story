@@ -73,6 +73,7 @@ pnpm test:watch       # Vitest 监听模式
 
 ## 备注
 
+- `docs/HANDOFF_FOR_AI.md`：固定交付稿，纯文字自包含，每次整段复制给外部 AI；`docs/handoffs/` 按里程碑归档各步交接稿快照。
 - M0 / M1 历史过程报告与方案归档在 [`docs/archive/`](docs/archive/)；活跃信息以 `docs/ROADMAP.md` 为准。
 - 旧原型目录 `engine/`、`xp_web/`、`render/` 为迁移前的历史产物，已在 `.gitignore` 排除，未接入新 workspace。
 - 出片所需 FFmpeg、Remotion 尚未安装，留待 M5。
