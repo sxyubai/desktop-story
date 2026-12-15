@@ -42,6 +42,11 @@ export type BrowserCommand =
   | { type: "browser:switch-tab"; payload: { id: string } }
   | {
       type: "browser:navigate";
-      payload: { tabId?: string; url: string; page: BrowserPage; loading?: boolean };
+      // 第一阶段：只更换地址并进入加载态；页面内容由后续 set-page 落地。
+      payload: { tabId?: string; url: string; loading?: boolean };
     }
-  | { type: "browser:set-page"; payload: { tabId?: string; page: BrowserPage; loading?: boolean } };
+  | {
+      type: "browser:set-page";
+      // 第二阶段：提交页面内容并结束加载态。
+      payload: { tabId?: string; page: BrowserPage; loading?: boolean };
+    };

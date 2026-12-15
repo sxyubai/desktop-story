@@ -111,7 +111,7 @@ describe("M2.2 aiclient 纯逻辑", () => {
     expect(c2.generationStatus).toBe("idle");
   });
 
-  it("complete 把消息置为 complete；非本应用事件返回 null", () => {
+  it("complete 把消息置为 complete，同时会话生成状态恢复 idle；非本应用事件返回 null", () => {
     let state = aiclientDefinition.createInitialState("ai-1") as AIClientState;
     state = aiclientDefinition.reduce(
       state,
@@ -126,18 +126,42 @@ describe("M2.2 aiclient 纯逻辑", () => {
       aiclientDefinition.toCommand({
         type: "aiclient.message",
         target: "ai-1",
-        payload: { message: { id: "m1", role: "assistant", blocks: [], status: "streaming" } },
+        payload: {
+          conversationId: "c1",
+          message: { id: "m1", role: "assistant", blocks: [], status: "streaming" },
+        },
       })!,
     );
     state = aiclientDefinition.reduce(
       state,
       aiclientDefinition.toCommand({
+        type: "aiclient.generation",
+        target: "ai-1",
+        payload: { conversationId: "c1", status: "generating" },
+      })!,
+    );
+    expect(state.conversations[0].generationStatus).toBe("generating");
+    state = aiclientDefinition.reduce(
+      state,
+      aiclientDefinition.toCommand({
         type: "aiclient.complete",
         target: "ai-1",
-        payload: { messageId: "m1" },
+        payload: { conversationId: "c1", messageId: "m1" },
       })!,
     );
     expect(state.conversations[0].messages[0].status).toBe("complete");
+    expect(state.conversations[0].generationStatus).toBe("idle");
+    // complete 缺会话归属：拒绝归约，状态不变
+    const before = JSON.stringify(state);
+    state = aiclientDefinition.reduce(
+      state,
+      aiclientDefinition.toCommand({
+        type: "aiclient.complete",
+        target: "ai-1",
+        payload: { conversationId: "ghost", messageId: "m1" },
+      })!,
+    );
+    expect(JSON.stringify(state)).toBe(before);
     expect(
       aiclientDefinition.toCommand({ type: "browser.navigate", target: "x", payload: {} }),
     ).toBeNull();
@@ -167,7 +191,46 @@ describe("M2.2 browser 纯逻辑", () => {
     expect(state.tabs[0].page).toEqual(page);
   });
 
-  it("navigate 更新地址与页面；set-page 落地内容并清加载", () => {
+  it("navigate 只换地址并进入加载态（保留原页面）；set-page 落地内容并清加载", () => {
+    let state = browserDefinition.createInitialState("br-1") as BrowserState;
+    const home = { type: "home" as const, data: { greeting: "x" } };
+    state = browserDefinition.reduce(
+      state,
+      browserDefinition.toCommand({
+        type: "browser.open-tab",
+        target: "br-1",
+        payload: { id: "t1", title: "主页", url: "https://a", page: home },
+      })!,
+    );
+    state = browserDefinition.reduce(
+      state,
+      browserDefinition.toCommand({
+        type: "browser.navigate",
+        target: "br-1",
+        payload: { url: "https://b", loading: true },
+      })!,
+    );
+    expect(state.tabs[0].url).toBe("https://b");
+    expect(state.tabs[0].loading).toBe(true);
+    expect(state.tabs[0].page).toEqual(home); // 加载期间保留原页面
+
+    const article = {
+      type: "article" as const,
+      data: { title: "文", author: "作者", paragraphs: ["p"] },
+    };
+    state = browserDefinition.reduce(
+      state,
+      browserDefinition.toCommand({
+        type: "browser.set-page",
+        target: "br-1",
+        payload: { page: article, loading: false },
+      })!,
+    );
+    expect(state.tabs[0].loading).toBe(false);
+    expect(state.tabs[0].page).toEqual(article);
+  });
+
+  it("navigate 默认进入加载态；不带 loading 时按加载处理", () => {
     let state = browserDefinition.createInitialState("br-1") as BrowserState;
     state = browserDefinition.reduce(
       state,
@@ -187,28 +250,10 @@ describe("M2.2 browser 纯逻辑", () => {
       browserDefinition.toCommand({
         type: "browser.navigate",
         target: "br-1",
-        payload: {
-          url: "https://b",
-          loading: true,
-          page: { type: "error" as const, data: { code: "404", message: "no" } },
-        },
+        payload: { url: "https://c" },
       })!,
     );
     expect(state.tabs[0].loading).toBe(true);
-    const article = {
-      type: "article" as const,
-      data: { title: "文", author: "作者", paragraphs: ["p"] },
-    };
-    state = browserDefinition.reduce(
-      state,
-      browserDefinition.toCommand({
-        type: "browser.set-page",
-        target: "br-1",
-        payload: { page: article, loading: false },
-      })!,
-    );
-    expect(state.tabs[0].loading).toBe(false);
-    expect(state.tabs[0].page).toEqual(article);
   });
 
   it("switch-tab 只切到存在标签；close-tab 删除并回退活动标签", () => {
@@ -410,6 +455,37 @@ describe("M2.2 file-explorer 纯逻辑", () => {
     );
     expect(state.entries).toHaveLength(0);
   });
+
+  it("拒绝删除当前所在目录（避免 currentDirectoryId 指向已不存在条目）", () => {
+    let state = fileExplorerDefinition.createInitialState("fe-1") as FileExplorerState;
+    state = fileExplorerDefinition.reduce(
+      state,
+      fileExplorerDefinition.toCommand({
+        type: "file.create",
+        target: "fe-1",
+        payload: { entry: { id: "d", name: "目录", type: "folder", parentId: null } },
+      })!,
+    );
+    state = fileExplorerDefinition.reduce(
+      state,
+      fileExplorerDefinition.toCommand({
+        type: "file.navigate",
+        target: "fe-1",
+        payload: { directoryId: "d" },
+      })!,
+    );
+    const before = JSON.stringify(state);
+    state = fileExplorerDefinition.reduce(
+      state,
+      fileExplorerDefinition.toCommand({
+        type: "file.delete",
+        target: "fe-1",
+        payload: { id: "d" },
+      })!,
+    );
+    expect(JSON.stringify(state)).toBe(before);
+    expect(state.currentDirectoryId).toBe("d");
+  });
 });
 
 describe("M2.2 remote-control 纯逻辑", () => {
@@ -510,5 +586,32 @@ describe("M2.2 remote-control 纯逻辑", () => {
     expect(
       remoteControlDefinition.toCommand({ type: "file.delete", target: "x", payload: {} }),
     ).toBeNull();
+  });
+
+  it("set-viewport 更新缩放模式与占位场景，不改连接状态", () => {
+    let state = remoteControlDefinition.createInitialState("rc-1") as RemoteControlState;
+    state = remoteControlDefinition.reduce(
+      state,
+      remoteControlDefinition.toCommand({
+        type: "remote.set-viewport",
+        target: "rc-1",
+        payload: { scaleMode: "actual", placeholderSceneId: "scene-b" },
+      })!,
+    );
+    expect(state.viewport.scaleMode).toBe("actual");
+    expect(state.viewport.placeholderSceneId).toBe("scene-b");
+    expect(state.connectionStatus).toBe("disconnected");
+
+    // 只改缩放模式：保留占位场景
+    state = remoteControlDefinition.reduce(
+      state,
+      remoteControlDefinition.toCommand({
+        type: "remote.set-viewport",
+        target: "rc-1",
+        payload: { scaleMode: "fill" },
+      })!,
+    );
+    expect(state.viewport.scaleMode).toBe("fill");
+    expect(state.viewport.placeholderSceneId).toBe("scene-b");
   });
 });

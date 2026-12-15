@@ -51,11 +51,11 @@ export const aiclientDefinition: AppDefinition<AIClientState, AIClientCommand> =
       }
 
       case "aiclient:append-message-block": {
+        // 异步增量事件：会话目标必填，不落到活动会话。
         const { conversationId, messageId, block } = command.payload;
-        const cid = targetId(state, conversationId);
-        if (cid === null) return state;
+        if (!state.conversations.some((c) => c.id === conversationId)) return state;
         const conversations = state.conversations.map((c) => {
-          if (c.id !== cid) return c;
+          if (c.id !== conversationId) return c;
           const messages = c.messages.map((m) =>
             m.id === messageId ? { ...m, blocks: [...m.blocks, block] } : m,
           );
@@ -65,25 +65,25 @@ export const aiclientDefinition: AppDefinition<AIClientState, AIClientCommand> =
       }
 
       case "aiclient:set-generation": {
+        // 会话生成阶段：会话目标必填，不落到活动会话。
         const { conversationId, status } = command.payload;
-        const cid = targetId(state, conversationId);
-        if (cid === null) return state;
+        if (!state.conversations.some((c) => c.id === conversationId)) return state;
         const conversations = state.conversations.map((c) =>
-          c.id === cid ? { ...c, generationStatus: status } : c,
+          c.id === conversationId ? { ...c, generationStatus: status } : c,
         );
         return { ...state, conversations };
       }
 
       case "aiclient:complete-message": {
+        // 完成指定消息：会话目标必填；消息置 complete，本次生成阶段结束，会话状态恢复 idle。
         const { conversationId, messageId } = command.payload;
-        const cid = targetId(state, conversationId);
-        if (cid === null) return state;
+        if (!state.conversations.some((c) => c.id === conversationId)) return state;
         const conversations = state.conversations.map((c) => {
-          if (c.id !== cid) return c;
+          if (c.id !== conversationId) return c;
           const messages = c.messages.map((m) =>
             m.id === messageId ? { ...m, status: "complete" as const } : m,
           );
-          return { ...c, messages };
+          return { ...c, messages, generationStatus: "idle" as const };
         });
         return { ...state, conversations };
       }

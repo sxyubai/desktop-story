@@ -96,7 +96,8 @@ export type StoryEventType =
   | "remote.succeeded"
   | "remote.failed"
   | "remote.disconnect"
-  | "remote.update-device";
+  | "remote.update-device"
+  | "remote.set-viewport";
 
 /** 单条时间轴事件（整数帧模型） */
 export interface StoryEvent<Payload = unknown> {

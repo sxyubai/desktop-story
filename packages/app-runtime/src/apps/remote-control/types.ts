@@ -21,4 +21,8 @@ export type RemoteCommand =
   | { type: "remote:succeeded"; payload: { placeholderSceneId?: string | null } }
   | { type: "remote:failed"; payload: { errorMessage: string } }
   | { type: "remote:disconnect"; payload: Record<string, never> }
-  | { type: "remote:update-device"; payload: { name: string; id: string } };
+  | { type: "remote:update-device"; payload: { name: string; id: string } }
+  | {
+      type: "remote:set-viewport";
+      payload: { scaleMode?: RemoteScaleMode; placeholderSceneId?: string | null };
+    };

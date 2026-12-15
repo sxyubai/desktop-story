@@ -69,6 +69,18 @@ export const remoteControlDefinition: AppDefinition<RemoteControlState, RemoteCo
         return { ...state, device: { name: command.payload.name, id: command.payload.id } };
       }
 
+      case "remote:set-viewport": {
+        // 更新视口缩放模式 / 占位场景；不改连接状态。
+        const { scaleMode, placeholderSceneId } = command.payload;
+        return {
+          ...state,
+          viewport: {
+            scaleMode: scaleMode ?? state.viewport.scaleMode,
+            placeholderSceneId: placeholderSceneId ?? state.viewport.placeholderSceneId,
+          },
+        };
+      }
+
       default:
         return state;
     }
@@ -86,6 +98,8 @@ export const remoteControlDefinition: AppDefinition<RemoteControlState, RemoteCo
         return { type: "remote:disconnect", payload: event.payload } as RemoteCommand;
       case "remote.update-device":
         return { type: "remote:update-device", payload: event.payload } as RemoteCommand;
+      case "remote.set-viewport":
+        return { type: "remote:set-viewport", payload: event.payload } as RemoteCommand;
       default:
         return null;
     }

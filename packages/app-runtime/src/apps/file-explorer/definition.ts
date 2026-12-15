@@ -45,6 +45,8 @@ export const fileExplorerDefinition: AppDefinition<FileExplorerState, FileExplor
         const { id } = command.payload;
         const target = state.entries.find((e) => e.id === id);
         if (!target) return state;
+        // 拒绝删除当前所在目录，避免留下指向已不存在目录的 currentDirectoryId。
+        if (state.currentDirectoryId === id) return state;
         // 文件夹：首期非空不可删（存在子条目即拒绝）。
         if (target.type === "folder" && state.entries.some((e) => e.parentId === id)) {
           return state;

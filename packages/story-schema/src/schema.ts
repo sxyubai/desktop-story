@@ -44,6 +44,7 @@ export const storyEventType = z.enum([
   "remote.failed",
   "remote.disconnect",
   "remote.update-device",
+  "remote.set-viewport",
 ]);
 
 export const windowLayoutSchema = z.object({
@@ -129,16 +130,16 @@ const aiMessagePayloadSchema = z.object({
   message: aiMessageSchema,
 });
 const aiMessageBlockPayloadSchema = z.object({
-  conversationId: z.string().optional(),
+  conversationId: z.string().min(1),
   messageId: z.string().min(1),
   block: aiBlockSchema,
 });
 const aiGenerationPayloadSchema = z.object({
-  conversationId: z.string().optional(),
+  conversationId: z.string().min(1),
   status: z.enum(["idle", "thinking", "generating"]),
 });
 const aiCompletePayloadSchema = z.object({
-  conversationId: z.string().optional(),
+  conversationId: z.string().min(1),
   messageId: z.string().min(1),
 });
 
@@ -176,7 +177,6 @@ const browserSwitchTabPayloadSchema = z.object({ id: z.string().min(1) });
 const browserNavigatePayloadSchema = z.object({
   tabId: z.string().optional(),
   url: z.string(),
-  page: browserPageSchema,
   loading: z.boolean().optional(),
 });
 const browserSetPagePayloadSchema = z.object({
@@ -209,6 +209,10 @@ const remoteSucceededPayloadSchema = z.object({
 const remoteFailedPayloadSchema = z.object({ errorMessage: z.string() });
 const remoteDisconnectPayloadSchema = z.object({});
 const remoteUpdateDevicePayloadSchema = z.object({ name: z.string(), id: z.string() });
+const remoteSetViewportPayloadSchema = z.object({
+  scaleMode: z.enum(["fit", "fill", "actual"]).optional(),
+  placeholderSceneId: z.string().nullable().optional(),
+});
 
 /**
  * 按事件类型选择 payload 校验。
@@ -493,6 +497,14 @@ export const typedEventSchema = z.discriminatedUnion("type", [
     type: z.literal("remote.update-device"),
     target: z.string().min(1),
     payload: remoteUpdateDevicePayloadSchema,
+  }),
+  z.object({
+    id: z.string().min(1),
+    frame: z.number().int().nonnegative(),
+    priority: z.number().int(),
+    type: z.literal("remote.set-viewport"),
+    target: z.string().min(1),
+    payload: remoteSetViewportPayloadSchema,
   }),
   // 未单独建模的事件类型：payload 宽松校验
   z.object({

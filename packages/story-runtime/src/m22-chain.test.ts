@@ -308,4 +308,131 @@ describe("M2.2 双实例隔离", () => {
     expect(a.entries).toHaveLength(1);
     expect(b.entries).toHaveLength(0);
   });
+
+  it("两个 AI Client 实例：A 的会话与生成状态不进 B", () => {
+    const registry = makeRegistry();
+    const story: StoryFile = {
+      schemaVersion: "1.0",
+      theme: "windows-11",
+      meta: { title: "双 AI", fps: 30, width: 1920, height: 1080 },
+      desktop: { icons: [] },
+      scene: {
+        id: "scene-iso3",
+        durationFrames: 1800,
+        windows: [
+          {
+            id: "ai-a",
+            app: "aiclient",
+            title: "A",
+            x: 60,
+            y: 60,
+            w: 400,
+            h: 300,
+            visible: true,
+            z: 10,
+          },
+          {
+            id: "ai-b",
+            app: "aiclient",
+            title: "B",
+            x: 500,
+            y: 60,
+            w: 400,
+            h: 300,
+            visible: true,
+            z: 11,
+          },
+        ],
+        events: [
+          {
+            id: "a-conv",
+            frame: 10,
+            priority: 0,
+            type: "aiclient.create-conversation",
+            target: "ai-a",
+            payload: { id: "c1", title: "A 会话" },
+          },
+          {
+            id: "a-gen",
+            frame: 20,
+            priority: 0,
+            type: "aiclient.generation",
+            target: "ai-a",
+            payload: { conversationId: "c1", status: "generating" },
+          },
+        ],
+      },
+    };
+    const state = getStateAtFrame(story, 30, registry);
+    const a = state.apps["ai-a"].state as AIClientState;
+    const b = state.apps["ai-b"].state as AIClientState;
+    expect(a.conversations).toHaveLength(1);
+    expect(a.conversations[0].generationStatus).toBe("generating");
+    expect(b.conversations).toHaveLength(0);
+  });
+
+  it("两个 Remote Control 实例：A 的连接状态与视口配置不进 B", () => {
+    const registry = makeRegistry();
+    const story: StoryFile = {
+      schemaVersion: "1.0",
+      theme: "windows-11",
+      meta: { title: "双远程", fps: 30, width: 1920, height: 1080 },
+      desktop: { icons: [] },
+      scene: {
+        id: "scene-iso4",
+        durationFrames: 1800,
+        windows: [
+          {
+            id: "rc-a",
+            app: "remote-control",
+            title: "A",
+            x: 60,
+            y: 60,
+            w: 400,
+            h: 300,
+            visible: true,
+            z: 10,
+          },
+          {
+            id: "rc-b",
+            app: "remote-control",
+            title: "B",
+            x: 500,
+            y: 60,
+            w: 400,
+            h: 300,
+            visible: true,
+            z: 11,
+          },
+        ],
+        events: [
+          {
+            id: "a-connect",
+            frame: 10,
+            priority: 0,
+            type: "remote.connect",
+            target: "rc-a",
+            payload: { device: { name: "Guest-A", id: "g-a" } },
+          },
+          {
+            id: "a-viewport",
+            frame: 20,
+            priority: 0,
+            type: "remote.set-viewport",
+            target: "rc-a",
+            payload: { scaleMode: "actual", placeholderSceneId: "scene-x" },
+          },
+        ],
+      },
+    };
+    const state = getStateAtFrame(story, 30, registry);
+    const a = state.apps["rc-a"].state as RemoteControlState;
+    const b = state.apps["rc-b"].state as RemoteControlState;
+    expect(a.connectionStatus).toBe("connecting");
+    expect(a.viewport.scaleMode).toBe("actual");
+    expect(a.viewport.placeholderSceneId).toBe("scene-x");
+    expect(b.connectionStatus).toBe("disconnected");
+    expect(b.viewport.scaleMode).toBe("fit");
+    expect(b.viewport.placeholderSceneId).toBeNull();
+  });
 });

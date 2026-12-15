@@ -35,10 +35,10 @@ export type AIClientCommand =
   | { type: "aiclient:append-message"; payload: { conversationId?: string; message: AIMessage } }
   | {
       type: "aiclient:append-message-block";
-      payload: { conversationId?: string; messageId: string; block: AIContentBlock };
+      payload: { conversationId: string; messageId: string; block: AIContentBlock };
     }
   | {
       type: "aiclient:set-generation";
-      payload: { conversationId?: string; status: AIGenerationStatus };
+      payload: { conversationId: string; status: AIGenerationStatus };
     }
-  | { type: "aiclient:complete-message"; payload: { conversationId?: string; messageId: string } };
+  | { type: "aiclient:complete-message"; payload: { conversationId: string; messageId: string } };
