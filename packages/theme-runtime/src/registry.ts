@@ -1,4 +1,5 @@
 import type { ThemeSpec } from "@dss/core";
+import { win11Theme } from "./windows-11/theme";
 
 /** Windows XP 主题包（首个实现，后续按同契约补 Win7/10/11） */
 export const windowsXP: ThemeSpec = {
@@ -44,6 +45,7 @@ export const windowsXP: ThemeSpec = {
 /** 主题注册表：新增系统主题在此登记，不改核心代码 */
 export const themes: Record<string, ThemeSpec> = {
   "windows-xp": windowsXP,
+  "windows-11": win11Theme,
 };
 
 export function getTheme(id: string): ThemeSpec {
