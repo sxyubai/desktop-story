@@ -59,7 +59,7 @@
     "events": [
       {
         "id": "evt-h-01",
-        "frame": 30,
+        "frame": 0,
         "priority": 0,
         "type": "chat.send",
         "target": "chat",
@@ -67,8 +67,8 @@
       },
       {
         "id": "evt-h-02",
-        "frame": 120,
-        "priority": 0,
+        "frame": 0,
+        "priority": 1,
         "type": "chat.receive",
         "target": "chat",
         "payload": {
@@ -79,7 +79,7 @@
       },
       {
         "id": "evt-h-03",
-        "frame": 90,
+        "frame": 0,
         "priority": 0,
         "type": "notepad.set",
         "target": "notepad",

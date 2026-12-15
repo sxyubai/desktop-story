@@ -40,8 +40,8 @@ export function HostViewport({ story, frame, registry }: HostViewportProps) {
           height: LOGICAL_HEIGHT,
           transform: `scale(${transform.scale})`,
           transformOrigin: "top left",
-          marginLeft: transform.offsetX,
-          marginTop: transform.offsetY,
+          left: transform.offsetX,
+          top: transform.offsetY,
         }}
       >
         <HostStage story={story} frame={frame} registry={registry} scale={transform.scale} />
