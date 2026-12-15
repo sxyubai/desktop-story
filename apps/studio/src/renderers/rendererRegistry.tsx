@@ -1,9 +1,21 @@
 import type { ReactNode } from "react";
 import type { AppInstanceState } from "@dss/story-runtime";
-import type { ChatState, NotepadState, LogTableState } from "@dss/app-runtime";
+import type {
+  ChatState,
+  NotepadState,
+  LogTableState,
+  AIClientState,
+  BrowserState,
+  FileExplorerState,
+  RemoteControlState,
+} from "@dss/app-runtime";
 import { ChatRenderer } from "./ChatRenderer";
 import { NotepadRenderer } from "./NotepadRenderer";
 import { LogTableRenderer } from "./LogTableRenderer";
+import { AIClientRenderer } from "./AIClientRenderer";
+import { BrowserRenderer } from "./BrowserRenderer";
+import { FileExplorerRenderer } from "./FileExplorerRenderer";
+import { RemoteControlRenderer } from "./RemoteControlRenderer";
 
 /** 渲染适配器：负责把擦除后的实例状态收窄为对应类型，再交给具体 Renderer。 */
 interface RendererAdapter {
@@ -21,7 +33,7 @@ const adapters: Record<string, RendererAdapter> = {
       typeof instance.state === "object" &&
       instance.state !== null &&
       Array.isArray((instance.state as ChatState).messages),
-    render: (instance) => <ChatRenderer state={(instance.state as ChatState)} />,
+    render: (instance) => <ChatRenderer state={instance.state as ChatState} />,
   },
   notepad: {
     appType: "notepad",
@@ -29,7 +41,7 @@ const adapters: Record<string, RendererAdapter> = {
       typeof instance.state === "object" &&
       instance.state !== null &&
       Array.isArray((instance.state as NotepadState).lines),
-    render: (instance) => <NotepadRenderer state={(instance.state as NotepadState)} />,
+    render: (instance) => <NotepadRenderer state={instance.state as NotepadState} />,
   },
   logtable: {
     appType: "logtable",
@@ -37,7 +49,39 @@ const adapters: Record<string, RendererAdapter> = {
       typeof instance.state === "object" &&
       instance.state !== null &&
       Array.isArray((instance.state as LogTableState).headers),
-    render: (instance) => <LogTableRenderer state={(instance.state as LogTableState)} />,
+    render: (instance) => <LogTableRenderer state={instance.state as LogTableState} />,
+  },
+  aiclient: {
+    appType: "aiclient",
+    guard: (instance): instance is AppInstanceState<AIClientState> =>
+      typeof instance.state === "object" &&
+      instance.state !== null &&
+      Array.isArray((instance.state as AIClientState).conversations),
+    render: (instance) => <AIClientRenderer state={instance.state as AIClientState} />,
+  },
+  browser: {
+    appType: "browser",
+    guard: (instance): instance is AppInstanceState<BrowserState> =>
+      typeof instance.state === "object" &&
+      instance.state !== null &&
+      Array.isArray((instance.state as BrowserState).tabs),
+    render: (instance) => <BrowserRenderer state={instance.state as BrowserState} />,
+  },
+  "file-explorer": {
+    appType: "file-explorer",
+    guard: (instance): instance is AppInstanceState<FileExplorerState> =>
+      typeof instance.state === "object" &&
+      instance.state !== null &&
+      Array.isArray((instance.state as FileExplorerState).entries),
+    render: (instance) => <FileExplorerRenderer state={instance.state as FileExplorerState} />,
+  },
+  "remote-control": {
+    appType: "remote-control",
+    guard: (instance): instance is AppInstanceState<RemoteControlState> =>
+      typeof instance.state === "object" &&
+      instance.state !== null &&
+      typeof (instance.state as RemoteControlState).connectionStatus === "string",
+    render: (instance) => <RemoteControlRenderer state={instance.state as RemoteControlState} />,
   },
 };
 

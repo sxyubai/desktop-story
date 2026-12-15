@@ -3,7 +3,15 @@ import { hostIconEntry, HOST_ICON_MAP } from "./hostIconMap";
 
 describe("Host 图标映射", () => {
   it("已注册应用图标映射到真实 appType，且占位标志为 false", () => {
-    for (const id of ["chat", "notepad", "logtable"]) {
+    for (const id of [
+      "chat",
+      "notepad",
+      "logtable",
+      "aiclient",
+      "browser",
+      "file-explorer",
+      "remote-control",
+    ]) {
       const entry = hostIconEntry(id);
       expect(entry).toBeDefined();
       expect(entry?.placeholder).toBe(false);
@@ -27,6 +35,14 @@ describe("Host 图标映射", () => {
     const appTypes = Object.values(HOST_ICON_MAP)
       .map((e) => e.appType)
       .filter((t): t is string => t !== null);
-    expect(appTypes).toEqual(["chat", "notepad", "logtable"]);
+    expect(appTypes).toEqual([
+      "chat",
+      "notepad",
+      "logtable",
+      "aiclient",
+      "browser",
+      "file-explorer",
+      "remote-control",
+    ]);
   });
 });

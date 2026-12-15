@@ -7,6 +7,10 @@ import {
   chatDefinition,
   notepadDefinition,
   logtableDefinition,
+  aiclientDefinition,
+  browserDefinition,
+  fileExplorerDefinition,
+  remoteControlDefinition,
 } from "@dss/app-runtime";
 import { validateStory } from "@dss/story-runtime";
 import type { StoryFile } from "@dss/core";
@@ -18,6 +22,10 @@ const registry = new AppRegistry();
 registry.register(chatDefinition);
 registry.register(notepadDefinition);
 registry.register(logtableDefinition);
+registry.register(aiclientDefinition);
+registry.register(browserDefinition);
+registry.register(fileExplorerDefinition);
+registry.register(remoteControlDefinition);
 
 const story = storyData as unknown as StoryFile;
 

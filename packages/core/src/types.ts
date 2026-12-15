@@ -76,7 +76,27 @@ export type StoryEventType =
   | "logtable.set"
   | "mouse.move"
   | "mouse.click"
-  | "anomaly.flag";
+  | "anomaly.flag"
+  | "aiclient.create-conversation"
+  | "aiclient.switch-conversation"
+  | "aiclient.message"
+  | "aiclient.message-block"
+  | "aiclient.generation"
+  | "aiclient.complete"
+  | "browser.open-tab"
+  | "browser.close-tab"
+  | "browser.switch-tab"
+  | "browser.navigate"
+  | "browser.set-page"
+  | "file.navigate"
+  | "file.select"
+  | "file.create"
+  | "file.delete"
+  | "remote.connect"
+  | "remote.succeeded"
+  | "remote.failed"
+  | "remote.disconnect"
+  | "remote.update-device";
 
 /** 单条时间轴事件（整数帧模型） */
 export interface StoryEvent<Payload = unknown> {

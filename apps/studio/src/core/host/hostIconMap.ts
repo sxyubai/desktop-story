@@ -20,6 +20,10 @@ const LAUNCH_BOUNDS: DesktopBounds[] = [
   { x: 180, y: 120, width: 520, height: 360 },
   { x: 560, y: 200, width: 380, height: 260 },
   { x: 900, y: 150, width: 440, height: 240 },
+  { x: 220, y: 140, width: 480, height: 340 },
+  { x: 600, y: 160, width: 500, height: 320 },
+  { x: 300, y: 180, width: 420, height: 300 },
+  { x: 640, y: 140, width: 460, height: 300 },
 ];
 
 export const HOST_ICON_MAP: Record<string, HostIconEntry> = {
@@ -46,6 +50,31 @@ export const HOST_ICON_MAP: Record<string, HostIconEntry> = {
     title: "此电脑",
     placeholder: true,
     bounds: { x: 0, y: 0, width: 0, height: 0 },
+  },
+  // M2.2 正式应用；标题/图标文案为占位，最终命名与顺序待甲方拍板。
+  aiclient: {
+    appType: "aiclient",
+    title: "AI 助手",
+    placeholder: false,
+    bounds: LAUNCH_BOUNDS[3],
+  },
+  browser: {
+    appType: "browser",
+    title: "浏览器",
+    placeholder: false,
+    bounds: LAUNCH_BOUNDS[4],
+  },
+  "file-explorer": {
+    appType: "file-explorer",
+    title: "文件资源管理器",
+    placeholder: false,
+    bounds: LAUNCH_BOUNDS[5],
+  },
+  "remote-control": {
+    appType: "remote-control",
+    title: "远程控制",
+    placeholder: false,
+    bounds: LAUNCH_BOUNDS[6],
   },
 };
 

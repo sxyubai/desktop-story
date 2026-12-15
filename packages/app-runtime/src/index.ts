@@ -8,3 +8,25 @@ export { notepadDefinition } from "./apps/notepad/definition";
 export type { NotepadState, NotepadCommand } from "./apps/notepad/types";
 export { logtableDefinition } from "./apps/logtable/definition";
 export type { LogTableState, LogTableCommand } from "./apps/logtable/types";
+export { aiclientDefinition } from "./apps/aiclient/definition";
+export type {
+  AIClientState,
+  AIClientCommand,
+  AIConversation,
+  AIMessage,
+  AIContentBlock,
+  AIGenerationStatus,
+} from "./apps/aiclient/types";
+export { browserDefinition } from "./apps/browser/definition";
+export type {
+  BrowserState,
+  BrowserCommand,
+  BrowserTab,
+  BrowserPage,
+  SearchResult,
+  ForumPost,
+} from "./apps/browser/types";
+export { fileExplorerDefinition } from "./apps/file-explorer/definition";
+export type { FileExplorerState, FileExplorerCommand, FileEntry } from "./apps/file-explorer/types";
+export { remoteControlDefinition } from "./apps/remote-control/definition";
+export type { RemoteControlState, RemoteCommand, RemoteDevice } from "./apps/remote-control/types";
