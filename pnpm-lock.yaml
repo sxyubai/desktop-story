@@ -38,6 +38,9 @@ importers:
       '@dss/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@dss/desktop-runtime':
+        specifier: workspace:*
+        version: link:../../packages/desktop-runtime
       '@dss/story-runtime':
         specifier: workspace:*
         version: link:../../packages/story-runtime

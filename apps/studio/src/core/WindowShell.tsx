@@ -23,6 +23,7 @@ export function WindowShell({
   maxBounds,
   theme,
   appInstance,
+  scale = 1,
   onActivate,
   onMinimize,
   onToggleMaximize,
@@ -38,6 +39,8 @@ export function WindowShell({
   maxBounds: DesktopBounds;
   theme: ThemeSpec;
   appInstance?: AppInstanceState;
+  /** 画布缩放比例；拖动/缩放位移按此折算回逻辑坐标。XP 调用不传，默认 1:1。 */
+  scale?: number;
 } & ShellCallbacks) {
   const body = appInstance ? renderInstance(appInstance) : null;
   const maximized = instance.status === "maximized";
@@ -68,7 +71,7 @@ export function WindowShell({
     const onDragMove = (ev: MouseEvent) => {
       const d = dragRef.current;
       if (!d) return;
-      cbRef.current.onMove(d.wx + ev.clientX - d.sx, d.wy + ev.clientY - d.sy);
+      cbRef.current.onMove(d.wx + (ev.clientX - d.sx) / scale, d.wy + (ev.clientY - d.sy) / scale);
     };
     const onDragUp = () => {
       dragRef.current = null;
@@ -88,8 +91,8 @@ export function WindowShell({
       const d = resizeRef.current;
       if (!d) return;
       cbRef.current.onResize(
-        Math.max(120, d.sw + ev.clientX - d.sx),
-        Math.max(80, d.sh + ev.clientY - d.sy),
+        Math.max(120, d.sw + (ev.clientX - d.sx) / scale),
+        Math.max(80, d.sh + (ev.clientY - d.sy) / scale),
       );
     };
     const onRzUp = () => {

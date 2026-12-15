@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "1.0",
+  "theme": "windows-11",
+  "meta": {
+    "title": "Win11 Host 桌面演示（M2.1 引擎验证）",
+    "note": "虚构样品，人物与机构均为虚构",
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "clock": "2026/12/16  21:30",
+    "caption": "【M2.1】Win11 Host 桌面视觉与基础交互"
+  },
+  "desktop": {
+    "icons": [
+      { "id": "chat", "label": "对话", "x": 60, "y": 60 },
+      { "id": "notepad", "label": "记事本", "x": 60, "y": 200 },
+      { "id": "logtable", "label": "日志", "x": 60, "y": 340 },
+      { "id": "thispc", "label": "此电脑", "x": 60, "y": 480 }
+    ]
+  },
+  "scene": {
+    "id": "scene-host-001",
+    "durationFrames": 900,
+    "windows": [
+      {
+        "id": "chat",
+        "app": "chat",
+        "title": "对话",
+        "x": 220,
+        "y": 140,
+        "w": 560,
+        "h": 380,
+        "visible": true,
+        "z": 10
+      },
+      {
+        "id": "notepad",
+        "app": "notepad",
+        "title": "记事本",
+        "x": 700,
+        "y": 220,
+        "w": 380,
+        "h": 260,
+        "visible": true,
+        "z": 11
+      },
+      {
+        "id": "logtable",
+        "app": "logtable",
+        "title": "输入法日志",
+        "x": 1080,
+        "y": 160,
+        "w": 460,
+        "h": 240,
+        "visible": false,
+        "z": 12
+      }
+    ],
+    "events": [
+      {
+        "id": "evt-h-01",
+        "frame": 30,
+        "priority": 0,
+        "type": "chat.send",
+        "target": "chat",
+        "payload": { "who": "me", "text": "Win11 桌面预览。" }
+      },
+      {
+        "id": "evt-h-02",
+        "frame": 120,
+        "priority": 0,
+        "type": "chat.receive",
+        "target": "chat",
+        "payload": {
+          "who": "ai",
+          "thinking": 1,
+          "text": "窗口拖动、缩放、最小化与开始菜单已接入。"
+        }
+      },
+      {
+        "id": "evt-h-03",
+        "frame": 90,
+        "priority": 0,
+        "type": "notepad.set",
+        "target": "notepad",
+        "payload": { "lines": ["Host 桌面基线", "窗口 / 任务栏 / 开始菜单", "逻辑坐标 1920×1080"] }
+      },
+      {
+        "id": "evt-h-04",
+        "frame": 15,
+        "priority": 0,
+        "type": "mouse.move",
+        "target": "cursor",
+        "payload": { "x": 400, "y": 300 }
+      }
+    ]
+  }
+}

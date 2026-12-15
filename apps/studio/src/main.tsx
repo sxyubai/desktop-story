@@ -10,7 +10,7 @@ import {
 } from "@dss/app-runtime";
 import { validateStory } from "@dss/story-runtime";
 import type { StoryFile } from "@dss/core";
-import storyData from "./story/sample.story.json";
+import storyData from "./story/win11.demo.story.json";
 import "./styles.css";
 
 // 显式构造注册表实例（非模块级单例），注册内置应用定义。
