@@ -30,6 +30,14 @@ describe("AppRegistry", () => {
     expect(r2.has("chat")).toBe(false);
   });
 
+  it("get 不按调用方泛型伪造类型：notepad 定义不处理聊天事件", () => {
+    const r = new AppRegistry();
+    r.register(notepadDefinition);
+    const def = r.get("notepad");
+    // 即便误用，notepad 的 toCommand 对聊天事件返回 null，不会产出错误命令。
+    expect(def?.toCommand({ type: "chat.receive", target: "x", payload: {} })).toBeNull();
+  });
+
   it("list() 返回确定性排序的类型列表", () => {
     const r = new AppRegistry();
     r.register(notepadDefinition);

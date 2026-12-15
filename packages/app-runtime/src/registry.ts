@@ -1,16 +1,16 @@
 import type { AppDefinition } from "./types";
 
-/**
- * 内部受控擦除形状：注册表内部用 unknown 存储定义，类型边界收敛在本类内。
- * 调用方通过泛型 API 注册 / 取值，业务代码不接触 any。
- */
-type AnyDefinition = AppDefinition<unknown, AppCommandEnvelope>;
-
 /** 与 AppCommand 对齐的内部信封，避免内部引用具体泛型。 */
 interface AppCommandEnvelope {
   type: string;
   payload: unknown;
 }
+
+/** 对外暴露的擦除定义形状：供 Runtime 接收，不携带具体 State / Command 泛型。 */
+export type AnyAppDefinition = AppDefinition<unknown, AppCommandEnvelope>;
+
+/** 内部受控擦除形状：注册表内部用 unknown 存储定义，类型边界收敛在本类内。 */
+type AnyDefinition = AnyAppDefinition;
 
 /**
  * 实例化应用注册表。每个 AppRegistry 持有自己的 Map，不存在模块级全局单例。
@@ -29,12 +29,13 @@ export class AppRegistry {
     this.defs.set(definition.appType, definition as unknown as AnyDefinition);
   }
 
-  /** 取已注册定义；不存在返回 undefined。 */
-  get<State = unknown, Command = AppCommandEnvelope>(
-    appType: string,
-  ): AppDefinition<State, Command> | undefined {
-    const def = this.defs.get(appType);
-    return def as AppDefinition<State, Command> | undefined;
+  /**
+   * 取已注册定义；不存在返回 undefined。
+   * 返回擦除后的统一形状，调用方不能自行指定 State / Command 泛型来伪造类型。
+   * 事件适配与归约由定义内部完成，Runtime 不接触具体泛型。
+   */
+  get(appType: string): AnyDefinition | undefined {
+    return this.defs.get(appType);
   }
 
   has(appType: string): boolean {

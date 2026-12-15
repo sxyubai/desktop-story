@@ -1,6 +1,6 @@
 import type { ThemeSpec, WindowLayout } from "@dss/core";
 import type { AppInstanceState } from "@dss/story-runtime";
-import { getRenderer, type AppType } from "../renderers/rendererRegistry";
+import { renderInstance } from "../renderers/rendererRegistry";
 
 /** 窗口壳：标题栏 + 应用本体，外观由主题控制，不含应用内容逻辑。 */
 export function WindowShell({
@@ -12,11 +12,7 @@ export function WindowShell({
   theme: ThemeSpec;
   instance?: AppInstanceState;
 }) {
-  const Renderer = instance ? getRenderer(instance.appType as AppType) : undefined;
-  // 类型边界：appType 与 state 的对应关系由 rendererRegistry 映射保证，此处做受控断言。
-  const body = Renderer && instance ? (
-    <Renderer state={instance.state as never} />
-  ) : null;
+  const body = instance ? renderInstance(instance) : null;
 
   return (
     <div

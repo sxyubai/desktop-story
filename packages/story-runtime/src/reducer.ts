@@ -3,10 +3,10 @@ import { assertFrame } from "@dss/core";
 import type { AppRegistry } from "@dss/app-runtime";
 
 /** 各应用实例状态（由注册表内 AppDefinition 持有自己的 State 类型）。 */
-export interface AppInstanceState {
+export interface AppInstanceState<State = unknown> {
   appType: string;
   instanceId: string;
-  state: unknown;
+  state: State;
 }
 
 /** 输入法候选条（全局元素，不进入普通应用注册表）。 */

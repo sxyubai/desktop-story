@@ -1,5 +1,6 @@
 export { AppRegistry } from "./registry";
 export type { AppDefinition, AppCommand, AppInstance } from "./types";
+export type { AnyAppDefinition } from "./registry";
 
 export { chatDefinition } from "./apps/chat/definition";
 export type { ChatState, ChatMessage, ChatCommand } from "./apps/chat/types";
