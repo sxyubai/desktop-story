@@ -262,4 +262,79 @@ describe("预览命令归约通道 applyPreviewAppCommand", () => {
     });
     expect((preview.apps.ai1.state as AIClientState).conversations).toBe(origConvs);
   });
+
+  it("序号计数器重置后再发消息，ID 仍避让已有消息不冲突", () => {
+    const snapshot = mkAISnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    let seq = 0;
+    const mk = (content: string) => ({
+      type: "aiclient:append-message",
+      payload: { message: { id: "", role: "user", blocks: [{ type: "text", content }] } },
+    });
+    const c1 = ensurePreviewMessageId(preview, "ai1", mk("first"), () => ++seq);
+    const p1 = applyPreviewAppCommand(preview, registry, "ai1", c1);
+    // 模拟控制器重建：计数器重置为 0，沿用 p1 这份 Preview 状态再发
+    seq = 0;
+    const c2 = ensurePreviewMessageId(p1, "ai1", mk("second"), () => ++seq);
+    const p2 = applyPreviewAppCommand(p1, registry, "ai1", c2);
+    const conv = (p2.apps.ai1.state as AIClientState).conversations[0];
+    const ids = conv.messages.map((m) => m.id);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids).toContain("preview-ai1-1");
+    expect(ids).toContain("preview-ai1-2");
+  });
+
+  it("连续交错执行两实例命令，互不污染且剧情快照不变", () => {
+    const snapshot = mkAISnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    let seq = 0;
+    const mk = (content: string) => ({
+      type: "aiclient:append-message",
+      payload: { message: { id: "", role: "user", blocks: [{ type: "text", content }] } },
+    });
+    const send = (inst: string, content: string) => {
+      const cmd = ensurePreviewMessageId(preview, inst, mk(content), () => ++seq);
+      preview = applyPreviewAppCommand(preview, registry, inst, cmd);
+    };
+    preview = applyPreviewAppCommand(preview, registry, "ai1", {
+      type: "aiclient:switch-conversation",
+      payload: { id: "conv-2" },
+    });
+    send("ai1", "a1");
+    preview = applyPreviewAppCommand(preview, registry, "ai2", {
+      type: "aiclient:switch-conversation",
+      payload: { id: "conv-2" },
+    });
+    send("ai1", "a2");
+    send("ai2", "b1");
+    const ai1 = preview.apps.ai1.state as AIClientState;
+    const ai2 = preview.apps.ai2.state as AIClientState;
+    expect(ai1.activeConversationId).toBe("conv-2");
+    expect(ai2.activeConversationId).toBe("conv-2");
+    expect(ai1.conversations.find((c) => c.id === "conv-2")!.messages).toHaveLength(2);
+    expect(ai2.conversations.find((c) => c.id === "conv-2")!.messages).toHaveLength(1);
+    expect((snapshot.apps.ai1.state as AIClientState).conversations[0].messages).toHaveLength(0);
+    expect((snapshot.apps.ai2.state as AIClientState).conversations[0].messages).toHaveLength(0);
+  });
+
+  it("归约走不可变路径，不原地修改被深度冻结的原始状态", () => {
+    const snapshot = mkAISnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const frozen = structuredClone(preview.apps.ai1.state) as AIClientState;
+    Object.freeze(frozen);
+    frozen.conversations.forEach((c) => {
+      Object.freeze(c);
+      c.messages.forEach((m) => Object.freeze(m));
+    });
+    const def = registry.get("aiclient")!;
+    const next = def.reduce(frozen, {
+      type: "aiclient:switch-conversation",
+      payload: { id: "conv-2" },
+    });
+    expect((next as AIClientState).activeConversationId).toBe("conv-2");
+    expect(frozen.activeConversationId).toBe("conv-1");
+  });
 });
