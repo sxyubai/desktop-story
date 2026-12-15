@@ -3,6 +3,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import type { ThemeSpec } from "@dss/core";
 import type { WindowInstance } from "@dss/window-manager";
 import type { AppInstanceState } from "@dss/story-runtime";
+import type { AppCommand } from "@dss/app-runtime";
 import { renderInstance } from "../renderers/rendererRegistry";
 import type { DesktopBounds } from "./desktopPreview";
 
@@ -13,6 +14,8 @@ interface ShellCallbacks {
   onClose: () => void;
   onMove: (x: number, y: number) => void;
   onResize: (width: number, height: number) => void;
+  /** 通用预览命令回调；Shell 只透传，不理解业务 Command 结构。 */
+  onCommand?: (instanceId: string, command: AppCommand) => void;
 }
 
 /** 窗口壳：标题栏 + 应用本体；交互动作全部上抛由 WM 状态机处理，壳内不另存窗口规则。 */
@@ -30,6 +33,7 @@ export function WindowShell({
   onClose,
   onMove,
   onResize,
+  onCommand,
 }: {
   instance: WindowInstance;
   active: boolean;
@@ -42,7 +46,9 @@ export function WindowShell({
   /** 画布缩放比例；拖动/缩放位移按此折算回逻辑坐标。XP 调用不传，默认 1:1。 */
   scale?: number;
 } & ShellCallbacks) {
-  const body = appInstance ? renderInstance(appInstance) : null;
+  const body = appInstance
+    ? renderInstance(appInstance, onCommand ? (cmd) => onCommand(instance.id, cmd) : undefined)
+    : null;
   const maximized = instance.status === "maximized";
   const hidden = instance.status === "minimized" || instance.status === "closed";
 

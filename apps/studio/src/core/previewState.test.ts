@@ -1,8 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { AppRegistry, chatDefinition } from "@dss/app-runtime";
+import {
+  AppRegistry,
+  chatDefinition,
+  aiclientDefinition,
+  type AIClientState,
+} from "@dss/app-runtime";
 import type { EngineState, AppInstanceState } from "@dss/story-runtime";
 import type { WindowManagerState, WindowInstance } from "@dss/window-manager";
-import { createPreviewState, clonePreviewState, createPreviewAppInstance } from "./previewState";
+import {
+  createPreviewState,
+  clonePreviewState,
+  createPreviewAppInstance,
+  applyPreviewAppCommand,
+  ensurePreviewMessageId,
+} from "./previewState";
 
 function mkWin(id: string, x: number): WindowInstance {
   return {
@@ -102,5 +113,153 @@ describe("PreviewState 实例状态独立性", () => {
   it("新应用类型未注册时返回 null", () => {
     const registry = new AppRegistry();
     expect(createPreviewAppInstance(registry, "missing", "x")).toBeNull();
+  });
+});
+
+describe("预览命令归约通道 applyPreviewAppCommand", () => {
+  function mkRegistry() {
+    const registry = new AppRegistry();
+    registry.register(aiclientDefinition);
+    return registry;
+  }
+
+  function mkAiWin(id: string): WindowInstance {
+    return {
+      id,
+      appType: "aiclient",
+      instanceId: id,
+      title: id,
+      x: 0,
+      y: 0,
+      width: 300,
+      height: 200,
+      status: "normal",
+      restoreBounds: null,
+      restoreStatus: null,
+    };
+  }
+
+  const aiState = (active: string): AIClientState => ({
+    conversations: [
+      { id: "conv-1", title: "编程助手", messages: [], generationStatus: "idle" },
+      { id: "conv-2", title: "另一会话", messages: [], generationStatus: "idle" },
+    ],
+    activeConversationId: active,
+  });
+
+  function mkAISnapshot(): EngineState {
+    const wm: WindowManagerState = {
+      windows: { ai1: mkAiWin("ai1"), ai2: mkAiWin("ai2") },
+      order: ["ai1", "ai2"],
+      activeId: "ai1",
+    };
+    return {
+      desktop: { windows: wm, desktop: { icons: [] } },
+      apps: {
+        ai1: { appType: "aiclient", instanceId: "ai1", state: aiState("conv-1") },
+        ai2: { appType: "aiclient", instanceId: "ai2", state: aiState("conv-1") },
+      },
+      candidate: { visible: false, pinyin: "", options: [], emptyDelay: 0 },
+      mouse: { x: 0, y: 0 },
+    };
+  }
+
+  it("切换会话更新 activeConversationId，原预览与快照均不变", () => {
+    const snapshot = mkAISnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const before = preview.apps.ai1.state;
+    const next = applyPreviewAppCommand(preview, registry, "ai1", {
+      type: "aiclient:switch-conversation",
+      payload: { id: "conv-2" },
+    });
+    expect((next.apps.ai1.state as AIClientState).activeConversationId).toBe("conv-2");
+    expect(preview.apps.ai1.state).toBe(before);
+    expect((snapshot.apps.ai1.state as AIClientState).activeConversationId).toBe("conv-1");
+  });
+
+  it("本地追加消息经 ID 补全落到指定会话，两实例隔离", () => {
+    const snapshot = mkAISnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    let seq = 0;
+    const cmd = {
+      type: "aiclient:append-message",
+      payload: { message: { id: "", role: "user", blocks: [{ type: "text", content: "你好" }] } },
+    };
+    const withId = ensurePreviewMessageId(preview, "ai1", cmd, () => ++seq);
+    const next = applyPreviewAppCommand(preview, registry, "ai1", withId);
+    const ai1 = next.apps.ai1.state as AIClientState;
+    const ai2 = next.apps.ai2.state as AIClientState;
+    const conv1 = ai1.conversations.find((c) => c.id === "conv-1")!;
+    expect(conv1.messages).toHaveLength(1);
+    expect(conv1.messages[0].id).toBe("preview-ai1-1");
+    expect(conv1.messages[0].role).toBe("user");
+    expect(ai2.conversations[0].messages).toHaveLength(0);
+    expect((snapshot.apps.ai1.state as AIClientState).conversations[0].messages).toHaveLength(0);
+  });
+
+  it("连续追加消息 ID 互不冲突", () => {
+    const snapshot = mkAISnapshot();
+    const preview0 = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    let seq = 0;
+    const mk = (content: string) => ({
+      type: "aiclient:append-message",
+      payload: { message: { id: "", role: "user", blocks: [{ type: "text", content }] } },
+    });
+    const c1 = ensurePreviewMessageId(preview0, "ai1", mk("a"), () => ++seq);
+    const p1 = applyPreviewAppCommand(preview0, registry, "ai1", c1);
+    const c2 = ensurePreviewMessageId(p1, "ai1", mk("b"), () => ++seq);
+    const p2 = applyPreviewAppCommand(p1, registry, "ai1", c2);
+    const conv = (p2.apps.ai1.state as AIClientState).conversations[0];
+    const ids = conv.messages.map((m) => m.id);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it("无效实例返回原预览，不产生状态变化", () => {
+    const snapshot = mkAISnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "missing", {
+      type: "aiclient:switch-conversation",
+      payload: { id: "conv-2" },
+    });
+    expect(next).toBe(preview);
+  });
+
+  it("未知命令被既有归约拒绝，返回原预览", () => {
+    const snapshot = mkAISnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "ai1", {
+      type: "aiclient:not-a-command",
+      payload: {},
+    });
+    expect(next).toBe(preview);
+  });
+
+  it("从快照重建预览后，本地修改不残留", () => {
+    const snapshot = mkAISnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    applyPreviewAppCommand(preview, registry, "ai1", {
+      type: "aiclient:switch-conversation",
+      payload: { id: "conv-2" },
+    });
+    const rebuilt = createPreviewState(snapshot);
+    expect((rebuilt.apps.ai1.state as AIClientState).activeConversationId).toBe("conv-1");
+  });
+
+  it("归约不修改原状态的嵌套数组引用", () => {
+    const snapshot = mkAISnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const origConvs = (preview.apps.ai1.state as AIClientState).conversations;
+    applyPreviewAppCommand(preview, registry, "ai1", {
+      type: "aiclient:switch-conversation",
+      payload: { id: "conv-2" },
+    });
+    expect((preview.apps.ai1.state as AIClientState).conversations).toBe(origConvs);
   });
 });

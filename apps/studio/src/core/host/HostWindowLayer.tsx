@@ -1,6 +1,7 @@
 import type { ThemeSpec } from "@dss/core";
 import type { WindowManagerState, WindowStatus } from "@dss/window-manager";
 import type { AppInstanceState } from "@dss/story-runtime";
+import type { AppCommand } from "@dss/app-runtime";
 import { WindowShell } from "../WindowShell";
 import type { DesktopBounds } from "../desktopPreview";
 
@@ -16,6 +17,8 @@ interface HostWindowLayerProps {
   onClose: (id: string) => void;
   onMove: (id: string, x: number, y: number) => void;
   onResize: (id: string, width: number, height: number) => void;
+  /** 通用预览命令回调；按窗口实例向下透传。 */
+  onCommand?: (instanceId: string, command: AppCommand) => void;
 }
 
 /**
@@ -34,6 +37,7 @@ export function HostWindowLayer({
   onClose,
   onMove,
   onResize,
+  onCommand,
 }: HostWindowLayerProps) {
   return (
     <div className="host-window-layer">
@@ -56,6 +60,7 @@ export function HostWindowLayer({
             onClose={() => onClose(id)}
             onMove={(x, y) => onMove(id, x, y)}
             onResize={(width, height) => onResize(id, width, height)}
+            onCommand={onCommand}
           />
         );
       })}

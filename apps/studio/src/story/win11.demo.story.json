@@ -54,6 +54,17 @@
         "h": 240,
         "visible": false,
         "z": 12
+      },
+      {
+        "id": "ai1",
+        "app": "aiclient",
+        "title": "AI 助手",
+        "x": 640,
+        "y": 120,
+        "w": 540,
+        "h": 400,
+        "visible": true,
+        "z": 13
       }
     ],
     "events": [
@@ -106,6 +117,97 @@
         "type": "mouse.move",
         "target": "cursor",
         "payload": { "x": 400, "y": 300 }
+      },
+      {
+        "id": "evt-ai-01",
+        "frame": 0,
+        "priority": 0,
+        "type": "aiclient.create-conversation",
+        "target": "ai1",
+        "payload": { "id": "conv-1", "title": "编程助手" }
+      },
+      {
+        "id": "evt-ai-02",
+        "frame": 0,
+        "priority": 1,
+        "type": "aiclient.message",
+        "target": "ai1",
+        "payload": {
+          "conversationId": "conv-1",
+          "message": {
+            "id": "msg-u1",
+            "role": "user",
+            "blocks": [{ "type": "text", "content": "帮我写一个按值去重的函数。" }]
+          }
+        }
+      },
+      {
+        "id": "evt-ai-03",
+        "frame": 0,
+        "priority": 0,
+        "type": "aiclient.generation",
+        "target": "ai1",
+        "payload": { "conversationId": "conv-1", "status": "thinking" }
+      },
+      {
+        "id": "evt-ai-04",
+        "frame": 0,
+        "priority": 0,
+        "type": "aiclient.generation",
+        "target": "ai1",
+        "payload": { "conversationId": "conv-1", "status": "generating" }
+      },
+      {
+        "id": "evt-ai-05",
+        "frame": 0,
+        "priority": 1,
+        "type": "aiclient.message",
+        "target": "ai1",
+        "payload": {
+          "conversationId": "conv-1",
+          "message": {
+            "id": "msg-a1",
+            "role": "assistant",
+            "status": "streaming",
+            "blocks": [{ "type": "text", "content": "好的，下面是一个按值去重的示例。" }]
+          }
+        }
+      },
+      {
+        "id": "evt-ai-06",
+        "frame": 0,
+        "priority": 1,
+        "type": "aiclient.message-block",
+        "target": "ai1",
+        "payload": {
+          "conversationId": "conv-1",
+          "messageId": "msg-a1",
+          "block": {
+            "type": "code",
+            "language": "ts",
+            "content": "const unique = <T>(list: T[]): T[] => [...new Set(list)];"
+          }
+        }
+      },
+      {
+        "id": "evt-ai-07",
+        "frame": 0,
+        "priority": 1,
+        "type": "aiclient.message-block",
+        "target": "ai1",
+        "payload": {
+          "conversationId": "conv-1",
+          "messageId": "msg-a1",
+          "block": { "type": "attachment", "name": "demo.ts" }
+        }
+      },
+      {
+        "id": "evt-ai-08",
+        "frame": 0,
+        "priority": 2,
+        "type": "aiclient.complete",
+        "target": "ai1",
+        "payload": { "conversationId": "conv-1", "messageId": "msg-a1" }
       }
     ]
   }

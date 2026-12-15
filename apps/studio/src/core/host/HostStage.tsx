@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import type { StoryFile, DesktopIcon } from "@dss/core";
-import type { AppRegistry } from "@dss/app-runtime";
+import type { AppRegistry, AppCommand } from "@dss/app-runtime";
 import { getStateAtFrame } from "@dss/story-runtime";
 import type { AppInstanceState } from "@dss/story-runtime";
 import { focus, minimize, maximize, restore, close, move, resize, open } from "@dss/window-manager";
@@ -13,7 +13,13 @@ import {
   taskbarClickAction,
   type TaskbarItem,
 } from "../desktopPreview";
-import { createPreviewState, createPreviewAppInstance, type PreviewState } from "../previewState";
+import {
+  createPreviewState,
+  createPreviewAppInstance,
+  applyPreviewAppCommand,
+  ensurePreviewMessageId,
+  type PreviewState,
+} from "../previewState";
 import { hostIconEntry } from "./hostIconMap";
 import { HostDesktop } from "./HostDesktop";
 import { HostWindowLayer } from "./HostWindowLayer";
@@ -39,12 +45,24 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
 
   // 本地预览态：从快照深层独立初始化；后续交互不触碰 snapshot。
   const [preview, setPreview] = useState<PreviewState>(() => createPreviewState(snapshot));
+  // 预览本地消息 ID 的单调序号计数器（不使用随机数 / 当前时间；仅预览生命周期内有效）。
+  const previewSeqRef = useRef(0);
 
   const actWm = (fn: (state: WindowManagerState, id: string) => WindowManagerState, id: string) =>
     setPreview((p) => ({
       ...p,
       desktop: { ...p.desktop, windows: fn(p.desktop.windows, id) },
     }));
+
+  /**
+   * 本地预览命令归约：复用既有 Definition.reduce，只写 PreviewState，不回写 EngineState。
+   * 预览追加消息的缺失 ID 由预览控制器补全为单调序号；归约逻辑不复制进本层。
+   */
+  const handleAppCommand = (instanceId: string, command: AppCommand) =>
+    setPreview((p) => {
+      const withId = ensurePreviewMessageId(p, instanceId, command, () => ++previewSeqRef.current);
+      return applyPreviewAppCommand(p, registry, instanceId, withId);
+    });
 
   const onTaskbarClick = (item: TaskbarItem) => {
     const action = taskbarClickAction(item);
@@ -143,6 +161,7 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
             },
           }))
         }
+        onCommand={handleAppCommand}
       />
 
       <HostTaskbar

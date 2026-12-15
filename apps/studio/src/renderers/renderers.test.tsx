@@ -14,6 +14,7 @@ import { renderInstance } from "./rendererRegistry";
 import { ChatRenderer } from "./ChatRenderer";
 import { NotepadRenderer } from "./NotepadRenderer";
 import { LogTableRenderer } from "./LogTableRenderer";
+import { AIClientRenderer } from "./AIClientRenderer";
 
 function instance<T>(appType: string, instanceId: string, state: T): AppInstanceState<T> {
   return { appType, instanceId, state };
@@ -44,6 +45,85 @@ describe("Renderers 只渲染状态、不改状态", () => {
   it("LogTableRenderer 无表头时返回空", () => {
     const state: LogTableState = { headers: [], rows: [] };
     expect(renderToString(<LogTableRenderer state={state} />)).toBe("");
+  });
+});
+
+describe("AIClientRenderer 视觉与状态映射", () => {
+  const richState: AIClientState = {
+    activeConversationId: "c1",
+    conversations: [
+      {
+        id: "c1",
+        title: "会话一",
+        generationStatus: "generating",
+        messages: [
+          {
+            id: "u1",
+            role: "user",
+            status: "complete",
+            blocks: [{ type: "text", content: "提问文本" }],
+          },
+          {
+            id: "a1",
+            role: "assistant",
+            status: "streaming",
+            blocks: [
+              { type: "text", content: "回答文本" },
+              { type: "code", language: "ts", content: "const x = 1;" },
+              { type: "attachment", name: "demo.ts" },
+            ],
+          },
+        ],
+      },
+      { id: "c2", title: "会话二", generationStatus: "idle", messages: [] },
+    ],
+  };
+
+  it("渲染会话侧栏与当前会话高亮", () => {
+    const html = renderToString(<AIClientRenderer state={richState} />);
+    expect(html).toContain("会话一");
+    expect(html).toContain("会话二");
+    expect(html).toContain("ai-conv active");
+  });
+
+  it("渲染文本 / 代码语言与内容 / 附件名", () => {
+    const html = renderToString(<AIClientRenderer state={richState} />);
+    expect(html).toContain("提问文本");
+    expect(html).toContain("回答文本");
+    expect(html).toContain("ts");
+    expect(html).toContain("const x = 1;");
+    expect(html).toContain("demo.ts");
+  });
+
+  it("generating 状态行与消息 streaming 标记出现", () => {
+    const html = renderToString(<AIClientRenderer state={richState} />);
+    expect(html).toContain("生成中…");
+    expect(html).toContain("ai-streaming");
+  });
+
+  it("thinking 状态行显示思考中；idle 不显示状态行", () => {
+    const thinking: AIClientState = {
+      activeConversationId: "c1",
+      conversations: [{ id: "c1", title: "思考会话", generationStatus: "thinking", messages: [] }],
+    };
+    expect(renderToString(<AIClientRenderer state={thinking} />)).toContain("思考中…");
+    const idle: AIClientState = {
+      activeConversationId: "c1",
+      conversations: [{ id: "c1", title: "空闲会话", generationStatus: "idle", messages: [] }],
+    };
+    const idleHtml = renderToString(<AIClientRenderer state={idle} />);
+    expect(idleHtml).not.toContain("思考中…");
+    expect(idleHtml).not.toContain("生成中…");
+  });
+
+  it("无活动会话渲染空态", () => {
+    const empty: AIClientState = { conversations: [], activeConversationId: null };
+    expect(renderToString(<AIClientRenderer state={empty} />)).toContain("暂无会话");
+  });
+
+  it("renderInstance 接收通用命令回调并渲染 AI Client（归约链路由 previewState 通道测试覆盖）", () => {
+    const el = renderInstance(instance<AIClientState>("aiclient", "ai1", richState), () => {});
+    expect(renderToString(el)).toContain("会话一");
   });
 });
 
