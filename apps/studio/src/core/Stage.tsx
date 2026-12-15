@@ -1,12 +1,21 @@
 import type { StoryFile } from "@dss/core";
+import type { AppRegistry } from "@dss/app-runtime";
 import { getStateAtFrame } from "@dss/story-runtime";
 import { getTheme } from "@dss/theme-runtime";
 import { WindowShell } from "./WindowShell";
 
 /** 桌面舞台：按某一帧状态渲染全部窗口、图标、候选条、鼠标、任务栏 */
-export function Stage({ story, frame }: { story: StoryFile; frame: number }) {
+export function Stage({
+  story,
+  frame,
+  registry,
+}: {
+  story: StoryFile;
+  frame: number;
+  registry: AppRegistry;
+}) {
   const theme = getTheme(story.theme);
-  const state = getStateAtFrame(story, frame);
+  const state = getStateAtFrame(story, frame, registry);
   const wp = theme.wallpaper;
   const bg =
     wp.kind === "gradient"
@@ -33,7 +42,7 @@ export function Stage({ story, frame }: { story: StoryFile; frame: number }) {
 
       {/* 窗口层 */}
       {state.windows.map((w) => (
-        <WindowShell key={w.id} layout={w} theme={theme} appState={state.apps[w.id]} />
+        <WindowShell key={w.id} layout={w} theme={theme} instance={state.apps[w.id]} />
       ))}
 
       {/* 输入法候选条 */}

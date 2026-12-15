@@ -1,18 +1,15 @@
-import type { StoryFile, StoryEvent, WindowLayout, ChatMessage } from "@dss/core";
+import type { StoryFile, StoryEvent, WindowLayout } from "@dss/core";
 import { assertFrame } from "@dss/core";
-import { getApp, hasApp } from "@dss/app-runtime";
+import type { AppRegistry } from "@dss/app-runtime";
 
-/** 各应用内部状态形状 */
-export interface ChatState {
-  messages: (ChatMessage & { started: boolean })[];
+/** 各应用实例状态（由注册表内 AppDefinition 持有自己的 State 类型）。 */
+export interface AppInstanceState {
+  appType: string;
+  instanceId: string;
+  state: unknown;
 }
-export interface NotepadState {
-  lines: string[];
-}
-export interface LogTableState {
-  headers: string[];
-  rows: string[][];
-}
+
+/** 输入法候选条（全局元素，不进入普通应用注册表）。 */
 export interface CandidateState {
   visible: boolean;
   pinyin: string;
@@ -20,28 +17,29 @@ export interface CandidateState {
   emptyDelay: number;
 }
 
-/** 引擎在某一帧的完整可序列化状态（用于重放/确定性渲染） */
+/** 引擎在某一帧的完整可序列化状态（用于重放/确定性渲染）。 */
 export interface EngineState {
   windows: WindowLayout[];
-  apps: Record<string, unknown>;
+  /** 实例状态表：instanceId → 实例状态。 */
+  apps: Record<string, AppInstanceState>;
   candidate: CandidateState;
   mouse: { x: number; y: number };
 }
 
-/** 语义校验错误（结构校验由 story-schema 负责，这里做上下文相关规则） */
+/** 语义校验错误（结构校验由 story-schema 负责，这里做上下文相关规则）。 */
 export interface RuntimeIssue {
   path: string[];
   message: string;
 }
 
-/** 非窗口目标：候选条、鼠标等全局元素 */
+/** 非窗口目标：候选条、鼠标等全局元素，由全局状态处理器处理，不交给 AppRegistry。 */
 const GLOBAL_TARGETS = new Set(["candidate", "cursor"]);
 
 /**
  * 语义校验：事件 id 唯一、帧号在场景范围内、目标窗口/全局元素合法、应用已注册。
  * 结构类型与字段范围由 Zod Schema 先行校验。
  */
-export function validateStory(story: StoryFile): RuntimeIssue[] {
+export function validateStory(story: StoryFile, registry: AppRegistry): RuntimeIssue[] {
   const errs: RuntimeIssue[] = [];
   const knownWindows = new Set(story.scene.windows.map((w) => w.id));
   const seenIds = new Set<string>();
@@ -64,7 +62,7 @@ export function validateStory(story: StoryFile): RuntimeIssue[] {
       errs.push({ path: [...base, "target"], message: `事件目标未在 windows 声明: ${e.target}` });
     }
     const win = story.scene.windows.find((w) => w.id === e.target);
-    if (win && !hasApp(win.app)) {
+    if (win && !registry.has(win.app)) {
       errs.push({ path: [...base, "target"], message: `未注册应用: ${win.app}` });
     }
   });
@@ -80,11 +78,18 @@ export function sortEvents(events: StoryEvent[]): StoryEvent[] {
   });
 }
 
-/** 从初始布局构建空状态 */
-export function initialState(story: StoryFile): EngineState {
-  const apps: Record<string, unknown> = {};
+/** 从初始布局 + 注册表构建空状态。 */
+export function initialState(story: StoryFile, registry: AppRegistry): EngineState {
+  const apps: Record<string, AppInstanceState> = {};
   for (const w of story.scene.windows) {
-    if (hasApp(w.app)) apps[w.id] = getApp(w.app).initState(w.id);
+    const def = registry.get(w.app);
+    if (def) {
+      apps[w.id] = {
+        appType: w.app,
+        instanceId: w.id,
+        state: def.createInitialState(w.id),
+      };
+    }
   }
   return {
     windows: story.scene.windows.map((w) => ({ ...w })),
@@ -94,7 +99,7 @@ export function initialState(story: StoryFile): EngineState {
   };
 }
 
-/** 鼠标关键点缓动插值 */
+/** 鼠标关键点缓动插值（帧驱动，不使用真实时间）。 */
 function ease(p: number): number {
   return 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 3);
 }
@@ -102,18 +107,23 @@ function ease(p: number): number {
 /**
  * 纯函数：计算指定帧号应有的桌面状态。
  * 输入相同则输出相同；不修改传入 Story；不依赖 rAF/setTimeout/随机数/系统时间；可从任意帧 seek。
+ * 应用逻辑通过显式传入的 registry 获得，不读取模块级全局注册表。
  */
-export function getStateAtFrame(story: StoryFile, frame: number): EngineState {
+export function getStateAtFrame(
+  story: StoryFile,
+  frame: number,
+  registry: AppRegistry,
+): EngineState {
   assertFrame(frame);
-  let state = initialState(story);
+  let state = initialState(story, registry);
 
   const ordered = sortEvents(story.scene.events);
   for (const ev of ordered) {
     if (ev.frame > frame) continue;
-    state = applyEvent(state, ev);
+    state = applyEvent(state, ev, registry);
   }
 
-  // 鼠标轨迹：关键点之间按帧缓动插值（帧驱动，不使用真实时间）
+  // 鼠标轨迹：关键点之间按帧缓动插值
   const moves = ordered
     .filter((e) => e.type === "mouse.move")
     .map((e) => ({ frame: e.frame, ...(e.payload as { x: number; y: number }) }));
@@ -139,13 +149,9 @@ export function getStateAtFrame(story: StoryFile, frame: number): EngineState {
   return state;
 }
 
-/** 兼容别名：早期命名 computeState，参数为帧号。 */
-export function computeState(story: StoryFile, frame: number): EngineState {
-  return getStateAtFrame(story, frame);
-}
-
-/** 把单条事件应用到状态（窗口开闭改布局；其余分发到目标应用自身的 reduce） */
-function applyEvent(state: EngineState, ev: StoryEvent): EngineState {
+/** 把单条事件应用到状态。 */
+function applyEvent(state: EngineState, ev: StoryEvent, registry: AppRegistry): EngineState {
+  // 窗口开闭：改布局可见性，不经过应用注册表。
   if (ev.type === "window.open" || ev.type === "window.close") {
     const windows = state.windows.map((w) =>
       w.id === ev.target ? { ...w, visible: ev.type === "window.open" } : w,
@@ -153,6 +159,7 @@ function applyEvent(state: EngineState, ev: StoryEvent): EngineState {
     return { ...state, windows };
   }
 
+  // 候选条：全局元素，独立处理。
   if (ev.type === "candidate.show" || ev.type === "candidate.update") {
     return {
       ...state,
@@ -164,17 +171,29 @@ function applyEvent(state: EngineState, ev: StoryEvent): EngineState {
     };
   }
 
-  // 预留：异常事件由 Anomaly Engine 后续扩展
+  // 预留：异常事件由 Anomaly Engine 后续扩展。
   if (ev.type === "anomaly.flag") return state;
 
-  const win = state.windows.find((w) => w.id === ev.target);
-  if (!win || !hasApp(win.app)) return state;
+  // 全局鼠标目标：不进入应用实例。
+  if (GLOBAL_TARGETS.has(ev.target)) return state;
 
-  const apps = { ...state.apps };
-  const plugin = getApp(win.app);
-  apps[ev.target] = plugin.reduce(
-    apps[ev.target] as never,
-    ev as never,
-  );
-  return { ...state, apps };
+  const win = state.windows.find((w) => w.id === ev.target);
+  const instance = win ? state.apps[win.id] : undefined;
+  if (!win || !instance) return state;
+
+  const def = registry.get(win.app);
+  if (!def) return state;
+
+  // 事件 → Command 由应用定义内部适配；Runtime 不感知应用内部 State 结构。
+  const command = def.toCommand({ type: ev.type, target: ev.target, payload: ev.payload });
+  if (command === null) return state;
+
+  const nextState = def.reduce(instance.state, command);
+  return {
+    ...state,
+    apps: {
+      ...state.apps,
+      [win.id]: { ...instance, state: nextState },
+    },
+  };
 }

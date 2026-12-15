@@ -1,31 +1,29 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   validateStory,
   initialState,
   sortEvents,
   getStateAtFrame,
 } from "./reducer";
-import { registerApp } from "@dss/app-runtime";
 import {
-  secondsToFrames,
-  framesToSeconds,
-  assertFrame,
-} from "@dss/core";
-import type { StoryFile, AppPlugin, ChatMessage } from "@dss/core";
+  AppRegistry,
+  chatDefinition,
+  notepadDefinition,
+  logtableDefinition,
+} from "@dss/app-runtime";
+import type { ChatState } from "@dss/app-runtime";
+import { secondsToFrames, framesToSeconds, assertFrame } from "@dss/core";
+import type { StoryFile } from "@dss/core";
 import { validateStorySchema, migrateLegacyStory } from "@dss/story-schema";
 
-const chatApp: AppPlugin<{ messages: { who: string; text: string }[] }, ChatMessage> = {
-  type: "chat",
-  initState: () => ({ messages: [] }),
-  reduce: (state, ev) => ({
-    messages: [...state.messages, ev.payload as ChatMessage],
-  }),
-  render: () => null,
-};
-
-beforeAll(() => {
-  registerApp(chatApp);
-});
+/** 构造一个注册了全部内置应用的注册表。 */
+function makeRegistry(): AppRegistry {
+  const registry = new AppRegistry();
+  registry.register(chatDefinition);
+  registry.register(notepadDefinition);
+  registry.register(logtableDefinition);
+  return registry;
+}
 
 function makeStory(overrides: Partial<StoryFile["scene"]> = {}): StoryFile {
   return {
@@ -116,8 +114,9 @@ describe("事件排序", () => {
 });
 
 describe("validateStory 语义校验", () => {
+  const registry = makeRegistry();
   it("合法剧情返回空错误列表", () => {
-    expect(validateStory(makeStory())).toEqual([]);
+    expect(validateStory(makeStory(), registry)).toEqual([]);
   });
 
   it("事件目标未在窗口声明时报错", () => {
@@ -126,7 +125,7 @@ describe("validateStory 语义校验", () => {
         { id: "g", frame: 1, priority: 0, type: "chat.receive", target: "ghost", payload: {} },
       ],
     });
-    expect(validateStory(story).some((e) => e.message.includes("ghost"))).toBe(true);
+    expect(validateStory(story, registry).some((e) => e.message.includes("ghost"))).toBe(true);
   });
 
   it("同一场景内重复 event id 被拒绝", () => {
@@ -136,7 +135,7 @@ describe("validateStory 语义校验", () => {
         { id: "dup", frame: 2, priority: 0, type: "chat.receive", target: "qq", payload: {} },
       ],
     });
-    expect(validateStory(story).some((e) => e.message.includes("重复"))).toBe(true);
+    expect(validateStory(story, registry).some((e) => e.message.includes("重复"))).toBe(true);
   });
 
   it("事件帧超出场景时长被拒绝", () => {
@@ -145,7 +144,7 @@ describe("validateStory 语义校验", () => {
         { id: "oob", frame: 1800, priority: 0, type: "chat.receive", target: "qq", payload: { who: "other", text: "x" } },
       ],
     });
-    expect(validateStory(story).some((e) => e.message.includes("超出场景"))).toBe(true);
+    expect(validateStory(story, registry).some((e) => e.message.includes("超出场景"))).toBe(true);
   });
 
   it("边界帧 1799 合法，1800 越界（有效帧 0～1799）", () => {
@@ -154,52 +153,111 @@ describe("validateStory 语义校验", () => {
         { id: "last", frame: 1799, priority: 0, type: "chat.receive", target: "qq", payload: { who: "other", text: "x" } },
       ],
     });
-    expect(validateStory(last)).toEqual([]);
+    expect(validateStory(last, registry)).toEqual([]);
 
     const overflow = makeStory({
       events: [
         { id: "overflow", frame: 1800, priority: 0, type: "chat.receive", target: "qq", payload: { who: "other", text: "x" } },
       ],
     });
-    expect(validateStory(overflow).some((e) => e.message.includes("超出场景"))).toBe(true);
+    expect(validateStory(overflow, registry).some((e) => e.message.includes("超出场景"))).toBe(true);
+  });
+
+  it("未注册应用报错", () => {
+    const empty = new AppRegistry();
+    expect(validateStory(makeStory(), empty).some((e) => e.message.includes("未注册"))).toBe(true);
   });
 });
 
 describe("getStateAtFrame 确定性", () => {
+  const registry = makeRegistry();
   it("同一帧多次计算结果一致", () => {
     const story = makeStory();
-    expect(getStateAtFrame(story, 300)).toEqual(getStateAtFrame(story, 300));
+    expect(getStateAtFrame(story, 300, registry)).toEqual(getStateAtFrame(story, 300, registry));
   });
 
   it("不修改传入的 Story 数据", () => {
     const story = makeStory();
     const before = JSON.stringify(story);
-    getStateAtFrame(story, 150);
+    getStateAtFrame(story, 150, registry);
     expect(JSON.stringify(story)).toBe(before);
   });
 
   it("按帧追加消息：60 帧前为空，300 帧前一条，之后两条", () => {
     const story = makeStory();
-    expect((getStateAtFrame(story, 30).apps["qq"] as { messages: unknown[] }).messages).toHaveLength(0);
-    expect((getStateAtFrame(story, 100).apps["qq"] as { messages: unknown[] }).messages).toHaveLength(1);
-    expect((getStateAtFrame(story, 400).apps["qq"] as { messages: unknown[] }).messages).toHaveLength(2);
+    const messages = (id: string, f: number) =>
+      (getStateAtFrame(story, f, registry).apps[id].state as ChatState).messages;
+    expect(messages("qq", 30)).toHaveLength(0);
+    expect(messages("qq", 100)).toHaveLength(1);
+    expect(messages("qq", 400)).toHaveLength(2);
   });
 
   it("随机顺序 seek，两次第 180 帧状态一致", () => {
     const story = makeStory();
-    getStateAtFrame(story, 180);
-    getStateAtFrame(story, 30);
-    getStateAtFrame(story, 240);
-    const a = getStateAtFrame(story, 180);
-    getStateAtFrame(story, 0);
-    const b = getStateAtFrame(story, 180);
+    getStateAtFrame(story, 180, registry);
+    getStateAtFrame(story, 30, registry);
+    getStateAtFrame(story, 240, registry);
+    const a = getStateAtFrame(story, 180, registry);
+    getStateAtFrame(story, 0, registry);
+    const b = getStateAtFrame(story, 180, registry);
     expect(a).toEqual(b);
   });
 
   it("initialState 为注册应用填充初始状态", () => {
-    const state = initialState(makeStory());
+    const state = initialState(makeStory(), registry);
     expect(state.apps["qq"]).toBeDefined();
-    expect((state.apps["qq"] as { messages: unknown[] }).messages).toEqual([]);
+    expect((state.apps["qq"].state as ChatState).messages).toEqual([]);
+  });
+});
+
+describe("多实例状态隔离", () => {
+  it("两个同类型 Chat 实例互不影响", () => {
+    const registry = makeRegistry();
+    const story: StoryFile = {
+      schemaVersion: "1.0",
+      theme: "windows-xp",
+      meta: { title: "双聊天", fps: 30, width: 1920, height: 1080 },
+      desktop: { icons: [] },
+      scene: {
+        id: "scene-001",
+        durationFrames: 1800,
+        windows: [
+          { id: "chat-001", app: "chat", title: "A", x: 60, y: 110, w: 470, h: 300, visible: true, z: 10 },
+          { id: "chat-002", app: "chat", title: "B", x: 610, y: 110, w: 470, h: 300, visible: true, z: 11 },
+        ],
+        events: [
+          { id: "m1", frame: 10, priority: 0, type: "chat.receive", target: "chat-001", payload: { who: "other", text: "只给 A" } },
+        ],
+      },
+    };
+    const state = getStateAtFrame(story, 20, registry);
+    const a = state.apps["chat-001"].state as ChatState;
+    const b = state.apps["chat-002"].state as ChatState;
+    expect(a.messages).toHaveLength(1);
+    expect(b.messages).toHaveLength(0);
+  });
+});
+
+describe("多 Registry 隔离", () => {
+  it("两个 Registry 注册同名应用互不影响", () => {
+    const r1 = new AppRegistry();
+    const r2 = new AppRegistry();
+    r1.register(chatDefinition);
+    // r2 不注册 chat
+    expect(r1.has("chat")).toBe(true);
+    expect(r2.has("chat")).toBe(false);
+    expect(r1.list()).toEqual(["chat"]);
+    expect(r2.list()).toEqual([]);
+  });
+
+  it("不同 Registry 产生不同执行环境", () => {
+    const registry = makeRegistry();
+    const empty = new AppRegistry();
+    const story = makeStory();
+    const withApp = getStateAtFrame(story, 100, registry);
+    const withoutApp = getStateAtFrame(story, 100, empty);
+    expect(withApp.apps["qq"].state as ChatState).toBeDefined();
+    expect(withoutApp.apps["qq"]).toBeUndefined();
   });
 });
 
@@ -216,9 +274,7 @@ describe("Schema 校验", () => {
     const bad = { ...legacy, scene: { ...legacy.scene, events } };
     const res = validateStorySchema(bad);
     expect(res.ok).toBe(false);
-    if (!res.ok) {
-      expect(res.issues[0].path).toContain("frame");
-    }
+    if (!res.ok) expect(res.issues[0].path).toContain("frame");
   });
 });
 

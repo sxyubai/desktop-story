@@ -1,18 +1,22 @@
 import type { ThemeSpec, WindowLayout } from "@dss/core";
-import { getApp } from "@dss/app-runtime";
+import type { AppInstanceState } from "@dss/story-runtime";
+import { getRenderer, type AppType } from "../renderers/rendererRegistry";
 
-/** 窗口壳：标题栏 + 应用本体，外观由主题控制，不含应用内容逻辑 */
+/** 窗口壳：标题栏 + 应用本体，外观由主题控制，不含应用内容逻辑。 */
 export function WindowShell({
   layout,
   theme,
-  appState,
+  instance,
 }: {
   layout: WindowLayout;
   theme: ThemeSpec;
-  appState: unknown;
+  instance?: AppInstanceState;
 }) {
-  const plugin = getApp(layout.app);
-  const app = plugin.render({ state: appState, theme, windowId: layout.id });
+  const Renderer = instance ? getRenderer(instance.appType as AppType) : undefined;
+  // 类型边界：appType 与 state 的对应关系由 rendererRegistry 映射保证，此处做受控断言。
+  const body = Renderer && instance ? (
+    <Renderer state={instance.state as never} />
+  ) : null;
 
   return (
     <div
@@ -44,7 +48,7 @@ export function WindowShell({
           <span>×</span>
         </span>
       </div>
-      <div className="win-body">{app}</div>
+      <div className="win-body">{body}</div>
     </div>
   );
 }

@@ -2,23 +2,28 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { useEffect, useState } from "react";
 import { Stage } from "./core/Stage";
-import { registerApp } from "@dss/app-runtime";
-import { chatApp, notepadApp, logTableApp } from "./apps/builtinApps";
+import {
+  AppRegistry,
+  chatDefinition,
+  notepadDefinition,
+  logtableDefinition,
+} from "@dss/app-runtime";
 import { validateStory } from "@dss/story-runtime";
 import type { StoryFile } from "@dss/core";
 import storyData from "./story/sample.story.json";
 import "./styles.css";
 
-// 注册内置应用插件（后续新应用在此登记）
-registerApp(chatApp);
-registerApp(notepadApp);
-registerApp(logTableApp);
+// 显式构造注册表实例（非模块级单例），注册内置应用定义。
+const registry = new AppRegistry();
+registry.register(chatDefinition);
+registry.register(notepadDefinition);
+registry.register(logtableDefinition);
 
 const story = storyData as unknown as StoryFile;
 
 function App() {
   const [frame, setFrame] = useState(0);
-  const errs = validateStory(story);
+  const errs = validateStory(story, registry);
 
   useEffect(() => {
     let raf = 0;
@@ -40,7 +45,7 @@ function App() {
   if (errs.length) {
     return <pre style={{ padding: 20, color: "red" }}>剧情校验失败：\n{errs.join("\n")}</pre>;
   }
-  return <Stage story={story} frame={frame} />;
+  return <Stage story={story} frame={frame} registry={registry} />;
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

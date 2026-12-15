@@ -1,11 +1,8 @@
 export type {
   ThemeSpec,
   WindowLayout,
-  AppPlugin,
-  AppRenderProps,
   StoryEventType,
   StoryEvent,
-  ChatMessage,
   StoryScene,
   StoryFile,
   DesktopIcon,
