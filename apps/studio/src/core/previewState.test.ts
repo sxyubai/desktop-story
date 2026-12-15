@@ -3,7 +3,10 @@ import {
   AppRegistry,
   chatDefinition,
   aiclientDefinition,
+  browserDefinition,
   type AIClientState,
+  type BrowserState,
+  type BrowserPage,
 } from "@dss/app-runtime";
 import type { EngineState, AppInstanceState } from "@dss/story-runtime";
 import type { WindowManagerState, WindowInstance } from "@dss/window-manager";
@@ -336,5 +339,287 @@ describe("预览命令归约通道 applyPreviewAppCommand", () => {
     });
     expect((next as AIClientState).activeConversationId).toBe("conv-2");
     expect(frozen.activeConversationId).toBe("conv-1");
+  });
+});
+
+describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
+  function mkRegistry() {
+    const registry = new AppRegistry();
+    registry.register(browserDefinition);
+    return registry;
+  }
+
+  function mkBrWin(id: string): WindowInstance {
+    return {
+      id,
+      appType: "browser",
+      instanceId: id,
+      title: id,
+      x: 0,
+      y: 0,
+      width: 300,
+      height: 200,
+      status: "normal",
+      restoreBounds: null,
+      restoreStatus: null,
+    };
+  }
+
+  const homePage = (g: string): BrowserPage => ({ type: "home", data: { greeting: g } });
+
+  function brState(): BrowserState {
+    return {
+      activeTabId: "t1",
+      tabs: [
+        { id: "t1", title: "主页", url: "https://example.com", loading: false, page: homePage("主页问候") },
+        { id: "t2", title: "次页", url: "https://example.com/2", loading: false, page: homePage("次页问候") },
+      ],
+    };
+  }
+
+  function mkBrSnapshot(): EngineState {
+    const wm: WindowManagerState = {
+      windows: { br1: mkBrWin("br1"), br2: mkBrWin("br2") },
+      order: ["br1", "br2"],
+      activeId: "br1",
+    };
+    return {
+      desktop: { windows: wm, desktop: { icons: [] } },
+      apps: {
+        br1: { appType: "browser", instanceId: "br1", state: brState() },
+        br2: { appType: "browser", instanceId: "br2", state: brState() },
+      },
+      candidate: { visible: false, pinyin: "", options: [], emptyDelay: 0 },
+      mouse: { x: 0, y: 0 },
+    };
+  }
+
+  it("open-tab 新建标签并成为活动；重复同 id 被拒", () => {
+    const snapshot = mkBrSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:open-tab",
+      payload: { id: "t3", title: "新页", url: "https://example.com/3", page: homePage("新页问候") },
+    });
+    const s = next.apps.br1.state as BrowserState;
+    expect(s.tabs).toHaveLength(3);
+    expect(s.activeTabId).toBe("t3");
+    const again = applyPreviewAppCommand(next, registry, "br1", {
+      type: "browser:open-tab",
+      payload: { id: "t3", title: "重复", url: "https://x", page: homePage("x") },
+    });
+    const s2 = again.apps.br1.state as BrowserState;
+    expect(s2.tabs).toHaveLength(3);
+    expect(s2.activeTabId).toBe("t3");
+  });
+
+  it("switch-tab 更新活动标签；不存在的 id 被拒", () => {
+    const snapshot = mkBrSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:switch-tab",
+      payload: { id: "t2" },
+    });
+    expect((next.apps.br1.state as BrowserState).activeTabId).toBe("t2");
+    const rejected = applyPreviewAppCommand(next, registry, "br1", {
+      type: "browser:switch-tab",
+      payload: { id: "missing" },
+    });
+    expect((rejected.apps.br1.state as BrowserState).activeTabId).toBe("t2");
+  });
+
+  it("navigate 换地址并置加载态；set-page 落地页面并结束加载", () => {
+    const snapshot = mkBrSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const nav = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:navigate",
+      payload: { tabId: "t1", url: "https://example.com/article" },
+    });
+    const navTab = (nav.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
+    expect(navTab.url).toBe("https://example.com/article");
+    expect(navTab.loading).toBe(true);
+    const landed = applyPreviewAppCommand(nav, registry, "br1", {
+      type: "browser:set-page",
+      payload: {
+        tabId: "t1",
+        page: { type: "article", data: { title: "文章", author: "作者", paragraphs: ["段落"] } },
+      },
+    });
+    const landTab = (landed.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
+    expect(landTab.loading).toBe(false);
+    expect(landTab.page.type).toBe("article");
+  });
+
+  it("连续两次导航最终落在第二次的 URL 与页面", () => {
+    const snapshot = mkBrSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const article = (title: string) => ({
+      type: "article" as const,
+      data: { title, author: "作者", paragraphs: ["段落"] },
+    });
+    preview = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:navigate",
+      payload: { tabId: "t1", url: "https://example.com/a" },
+    });
+    preview = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:set-page",
+      payload: { tabId: "t1", page: article("页面 A") },
+    });
+    preview = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:navigate",
+      payload: { tabId: "t1", url: "https://example.com/b" },
+    });
+    preview = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:set-page",
+      payload: { tabId: "t1", page: article("页面 B") },
+    });
+    const tab = (preview.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
+    expect(tab.url).toBe("https://example.com/b");
+    expect(tab.loading).toBe(false);
+    expect(tab.page.type).toBe("article");
+    expect((tab.page.data as { title: string }).title).toBe("页面 B");
+  });
+
+  it("快速连续导航后 set-page，URL 与页面匹配，不残留旧页面", () => {
+    const snapshot = mkBrSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    preview = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:navigate",
+      payload: { tabId: "t1", url: "https://example.com/a" },
+    });
+    preview = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:navigate",
+      payload: { tabId: "t1", url: "https://example.com/b" },
+    });
+    preview = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:set-page",
+      payload: {
+        tabId: "t1",
+        page: { type: "article", data: { title: "页面 B", author: "作者", paragraphs: ["段落"] } },
+      },
+    });
+    const tab = (preview.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
+    expect(tab.url).toBe("https://example.com/b");
+    expect(tab.loading).toBe(false);
+    expect((tab.page.data as { title: string }).title).toBe("页面 B");
+  });
+
+  it("重挂载序号归零：重复占位标签 id 被拒，避让 id 成功且原标签不变", () => {
+    const snapshot = mkBrSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const open = (id: string) =>
+      applyPreviewAppCommand(preview, registry, "br1", {
+        type: "browser:open-tab",
+        payload: { id, title: id, url: `https://${id}`, page: homePage(id) },
+      });
+    preview = open("preview-tab-1");
+    preview = open("preview-tab-2");
+    preview = open("preview-tab-3");
+    // 模拟重挂载后序号归零，重复生成 preview-tab-1：归约拒绝，标签数不变。
+    const rejected = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:open-tab",
+      payload: { id: "preview-tab-1", title: "重复", url: "https://dup", page: homePage("dup") },
+    });
+    const rejectedTabs = (rejected.apps.br1.state as BrowserState).tabs;
+    expect(rejectedTabs).toHaveLength(5);
+    expect(rejectedTabs.find((t) => t.id === "preview-tab-1")!.page).toEqual(homePage("preview-tab-1"));
+    // 避让到 preview-tab-4 后成功新建，ID 唯一。
+    const accepted = applyPreviewAppCommand(rejected, registry, "br1", {
+      type: "browser:open-tab",
+      payload: { id: "preview-tab-4", title: "新页", url: "https://4", page: homePage("4") },
+    });
+    const acceptedTabs = (accepted.apps.br1.state as BrowserState).tabs;
+    expect(acceptedTabs).toHaveLength(6);
+    const ids = acceptedTabs.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("navigate 只影响指定标签，其他标签不动", () => {
+    const snapshot = mkBrSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:navigate",
+      payload: { tabId: "t1", url: "https://changed" },
+    });
+    const tabs = (next.apps.br1.state as BrowserState).tabs;
+    expect(tabs.find((t) => t.id === "t1")!.url).toBe("https://changed");
+    expect(tabs.find((t) => t.id === "t1")!.loading).toBe(true);
+    expect(tabs.find((t) => t.id === "t2")!.url).toBe("https://example.com/2");
+    expect(tabs.find((t) => t.id === "t2")!.loading).toBe(false);
+  });
+
+  it("两实例隔离且剧情快照不变", () => {
+    const snapshot = mkBrSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    preview = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:switch-tab",
+      payload: { id: "t2" },
+    });
+    preview = applyPreviewAppCommand(preview, registry, "br2", {
+      type: "browser:open-tab",
+      payload: { id: "t9", title: "br2 新页", url: "https://br2", page: homePage("br2") },
+    });
+    expect((preview.apps.br1.state as BrowserState).activeTabId).toBe("t2");
+    expect((preview.apps.br2.state as BrowserState).tabs).toHaveLength(3);
+    expect((snapshot.apps.br1.state as BrowserState).activeTabId).toBe("t1");
+    expect((snapshot.apps.br2.state as BrowserState).tabs).toHaveLength(2);
+  });
+
+  it("无效实例返回原预览", () => {
+    const snapshot = mkBrSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "missing", {
+      type: "browser:switch-tab",
+      payload: { id: "t2" },
+    });
+    expect(next).toBe(preview);
+  });
+
+  it("未知命令被归约拒绝", () => {
+    const snapshot = mkBrSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:not-a-command",
+      payload: {},
+    });
+    expect(next).toBe(preview);
+  });
+
+  it("从快照重建预览后本地修改不残留", () => {
+    const snapshot = mkBrSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    applyPreviewAppCommand(preview, registry, "br1", {
+      type: "browser:switch-tab",
+      payload: { id: "t2" },
+    });
+    const rebuilt = createPreviewState(snapshot);
+    expect((rebuilt.apps.br1.state as BrowserState).activeTabId).toBe("t1");
+  });
+
+  it("归约走不可变路径，不原地修改被深度冻结的原始状态", () => {
+    const snapshot = mkBrSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const frozen = structuredClone(preview.apps.br1.state) as BrowserState;
+    Object.freeze(frozen);
+    frozen.tabs.forEach((t) => Object.freeze(t));
+    const def = registry.get("browser")!;
+    const next = def.reduce(frozen, {
+      type: "browser:switch-tab",
+      payload: { id: "t2" },
+    });
+    expect((next as BrowserState).activeTabId).toBe("t2");
+    expect(frozen.activeTabId).toBe("t1");
   });
 });

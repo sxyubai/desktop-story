@@ -684,3 +684,195 @@ body {
 [data-theme="windows-11"] .ai-send:hover {
   background: #106ebe;
 }
+
+/* ============ Browser（Win11 作用域） ============ */
+[data-theme="windows-11"] .br-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #ffffff;
+  color: #1e1e1e;
+}
+[data-theme="windows-11"] .br-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8c96a5;
+  font-size: 13px;
+}
+
+/* 标签栏 */
+[data-theme="windows-11"] .br-tabs {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 0;
+  background: #f3f3f3;
+  border-bottom: 1px solid #e5e7eb;
+}
+[data-theme="windows-11"] .br-tab {
+  display: flex;
+  align-items: center;
+  max-width: 140px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: #1e1e1e;
+  font-size: 12px;
+  cursor: pointer;
+}
+[data-theme="windows-11"] .br-tab:hover {
+  background: rgba(0, 120, 212, 0.08);
+}
+[data-theme="windows-11"] .br-tab.active {
+  background: #ffffff;
+  color: #0078d4;
+}
+[data-theme="windows-11"] .br-tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-theme="windows-11"] .br-tab-add {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1e1e1e;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+[data-theme="windows-11"] .br-tab-add:hover {
+  background: rgba(0, 120, 212, 0.08);
+}
+
+/* 地址栏 */
+[data-theme="windows-11"] .br-toolbar {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+}
+[data-theme="windows-11"] .br-address {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d6d6d6;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #f3f3f3;
+  color: #1e1e1e;
+}
+[data-theme="windows-11"] .br-address::placeholder {
+  color: #8c96a5;
+}
+[data-theme="windows-11"] .br-go {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: #0078d4;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+}
+[data-theme="windows-11"] .br-go:hover {
+  background: #106ebe;
+}
+
+/* 页面区 */
+[data-theme="windows-11"] .br-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+[data-theme="windows-11"] .br-loading {
+  font-size: 13px;
+  color: #8c96a5;
+  padding: 4px;
+}
+[data-theme="windows-11"] .br-home {
+  font-size: 15px;
+  color: #1e1e1e;
+}
+[data-theme="windows-11"] .br-query {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+[data-theme="windows-11"] .br-result {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 12px;
+}
+[data-theme="windows-11"] .br-result-title {
+  font-size: 13px;
+  color: #0078d4;
+}
+[data-theme="windows-11"] .br-result-snippet {
+  font-size: 12px;
+  line-height: 17px;
+  color: #55606d;
+}
+[data-theme="windows-11"] .br-article-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+[data-theme="windows-11"] .br-article-author {
+  font-size: 12px;
+  color: #8c96a5;
+  margin-bottom: 10px;
+}
+[data-theme="windows-11"] .br-article p {
+  font-size: 13px;
+  line-height: 20px;
+  margin: 0 0 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+[data-theme="windows-11"] .br-forum-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+[data-theme="windows-11"] .br-post {
+  padding: 8px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+[data-theme="windows-11"] .br-post-author {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+[data-theme="windows-11"] .br-post-body {
+  font-size: 13px;
+  line-height: 19px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+[data-theme="windows-11"] .br-error-code {
+  font-size: 18px;
+  font-weight: 600;
+  color: #c42b1c;
+  margin-bottom: 4px;
+}
+[data-theme="windows-11"] .br-error-message {
+  font-size: 13px;
+  color: #55606d;
+}

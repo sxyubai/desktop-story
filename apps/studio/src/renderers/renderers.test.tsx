@@ -15,6 +15,7 @@ import { ChatRenderer } from "./ChatRenderer";
 import { NotepadRenderer } from "./NotepadRenderer";
 import { LogTableRenderer } from "./LogTableRenderer";
 import { AIClientRenderer } from "./AIClientRenderer";
+import { BrowserRenderer, nextPreviewTabId } from "./BrowserRenderer";
 
 function instance<T>(appType: string, instanceId: string, state: T): AppInstanceState<T> {
   return { appType, instanceId, state };
@@ -124,6 +125,175 @@ describe("AIClientRenderer 视觉与状态映射", () => {
   it("renderInstance 接收通用命令回调并渲染 AI Client（归约链路由 previewState 通道测试覆盖）", () => {
     const el = renderInstance(instance<AIClientState>("aiclient", "ai1", richState), () => {});
     expect(renderToString(el)).toContain("会话一");
+  });
+});
+
+describe("BrowserRenderer 视觉与状态映射", () => {
+  const twoTabs: BrowserState = {
+    activeTabId: "t1",
+    tabs: [
+      {
+        id: "t1",
+        title: "主页",
+        url: "https://example.com",
+        loading: false,
+        page: { type: "home", data: { greeting: "Hello" } },
+      },
+      {
+        id: "t2",
+        title: "文章",
+        url: "https://example.com/a",
+        loading: false,
+        page: {
+          type: "article",
+          data: { title: "文章标题", author: "作者", paragraphs: ["段落一"] },
+        },
+      },
+    ],
+  };
+
+  it("渲染标签标题与活动标签高亮", () => {
+    const html = renderToString(<BrowserRenderer state={twoTabs} />);
+    expect(html).toContain("主页");
+    expect(html).toContain("文章");
+    expect(html).toContain("br-tab active");
+  });
+
+  it("home 页面渲染问候语", () => {
+    expect(renderToString(<BrowserRenderer state={twoTabs} />)).toContain("Hello");
+  });
+
+  it("search-results 渲染查询与结果标题/摘要", () => {
+    const state: BrowserState = {
+      activeTabId: "t1",
+      tabs: [
+        {
+          id: "t1",
+          title: "搜索",
+          url: "https://example.com",
+          loading: false,
+          page: {
+            type: "search-results",
+            data: {
+              query: "查询词",
+              results: [{ title: "结果一", url: "https://r1", snippet: "摘要文本" }],
+            },
+          },
+        },
+      ],
+    };
+    const html = renderToString(<BrowserRenderer state={state} />);
+    expect(html).toContain("查询词");
+    expect(html).toContain("结果一");
+    expect(html).toContain("摘要文本");
+  });
+
+  it("article 渲染标题/作者/段落", () => {
+    const state: BrowserState = {
+      activeTabId: "t1",
+      tabs: [
+        {
+          id: "t1",
+          title: "文章",
+          url: "https://example.com/a",
+          loading: false,
+          page: {
+            type: "article",
+            data: { title: "文章标题", author: "作者", paragraphs: ["段落一", "段落二"] },
+          },
+        },
+      ],
+    };
+    const html = renderToString(<BrowserRenderer state={state} />);
+    expect(html).toContain("文章标题");
+    expect(html).toContain("作者");
+    expect(html).toContain("段落一");
+    expect(html).toContain("段落二");
+  });
+
+  it("forum 渲染标题与回复作者/正文", () => {
+    const state: BrowserState = {
+      activeTabId: "t1",
+      tabs: [
+        {
+          id: "t1",
+          title: "论坛",
+          url: "https://example.com/f",
+          loading: false,
+          page: {
+            type: "forum",
+            data: { title: "帖子标题", posts: [{ author: "楼主", body: "回复正文" }] },
+          },
+        },
+      ],
+    };
+    const html = renderToString(<BrowserRenderer state={state} />);
+    expect(html).toContain("帖子标题");
+    expect(html).toContain("楼主");
+    expect(html).toContain("回复正文");
+  });
+
+  it("error 渲染错误码与消息", () => {
+    const state: BrowserState = {
+      activeTabId: "t1",
+      tabs: [
+        {
+          id: "t1",
+          title: "错误",
+          url: "https://example.com/e",
+          loading: false,
+          page: { type: "error", data: { code: "404", message: "页面未找到" } },
+        },
+      ],
+    };
+    const html = renderToString(<BrowserRenderer state={state} />);
+    expect(html).toContain("404");
+    expect(html).toContain("页面未找到");
+  });
+
+  it("loading 时显示加载态，不渲染页面", () => {
+    const state: BrowserState = {
+      activeTabId: "t1",
+      tabs: [
+        {
+          id: "t1",
+          title: "加载",
+          url: "https://example.com",
+          loading: true,
+          page: { type: "home", data: { greeting: "不该出现" } },
+        },
+      ],
+    };
+    const html = renderToString(<BrowserRenderer state={state} />);
+    expect(html).toContain("加载中…");
+    expect(html).not.toContain("不该出现");
+  });
+
+  it("无活动标签渲染空态", () => {
+    const state: BrowserState = { tabs: [], activeTabId: null };
+    expect(renderToString(<BrowserRenderer state={state} />)).toContain("无标签页");
+  });
+
+  it("renderInstance 接收通用命令回调并渲染浏览器", () => {
+    const el = renderInstance(instance<BrowserState>("browser", "br1", twoTabs), () => {});
+    expect(renderToString(el)).toContain("主页");
+  });
+
+  it("新建标签 ID 对照已有标签查重避让：重挂载序号归零后跳过冲突值", () => {
+    // 空实例：序号从 1 单调递增。
+    const fresh = { current: 0 };
+    expect(nextPreviewTabId([], fresh)).toBe("preview-tab-1");
+    expect(nextPreviewTabId([], fresh)).toBe("preview-tab-2");
+
+    // 模拟组件重挂载后序号归零，但已有上一周期留下的 preview-tab-1/2/3。
+    const remount = { current: 0 };
+    const existing = ["preview-tab-1", "preview-tab-2", "preview-tab-3"];
+    expect(nextPreviewTabId(existing, remount)).toBe("preview-tab-4");
+    expect(nextPreviewTabId(existing, remount)).toBe("preview-tab-5");
+
+    // 非 preview-tab 命名的既有标签不干扰避让起点。
+    const mixed = { current: 0 };
+    expect(nextPreviewTabId(["t1", "t2"], mixed)).toBe("preview-tab-1");
   });
 });
 

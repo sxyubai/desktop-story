@@ -65,6 +65,17 @@
         "h": 400,
         "visible": true,
         "z": 13
+      },
+      {
+        "id": "br1",
+        "app": "browser",
+        "title": "浏览器",
+        "x": 120,
+        "y": 520,
+        "w": 560,
+        "h": 380,
+        "visible": true,
+        "z": 14
       }
     ],
     "events": [
@@ -208,6 +219,82 @@
         "type": "aiclient.complete",
         "target": "ai1",
         "payload": { "conversationId": "conv-1", "messageId": "msg-a1" }
+      },
+      {
+        "id": "evt-br-01",
+        "frame": 0,
+        "priority": 0,
+        "type": "browser.open-tab",
+        "target": "br1",
+        "payload": {
+          "id": "t1",
+          "title": "搜索结果",
+          "url": "https://example.com/search",
+          "page": {
+            "type": "search-results",
+            "data": {
+              "query": "桌面故事 渲染引擎",
+              "results": [
+                { "title": "结果一：确定性桌面剧情", "url": "https://example.com/r1", "snippet": "由 Story JSON 驱动，逐帧可复现。" },
+                { "title": "结果二：窗口与任务栏", "url": "https://example.com/r2", "snippet": "Win11 宿主桌面视觉基线。" }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "evt-br-02",
+        "frame": 0,
+        "priority": 1,
+        "type": "browser.open-tab",
+        "target": "br1",
+        "payload": {
+          "id": "t2",
+          "title": "示例文章",
+          "url": "https://example.com/article",
+          "page": {
+            "type": "article",
+            "data": {
+              "title": "示例文章",
+              "author": "佚名",
+              "paragraphs": ["这是一段占位正文，演示文章页的排版。", "第二段用于验证多段落渲染。"]
+            }
+          }
+        }
+      },
+      {
+        "id": "evt-br-03",
+        "frame": 0,
+        "priority": 2,
+        "type": "browser.switch-tab",
+        "target": "br1",
+        "payload": { "id": "t1" }
+      },
+      {
+        "id": "evt-br-04",
+        "frame": 0,
+        "priority": 3,
+        "type": "browser.navigate",
+        "target": "br1",
+        "payload": { "tabId": "t1", "url": "https://example.com/article" }
+      },
+      {
+        "id": "evt-br-05",
+        "frame": 0,
+        "priority": 4,
+        "type": "browser.set-page",
+        "target": "br1",
+        "payload": {
+          "tabId": "t1",
+          "page": {
+            "type": "article",
+            "data": {
+              "title": "示例文章",
+              "author": "佚名",
+              "paragraphs": ["这是一段占位正文，演示文章页的排版。", "第二段用于验证多段落渲染。"]
+            }
+          }
+        }
       }
     ]
   }

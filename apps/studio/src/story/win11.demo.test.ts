@@ -5,6 +5,7 @@ import {
   notepadDefinition,
   logtableDefinition,
   aiclientDefinition,
+  browserDefinition,
 } from "@dss/app-runtime";
 import { validateStory, getStateAtFrame } from "@dss/story-runtime";
 import type { StoryFile } from "@dss/core";
@@ -16,6 +17,7 @@ function buildRegistry() {
   registry.register(notepadDefinition);
   registry.register(logtableDefinition);
   registry.register(aiclientDefinition);
+  registry.register(browserDefinition);
   return registry;
 }
 
@@ -60,5 +62,30 @@ describe("Win11 演示样例协议校验", () => {
     expect(assistant?.blocks.some((b) => b.type === "attachment" && b.name === "demo.ts")).toBe(
       true,
     );
+  });
+
+  it("Browser 演示事件落地两个标签页，活动标签文章页结束加载态", () => {
+    const registry = buildRegistry();
+    const state = getStateAtFrame(demo as unknown as StoryFile, 30, registry);
+    const br = state.apps["br1"];
+    expect(br).toBeDefined();
+    const brState = br.state as {
+      activeTabId: string | null;
+      tabs: Array<{
+        id: string;
+        title: string;
+        url: string;
+        loading: boolean;
+        page: { type: string; data: Record<string, unknown> };
+      }>;
+    };
+    expect(brState.tabs).toHaveLength(2);
+    expect(brState.activeTabId).toBe("t1");
+    const t1 = brState.tabs.find((t) => t.id === "t1")!;
+    expect(t1.url).toBe("https://example.com/article");
+    expect(t1.loading).toBe(false);
+    expect(t1.page.type).toBe("article");
+    const t2 = brState.tabs.find((t) => t.id === "t2")!;
+    expect(t2.page.type).toBe("article");
   });
 });

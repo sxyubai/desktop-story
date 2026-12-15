@@ -69,7 +69,9 @@ const adapters: Record<string, RendererAdapter> = {
       typeof instance.state === "object" &&
       instance.state !== null &&
       Array.isArray((instance.state as BrowserState).tabs),
-    render: (instance) => <BrowserRenderer state={instance.state as BrowserState} />,
+    render: (instance, onCommand) => (
+      <BrowserRenderer state={instance.state as BrowserState} onCommand={onCommand} />
+    ),
   },
   "file-explorer": {
     appType: "file-explorer",

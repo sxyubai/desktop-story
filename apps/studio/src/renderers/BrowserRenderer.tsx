@@ -1,4 +1,5 @@
-import type { BrowserState, BrowserPage } from "@dss/app-runtime";
+import { useEffect, useRef, useState } from "react";
+import type { AppCommand, BrowserState, BrowserPage } from "@dss/app-runtime";
 
 /** 页面数据只读渲染：按判别联合类型展示对应结构化内容。 */
 function PageView({ page }: { page: BrowserPage }) {
@@ -51,27 +52,118 @@ function PageView({ page }: { page: BrowserPage }) {
   }
 }
 
-/** 浏览器渲染器：标签页 + 地址 + 当前页面内容，只读状态。 */
-export function BrowserRenderer({ state }: { state: BrowserState }) {
+interface BrowserRendererProps {
+  state: BrowserState;
+  /** 通用预览命令回调；Renderer 只发 Command，不直接修改 BrowserState。 */
+  onCommand?: (command: AppCommand) => void;
+}
+
+/**
+ * 生成预览新建标签候选 ID：组件内单调序号，对照当前实例已有标签查重避让。
+ * 不用随机数 / 当前时间；重挂载后序号归零也能跳过已有冲突值。归约层同 id 去重兜底。
+ */
+export function nextPreviewTabId(existingIds: string[], seq: { current: number }): string {
+  let candidate: string;
+  do {
+    seq.current += 1;
+    candidate = `preview-tab-${seq.current}`;
+  } while (existingIds.includes(candidate));
+  return candidate;
+}
+
+/**
+ * 浏览器渲染器：标签页 + 地址栏草稿 + 当前页面内容。
+ * 标签切换 / 导航 / 新建标签经通用命令回调进入预览归约通道；地址栏草稿为组件本地 UI 临时态。
+ * navigate 由归约固定进入加载态，set-page 落地页面并结束加载；不接真实网络、不写任意 HTML。
+ */
+export function BrowserRenderer({ state, onCommand }: BrowserRendererProps) {
   const tabs = state?.tabs ?? [];
   const active = tabs.find((t) => t.id === state.activeTabId);
+  const [draft, setDraft] = useState(active?.url ?? "");
+  const newTabSeq = useRef(0);
+
+  // 切换活动标签或标签地址变化时，把地址栏草稿同步到当前标签地址。
+  useEffect(() => {
+    setDraft(active?.url ?? "");
+  }, [state.activeTabId, active?.url]);
+
+  const switchTab = (id: string) => {
+    onCommand?.({ type: "browser:switch-tab", payload: { id } });
+  };
+
+  const navigate = () => {
+    const url = draft.trim();
+    if (!url) return;
+    onCommand?.({ type: "browser:navigate", payload: { url } });
+  };
+
+  const openTab = () => {
+    // 预览本地新建标签：id 用组件内单调序号，对照当前实例已有标签查重避让；
+    // 不用随机数 / 当前时间；归约层同 id 去重兜底。重挂载后序号归零也能跳过已有冲突值。
+    const id = nextPreviewTabId(
+      tabs.map((t) => t.id),
+      newTabSeq,
+    );
+    onCommand?.({
+      type: "browser:open-tab",
+      payload: {
+        id,
+        title: "新标签页",
+        url: "",
+        page: { type: "home", data: { greeting: "新标签页" } },
+      },
+    });
+  };
+
+  if (!active) {
+    return (
+      <div className="br-body">
+        <div className="br-tabs">
+          <button type="button" className="br-tab-add" onClick={openTab} title="新建标签页">
+            +
+          </button>
+        </div>
+        <div className="br-empty">无标签页</div>
+      </div>
+    );
+  }
+
   return (
     <div className="br-body">
       <div className="br-tabs">
         {tabs.map((t) => (
-          <span key={t.id} className={`br-tab ${t.id === state.activeTabId ? "active" : ""}`}>
-            {t.title}
-          </span>
+          <button
+            key={t.id}
+            type="button"
+            className={`br-tab${t.id === active.id ? " active" : ""}`}
+            onClick={() => switchTab(t.id)}
+          >
+            <span className="br-tab-title">{t.title}</span>
+          </button>
         ))}
+        <button type="button" className="br-tab-add" onClick={openTab} title="新建标签页">
+          +
+        </button>
       </div>
-      {active ? (
-        <>
-          <div className="br-address">{active.loading ? "加载中…" : active.url}</div>
-          <PageView page={active.page} />
-        </>
-      ) : (
-        <div className="br-empty">无标签页</div>
-      )}
+
+      <div className="br-toolbar">
+        <input
+          className="br-address"
+          value={draft}
+          placeholder="搜索或输入网址…"
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") navigate();
+          }}
+        />
+        <button type="button" className="br-go" onClick={navigate} title="前往">
+          →
+        </button>
+      </div>
+
+      <div className="br-page">
+        {active.loading ? <div className="br-loading">加载中…</div> : <PageView page={active.page} />}
+      </div>
     </div>
   );
 }
