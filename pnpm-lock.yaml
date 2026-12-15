@@ -131,7 +131,11 @@ importers:
 
   packages/timeline: {}
 
-  packages/window-manager: {}
+  packages/window-manager:
+    dependencies:
+      '@dss/core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 
