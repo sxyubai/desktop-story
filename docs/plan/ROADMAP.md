@@ -97,6 +97,32 @@ Stage 本地交互状态与 Story Runtime 剧情状态不得混为一谈，后�
 - 素材路径不得写死在窗口组件内；后续按 `assets/host/`、`assets/guest/`、`assets/characters/`（壁纸 / 图标 / UI / 头像）分层组织（M2.1 不要求一次性建成）。
 - QQ 皮肤、头像、经典表情、系统素材的分发授权必须单独确认，不能因可下载就随工程发布。
 
+### 2.7 多系统状态作用域隔离（未来架构，M3/M4 落地）
+
+- 隔离不只是 WM 与 AppState：鼠标位置 / 光标、键盘焦点、输入法候选条、应用实例状态表、桌面图标交互状态等带桌面归属的状态，都要归入各自桌面上下文；**禁止**把这些单桌面全局状态直接当成双系统共享全局状态。
+- 建议桌面上下文聚合（字段为示意）：
+
+```ts
+interface DesktopContext {
+  desktop: DesktopState;
+  apps: Record<instanceId, AppInstanceState>;
+  mouse: { x: number; y: number };
+  candidate: CandidateState;
+  keyboardFocus: string | null;
+}
+
+interface EngineState {
+  host: DesktopContext;
+  guestSystems: Record<GuestId, DesktopContext>;
+  remoteSessions: Record<SessionId, RemoteSessionState>;
+}
+```
+
+- AppInstance ID 在所属运行时上下文唯一（或全局唯一）；AppState 不跨系统共享；Registry 复用实现、实例上下文独立；关窗不销毁所属系统 AppState。
+- Story Event 必须带明确系统 / 桌面作用域（示意 `scope: { system, systemId }`），具体字段 M4 Schema 定；避免 Host/Guest 同名窗口或实例被错误寻址。
+- **视觉层不承担运行时职责**：组件只负责展示与交互入口，状态变更交对应 Runtime；HostStage 不管 Guest 应用状态，RemoteSessionView 不改 Guest WM，GuestStage 不改 Host 主题。
+- Host 逻辑画布与 Electron 预览容器分离：Logical Canvas → Viewport Scaling → Preview Container；预览窗口尺寸变化不重算窗口逻辑坐标。
+
 ## 三、阶段与必须交付的实际成果
 
 | 阶段 | 名称 | 最终应解决的问题 | 状态 |
