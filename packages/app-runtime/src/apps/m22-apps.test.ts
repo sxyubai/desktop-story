@@ -191,7 +191,7 @@ describe("M2.2 browser 纯逻辑", () => {
     expect(state.tabs[0].page).toEqual(page);
   });
 
-  it("navigate 只换地址并进入加载态（保留原页面）；set-page 落地内容并清加载", () => {
+  it("navigate 固定置加载态并保留原页面；set-page 固定结束加载态并落地内容", () => {
     let state = browserDefinition.createInitialState("br-1") as BrowserState;
     const home = { type: "home" as const, data: { greeting: "x" } };
     state = browserDefinition.reduce(
@@ -202,12 +202,13 @@ describe("M2.2 browser 纯逻辑", () => {
         payload: { id: "t1", title: "主页", url: "https://a", page: home },
       })!,
     );
+    // navigate 不接收外部 loading，Reducer 固定置 true
     state = browserDefinition.reduce(
       state,
       browserDefinition.toCommand({
         type: "browser.navigate",
         target: "br-1",
-        payload: { url: "https://b", loading: true },
+        payload: { url: "https://b" },
       })!,
     );
     expect(state.tabs[0].url).toBe("https://b");
@@ -218,42 +219,17 @@ describe("M2.2 browser 纯逻辑", () => {
       type: "article" as const,
       data: { title: "文", author: "作者", paragraphs: ["p"] },
     };
+    // set-page 不接收外部 loading，Reducer 固定置 false
     state = browserDefinition.reduce(
       state,
       browserDefinition.toCommand({
         type: "browser.set-page",
         target: "br-1",
-        payload: { page: article, loading: false },
+        payload: { page: article },
       })!,
     );
     expect(state.tabs[0].loading).toBe(false);
     expect(state.tabs[0].page).toEqual(article);
-  });
-
-  it("navigate 默认进入加载态；不带 loading 时按加载处理", () => {
-    let state = browserDefinition.createInitialState("br-1") as BrowserState;
-    state = browserDefinition.reduce(
-      state,
-      browserDefinition.toCommand({
-        type: "browser.open-tab",
-        target: "br-1",
-        payload: {
-          id: "t1",
-          title: "主页",
-          url: "https://a",
-          page: { type: "home" as const, data: { greeting: "x" } },
-        },
-      })!,
-    );
-    state = browserDefinition.reduce(
-      state,
-      browserDefinition.toCommand({
-        type: "browser.navigate",
-        target: "br-1",
-        payload: { url: "https://c" },
-      })!,
-    );
-    expect(state.tabs[0].loading).toBe(true);
   });
 
   it("switch-tab 只切到存在标签；close-tab 删除并回退活动标签", () => {

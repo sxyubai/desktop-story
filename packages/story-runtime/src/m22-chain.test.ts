@@ -120,7 +120,7 @@ function makeChainStory(): StoryFile {
           priority: 0,
           type: "browser.set-page",
           target: "br",
-          payload: { page: articlePage, loading: false },
+          payload: { page: articlePage },
         },
         {
           id: "fe-e1",

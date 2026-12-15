@@ -42,25 +42,21 @@ export const browserDefinition: AppDefinition<BrowserState, BrowserCommand> = {
       }
 
       case "browser:navigate": {
-        // 第一阶段：更换地址并进入加载态；页面内容保留，待 set-page 落地。
-        const { tabId, url, loading } = command.payload;
+        // 第一阶段：更换地址并由 Reducer 固定置加载态；页面内容保留，待 set-page 落地。
+        const { tabId, url } = command.payload;
         const tid = targetTabId(state, tabId);
         if (tid === null) return state;
-        const tabs = state.tabs.map((t) =>
-          t.id === tid ? { ...t, url, loading: loading ?? true } : t,
-        );
+        const tabs = state.tabs.map((t) => (t.id === tid ? { ...t, url, loading: true } : t));
         if (tabs === state.tabs) return state;
         return { ...state, tabs };
       }
 
       case "browser:set-page": {
-        // 第二阶段：提交页面内容并结束加载态。
-        const { tabId, page, loading } = command.payload;
+        // 第二阶段：提交页面内容并由 Reducer 固定结束加载态。
+        const { tabId, page } = command.payload;
         const tid = targetTabId(state, tabId);
         if (tid === null) return state;
-        const tabs = state.tabs.map((t) =>
-          t.id === tid ? { ...t, page, loading: loading ?? false } : t,
-        );
+        const tabs = state.tabs.map((t) => (t.id === tid ? { ...t, page, loading: false } : t));
         return { ...state, tabs };
       }
 

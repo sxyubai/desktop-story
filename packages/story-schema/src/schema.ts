@@ -177,12 +177,10 @@ const browserSwitchTabPayloadSchema = z.object({ id: z.string().min(1) });
 const browserNavigatePayloadSchema = z.object({
   tabId: z.string().optional(),
   url: z.string(),
-  loading: z.boolean().optional(),
 });
 const browserSetPagePayloadSchema = z.object({
   tabId: z.string().optional(),
   page: browserPageSchema,
-  loading: z.boolean().optional(),
 });
 
 /** 文件资源管理器条目 */

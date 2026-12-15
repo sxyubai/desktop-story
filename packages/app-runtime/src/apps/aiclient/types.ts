@@ -1,6 +1,12 @@
 /** AI 客户端生成状态（会话级，切换会话互不污染）。 */
 export type AIGenerationStatus = "idle" | "thinking" | "generating";
 
+/**
+ * 契约约束（首期）：同一个 conversation 同一时刻只允许存在一个活动生成流程。
+ * 会话内的 generation / message-block / complete 事件按剧情帧顺序串行驱动；
+ * 不支持同一会话并行生成多条 Assistant 消息（当前 State 模型每会话仅一个 generationStatus）。
+ */
+
 export type AIMessageRole = "user" | "assistant";
 
 /** 内容块：普通文本 / 代码块 / 附件；消息统一用 blocks 表达，不另设 content。 */
