@@ -57,12 +57,12 @@ Desktop Story Studio 是一个**帧驱动、确定性可回放**的桌面剧情�
 
 ### 2.3 Win11 桌面与现代控件参考（M2.1 / M2.2）
 
-> 下列为外部转述清单，star / 许可证 / 活跃度未独立核验；M2.1 开工前 clone 核对 README、LICENSE 与源码结构。
+> 前两项已于 2026-12-16 查 GitHub 仓库页核验（star / commits / 许可 / 技术栈）；后三项仍待核。源码级组件树 / Token / 状态管理须在 Gate A clone 后核对，不凭 README 下结论。
 
-| 项目 | 技术栈 / 许可（待核） | 定位 | 借鉴层次 | 结论 |
+| 项目 | 技术栈 / 许可（核验） | 定位 | 借鉴层次 | 结论 |
 | --- | --- | --- | --- | --- |
-| Disdero/win11React | React 17 + Redux + SCSS；标注 CC0-1.0 | 完整 Win11 仿桌面：桌面 / 右键 / 开始菜单 / 搜索 / 小组件 / 任务栏 / 日历 / 商店 / 终端 / 计算器 / 记事本 / 资源管理器 / 设置 / 窗口拖动缩放吸附 / 主题壁纸 | 视觉 + 整体结构 | M2.1 整体桌面蓝本；React 17 与我们 18 不一致，不搬整项目 |
-| gbFinch/windows-11-web-ui | React + TS + Vite；标注 MIT | 桌面 / 任务栏 / 开始菜单 / 可拖动缩放窗口 / 资源管理器 / CSS Design Tokens，含 Vitest | 组件 + 代码组织 | M2.1 组件拆分、主题变量、窗口交互参考；仅少量提交，不作成熟架构依据 |
+| [blueedgetechno/win11React](https://github.com/blueedgetechno/win11React) | **9.6k star，1448 commits，fork 1.3k，CC0-1.0**；React 17 + Redux，SCSS / CSS Modules + tailwind，图标 fontawesome；**2024-08-14 已归档只读，不再维护** | 完整 Win11 仿桌面：桌面 / 右键 / 开始菜单 / 搜索 / 小组件 / 任务栏 / 日历 / 商店 / 终端 / 计算器 / 记事本 / 资源管理器 / 设置 / 窗口拖动缩放吸附 / 主题壁纸 | 视觉 + 整体结构 | M2.1 整体桌面蓝本；React 17/Redux/归档状态不照搬；`Disdero/win11React` 疑为别名或镜像，clone 以 GitHub 实际重定向为准 |
+| [gbFinch/windows-11-web-ui](https://github.com/gbFinch/windows-11-web-ui) | **0 star，0 fork，仅 3 commits，MIT**；React + TS + Vite；**无状态管理库**，App 本地管理桌面选中 / 开始菜单 / 开窗状态；CSS Modules + CSS 变量 `src/styles/theme.css`；结构 Desktop / Taskbar / StartMenu / Window / ThisPcContent，`data/` 静态数组 | 桌面 / 任务栏 / 开始菜单 / 可拖动缩放窗口 / 资源管理器 / CSS Design Tokens，README 称含 Vitest | 组件 + 代码组织 | M2.1 组件拆分、主题变量、窗口交互参考；提交量极少、成熟度低，README 声称的右键菜单 / 拖拽吸附 / 音效 / 浅色主题须以源码为准，不作成熟架构依据 |
 | microsoft/fluentui | 微软官方；MIT | Fluent UI React v9 / Web Components：Button / Dialog / Menu / Tooltip / Input / Checkbox / Tab / Dropdown / 主题色 | 组件 + 规范 | M2.1/M2.2 现代控件细节参考；不让 Fluent 接管整个桌面 |
 | fluent-org/fluent-windows | 第三方；标注 MIT，成熟度待核 | Fluent 风格 React 组件库、主题提供器、Hooks | 组件补充 | M2.2 可选补充，不作核心依赖 |
 | chrishtu/windows11 | TS + HTML + CSS；标注 MIT | 主题 / 壁纸 / 窗口标签 / 文件拖放 / 资源管理器 | 交互补充 | M2.2 资源管理器交互参考，不作主架构 |

@@ -300,7 +300,7 @@ yg = (yh - oy) / s
 
 **审核五项重点**：① 是否真看两个项目源码而非复述 README；② 是否找到当前工程真实 WM 调用接口；③ 是否正确复用 `listTaskbar` 与 `taskbarClickAction`；④ Win11 Token 与 XP 主题是否隔离；⑤ 修改范围是否受控、不碰 M1 核心模块。
 
-**待核验**：Win11React 仓库 owner 在两处记录不一致（`Disdero/win11React` 与 `blueedgetechno/win11React`），clone 时以 GitHub 实际重定向为准；windows-11-web-ui 提交量很少，须核对源码 / 测试 / 成熟度，不凭 README 照搬。
+**待核验**：两仓库 GitHub 页面已核（2026-12-16）——`blueedgetechno/win11React` 9.6k star / 1448 commits / CC0-1.0 / 2024-08 已归档只读；`gbFinch/windows-11-web-ui` 0 star / 3 commits / MIT / 无状态库。Gate A 仍须 clone 深读源码组件树、Token 与真实测试；`Disdero/win11React` 别名以 GitHub 重定向为准；web-ui 提交量极少，README 功能清单以源码为准。
 
 ### 遗留优先级（均不阻塞 M2.1，不回头改 M1）
 
