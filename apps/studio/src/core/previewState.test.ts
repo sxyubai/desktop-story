@@ -5,10 +5,12 @@ import {
   aiclientDefinition,
   browserDefinition,
   fileExplorerDefinition,
+  remoteControlDefinition,
   type AIClientState,
   type BrowserState,
   type BrowserPage,
   type FileExplorerState,
+  type RemoteControlState,
 } from "@dss/app-runtime";
 import type { EngineState, AppInstanceState } from "@dss/story-runtime";
 import type { WindowManagerState, WindowInstance } from "@dss/window-manager";
@@ -845,5 +847,206 @@ describe("预览命令归约通道 applyPreviewAppCommand（file-explorer）", (
     go(null);
     expect(stateOf().currentDirectoryId).toBeNull();
     expect(stateOf().selectedIds).toEqual([]);
+  });
+});
+
+describe("预览命令归约通道 applyPreviewAppCommand（remote-control）", () => {
+  function mkRegistry() {
+    const registry = new AppRegistry();
+    registry.register(remoteControlDefinition);
+    return registry;
+  }
+
+  function rcWin(id: string): WindowInstance {
+    return {
+      id,
+      appType: "remote-control",
+      instanceId: id,
+      title: id,
+      x: 0,
+      y: 0,
+      width: 300,
+      height: 200,
+      status: "normal",
+      restoreBounds: null,
+      restoreStatus: null,
+    };
+  }
+
+  function rcState(): RemoteControlState {
+    return {
+      device: { name: "Guest-PC", id: "g-1" },
+      connectionStatus: "disconnected",
+      errorMessage: null,
+      viewport: { scaleMode: "fit", placeholderSceneId: null },
+    };
+  }
+
+  function mkRcSnapshot(): EngineState {
+    const wm: WindowManagerState = {
+      windows: { rc1: rcWin("rc1"), rc2: rcWin("rc2") },
+      order: ["rc1", "rc2"],
+      activeId: "rc1",
+    };
+    return {
+      desktop: { windows: wm, desktop: { icons: [] } },
+      apps: {
+        rc1: { appType: "remote-control", instanceId: "rc1", state: rcState() },
+        rc2: { appType: "remote-control", instanceId: "rc2", state: rcState() },
+      },
+      candidate: { visible: false, pinyin: "", options: [], emptyDelay: 0 },
+      mouse: { x: 0, y: 0 },
+    };
+  }
+
+  it("合法状态机：connect → connecting → succeeded → connected，占位场景落地", () => {
+    const snapshot = mkRcSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const stateOf = () => preview.apps.rc1.state as RemoteControlState;
+
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:connect",
+      payload: {},
+    });
+    expect(stateOf().connectionStatus).toBe("connecting");
+
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:succeeded",
+      payload: { placeholderSceneId: "scene-xp-01" },
+    });
+    expect(stateOf().connectionStatus).toBe("connected");
+    expect(stateOf().viewport.placeholderSceneId).toBe("scene-xp-01");
+
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:disconnect",
+      payload: {},
+    });
+    expect(stateOf().connectionStatus).toBe("disconnected");
+    expect(stateOf().errorMessage).toBeNull();
+  });
+
+  it("connecting 失败进 connection-error 并保留错误信息；错误态可重连", () => {
+    const snapshot = mkRcSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const stateOf = () => preview.apps.rc1.state as RemoteControlState;
+
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:connect",
+      payload: {},
+    });
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:failed",
+      payload: { errorMessage: "网络超时" },
+    });
+    expect(stateOf().connectionStatus).toBe("connection-error");
+    expect(stateOf().errorMessage).toBe("网络超时");
+
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:connect",
+      payload: {},
+    });
+    expect(stateOf().connectionStatus).toBe("connecting");
+    expect(stateOf().errorMessage).toBeNull();
+  });
+
+  it("非法转换被拒：disconnected 不能直接 succeeded；connecting 不可断开", () => {
+    const snapshot = mkRcSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:succeeded",
+      payload: { placeholderSceneId: "scene-a" },
+    });
+    expect((preview.apps.rc1.state as RemoteControlState).connectionStatus).toBe("disconnected");
+
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:connect",
+      payload: {},
+    });
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:disconnect",
+      payload: {},
+    });
+    expect((preview.apps.rc1.state as RemoteControlState).connectionStatus).toBe("connecting");
+  });
+
+  it("set-viewport 更新缩放模式与占位场景，不改连接状态", () => {
+    const snapshot = mkRcSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const stateOf = () => preview.apps.rc1.state as RemoteControlState;
+
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:set-viewport",
+      payload: { scaleMode: "actual", placeholderSceneId: "scene-b" },
+    });
+    expect(stateOf().viewport.scaleMode).toBe("actual");
+    expect(stateOf().viewport.placeholderSceneId).toBe("scene-b");
+    expect(stateOf().connectionStatus).toBe("disconnected");
+
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:set-viewport",
+      payload: { scaleMode: "fill" },
+    });
+    expect(stateOf().viewport.scaleMode).toBe("fill");
+    expect(stateOf().viewport.placeholderSceneId).toBe("scene-b");
+  });
+
+  it("双实例隔离：rc1 连接不影响 rc2，剧情快照不被改写", () => {
+    const snapshot = mkRcSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:connect",
+      payload: {},
+    });
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:succeeded",
+      payload: { placeholderSceneId: "scene-a" },
+    });
+    expect((preview.apps.rc1.state as RemoteControlState).connectionStatus).toBe("connected");
+    expect((preview.apps.rc2.state as RemoteControlState).connectionStatus).toBe("disconnected");
+    expect((snapshot.apps.rc1.state as RemoteControlState).connectionStatus).toBe("disconnected");
+  });
+
+  it("无效实例返回原预览；未知命令被安全拒绝", () => {
+    const snapshot = mkRcSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const missing = applyPreviewAppCommand(preview, registry, "missing", {
+      type: "remote:connect",
+      payload: {},
+    });
+    expect(missing).toBe(preview);
+    const unknown = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:not-a-command",
+      payload: {},
+    });
+    expect(unknown).toBe(preview);
+  });
+
+  it("从快照重建预览后本地修改不残留；归约走不可变路径", () => {
+    const snapshot = mkRcSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:connect",
+      payload: {},
+    });
+    const rebuilt = createPreviewState(snapshot);
+    expect((rebuilt.apps.rc1.state as RemoteControlState).connectionStatus).toBe("disconnected");
+
+    const frozen = structuredClone(preview.apps.rc1.state) as RemoteControlState;
+    Object.freeze(frozen);
+    const def = registry.get("remote-control")!;
+    const next = def.reduce(frozen, {
+      type: "remote:update-device",
+      payload: { name: "新设备", id: "g-2" },
+    });
+    expect((next as RemoteControlState).device.id).toBe("g-2");
+    expect(frozen.device.id).toBe("g-1");
   });
 });

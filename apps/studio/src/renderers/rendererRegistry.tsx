@@ -89,7 +89,9 @@ const adapters: Record<string, RendererAdapter> = {
       typeof instance.state === "object" &&
       instance.state !== null &&
       typeof (instance.state as RemoteControlState).connectionStatus === "string",
-    render: (instance) => <RemoteControlRenderer state={instance.state as RemoteControlState} />,
+    render: (instance, onCommand) => (
+      <RemoteControlRenderer state={instance.state as RemoteControlState} onCommand={onCommand} />
+    ),
   },
 };
 

@@ -29,4 +29,10 @@ export type {
 export { fileExplorerDefinition } from "./apps/file-explorer/definition";
 export type { FileExplorerState, FileExplorerCommand, FileEntry } from "./apps/file-explorer/types";
 export { remoteControlDefinition } from "./apps/remote-control/definition";
-export type { RemoteControlState, RemoteCommand, RemoteDevice } from "./apps/remote-control/types";
+export type {
+  RemoteControlState,
+  RemoteCommand,
+  RemoteDevice,
+  RemoteConnectionStatus,
+  RemoteScaleMode,
+} from "./apps/remote-control/types";

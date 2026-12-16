@@ -968,3 +968,128 @@ body {
   font-size: 12px;
   color: #8c96a5;
 }
+
+/* ===== Remote Control（rc-） ===== */
+[data-theme="windows-11"] .rc-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: #ffffff;
+  color: #1e1e1e;
+}
+[data-theme="windows-11"] .rc-device-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f3f3f3;
+}
+[data-theme="windows-11"] .rc-device-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+[data-theme="windows-11"] .rc-device-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-theme="windows-11"] .rc-device-id {
+  font-size: 11px;
+  color: #8c96a5;
+}
+[data-theme="windows-11"] .rc-status {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+[data-theme="windows-11"] .rc-status-disconnected {
+  background: #ececec;
+  color: #6b7280;
+}
+[data-theme="windows-11"] .rc-status-connecting {
+  background: rgba(0, 120, 212, 0.12);
+  color: #0078d4;
+}
+[data-theme="windows-11"] .rc-status-connected {
+  background: rgba(16, 124, 16, 0.12);
+  color: #107c10;
+}
+[data-theme="windows-11"] .rc-status-connection-error {
+  background: rgba(196, 43, 28, 0.12);
+  color: #c42b1c;
+}
+[data-theme="windows-11"] .rc-error {
+  padding: 6px 12px;
+  font-size: 12px;
+  color: #c42b1c;
+  border-bottom: 1px solid #fde7e5;
+}
+[data-theme="windows-11"] .rc-viewport {
+  flex: 1;
+  min-height: 0;
+  margin: 10px;
+  border-radius: 10px;
+  background: #eef2f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+[data-theme="windows-11"] .rc-viewport-connected {
+  background: #eaf3fb;
+}
+[data-theme="windows-11"] .rc-viewport-connection-error {
+  background: #fbeeee;
+}
+[data-theme="windows-11"] .rc-placeholder {
+  font-size: 13px;
+  color: #55606d;
+  text-align: center;
+  padding: 0 16px;
+}
+[data-theme="windows-11"] .rc-error-text {
+  color: #c42b1c;
+}
+[data-theme="windows-11"] .rc-toolbar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid #e5e7eb;
+}
+[data-theme="windows-11"] .rc-toolbar-spacer {
+  flex: 1;
+}
+[data-theme="windows-11"] .rc-scale,
+[data-theme="windows-11"] .rc-action {
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+[data-theme="windows-11"] .rc-scale {
+  background: #ececec;
+  color: #1e1e1e;
+}
+[data-theme="windows-11"] .rc-scale:hover {
+  background: #e2e2e2;
+}
+[data-theme="windows-11"] .rc-connect {
+  background: #0078d4;
+  color: #ffffff;
+}
+[data-theme="windows-11"] .rc-disconnect {
+  background: #fde7e5;
+  color: #c42b1c;
+}

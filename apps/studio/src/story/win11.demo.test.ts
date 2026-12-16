@@ -7,6 +7,7 @@ import {
   aiclientDefinition,
   browserDefinition,
   fileExplorerDefinition,
+  remoteControlDefinition,
 } from "@dss/app-runtime";
 import { validateStory, getStateAtFrame } from "@dss/story-runtime";
 import type { StoryFile } from "@dss/core";
@@ -20,6 +21,7 @@ function buildRegistry() {
   registry.register(aiclientDefinition);
   registry.register(browserDefinition);
   registry.register(fileExplorerDefinition);
+  registry.register(remoteControlDefinition);
   return registry;
 }
 
@@ -105,5 +107,23 @@ describe("Win11 演示样例协议校验", () => {
     expect(feState.selectedIds).toEqual(["f2"]);
     const visible = feState.entries.filter((e) => e.parentId === "d1");
     expect(visible.map((e) => e.id)).toEqual(["f2"]);
+  });
+
+  it("Remote Control 演示事件落地设备信息、已连接态与占位场景", () => {
+    const registry = buildRegistry();
+    const state = getStateAtFrame(demo as unknown as StoryFile, 30, registry);
+    const rc = state.apps["rc1"];
+    expect(rc).toBeDefined();
+    const rcState = rc.state as {
+      device: { name: string; id: string };
+      connectionStatus: string;
+      errorMessage: string | null;
+      viewport: { scaleMode: string; placeholderSceneId: string | null };
+    };
+    expect(rcState.device).toEqual({ name: "Guest-PC", id: "g-1" });
+    expect(rcState.connectionStatus).toBe("connected");
+    expect(rcState.errorMessage).toBeNull();
+    expect(rcState.viewport.placeholderSceneId).toBe("scene-xp-01");
+    expect(rcState.viewport.scaleMode).toBe("fit");
   });
 });

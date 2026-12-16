@@ -87,6 +87,17 @@
         "h": 380,
         "visible": true,
         "z": 15
+      },
+      {
+        "id": "rc1",
+        "app": "remote-control",
+        "title": "远程控制",
+        "x": 640,
+        "y": 540,
+        "w": 560,
+        "h": 360,
+        "visible": true,
+        "z": 16
       }
     ],
     "events": [
@@ -372,6 +383,38 @@
         "type": "file.select",
         "target": "fe1",
         "payload": { "ids": ["f2"] }
+      },
+      {
+        "id": "evt-rc-01",
+        "frame": 0,
+        "priority": 0,
+        "type": "remote.update-device",
+        "target": "rc1",
+        "payload": { "name": "Guest-PC", "id": "g-1" }
+      },
+      {
+        "id": "evt-rc-02",
+        "frame": 0,
+        "priority": 1,
+        "type": "remote.connect",
+        "target": "rc1",
+        "payload": {}
+      },
+      {
+        "id": "evt-rc-03",
+        "frame": 0,
+        "priority": 2,
+        "type": "remote.succeeded",
+        "target": "rc1",
+        "payload": { "placeholderSceneId": "scene-xp-01" }
+      },
+      {
+        "id": "evt-rc-04",
+        "frame": 0,
+        "priority": 3,
+        "type": "remote.set-viewport",
+        "target": "rc1",
+        "payload": { "scaleMode": "fit" }
       }
     ]
   }

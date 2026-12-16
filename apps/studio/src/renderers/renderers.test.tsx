@@ -17,6 +17,12 @@ import { LogTableRenderer } from "./LogTableRenderer";
 import { AIClientRenderer } from "./AIClientRenderer";
 import { BrowserRenderer, nextPreviewTabId } from "./BrowserRenderer";
 import { FileExplorerRenderer, formatFileSize, parentDirectoryIdOf } from "./FileExplorerRenderer";
+import {
+  RemoteControlRenderer,
+  statusLabel,
+  nextScaleMode,
+  scaleModeLabel,
+} from "./RemoteControlRenderer";
 
 function instance<T>(appType: string, instanceId: string, state: T): AppInstanceState<T> {
   return { appType, instanceId, state };
@@ -445,7 +451,7 @@ describe("renderInstance 适配器类型守卫", () => {
     expect(renderToString(el)).toContain("a.txt");
   });
 
-  it("remote-control 收到连接状态并渲染设备名", () => {
+  it("remote-control 已连接态渲染设备名、状态徽章与占位场景", () => {
     const state: RemoteControlState = {
       device: { name: "Guest-PC", id: "g-1" },
       connectionStatus: "connected",
@@ -453,6 +459,60 @@ describe("renderInstance 适配器类型守卫", () => {
       viewport: { scaleMode: "fit", placeholderSceneId: "scene-a" },
     };
     const el = renderInstance(instance<RemoteControlState>("remote-control", "rc1", state));
+    const html = renderToString(el);
+    expect(html).toContain("Guest-PC");
+    expect(html).toContain("已连接");
+    expect(html).toContain("scene-a");
+  });
+
+  it("remote-control 未连接态渲染未连接占位；连接中态显示正在连接", () => {
+    const disconnected: RemoteControlState = {
+      device: { name: "", id: "" },
+      connectionStatus: "disconnected",
+      errorMessage: null,
+      viewport: { scaleMode: "fit", placeholderSceneId: null },
+    };
+    expect(renderToString(<RemoteControlRenderer state={disconnected} />)).toContain("未连接");
+
+    const connecting: RemoteControlState = {
+      ...disconnected,
+      connectionStatus: "connecting",
+    };
+    expect(renderToString(<RemoteControlRenderer state={connecting} />)).toContain("正在连接");
+  });
+
+  it("remote-control 连接失败态渲染错误信息", () => {
+    const state: RemoteControlState = {
+      device: { name: "Guest-PC", id: "g-1" },
+      connectionStatus: "connection-error",
+      errorMessage: "网络超时",
+      viewport: { scaleMode: "fit", placeholderSceneId: null },
+    };
+    expect(renderToString(<RemoteControlRenderer state={state} />)).toContain("网络超时");
+    expect(renderToString(<RemoteControlRenderer state={state} />)).toContain("连接失败");
+  });
+
+  it("statusLabel / nextScaleMode / scaleModeLabel 纯派生", () => {
+    expect(statusLabel.disconnected).toBe("未连接");
+    expect(statusLabel.connecting).toBe("正在连接");
+    expect(statusLabel.connected).toBe("已连接");
+    expect(statusLabel["connection-error"]).toBe("连接失败");
+
+    expect(nextScaleMode("fit")).toBe("fill");
+    expect(nextScaleMode("fill")).toBe("actual");
+    expect(nextScaleMode("actual")).toBe("fit");
+    expect(scaleModeLabel("fit")).toBe("适应");
+    expect(scaleModeLabel("actual")).toBe("实际大小");
+  });
+
+  it("renderInstance 接收通用命令回调并渲染远程控制客户端", () => {
+    const state: RemoteControlState = {
+      device: { name: "Guest-PC", id: "g-1" },
+      connectionStatus: "disconnected",
+      errorMessage: null,
+      viewport: { scaleMode: "fit", placeholderSceneId: null },
+    };
+    const el = renderInstance(instance<RemoteControlState>("remote-control", "rc1", state), () => {});
     expect(renderToString(el)).toContain("Guest-PC");
   });
 });
