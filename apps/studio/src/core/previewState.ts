@@ -6,8 +6,11 @@ import type {
   FocusSpace,
   PointerCapture,
   AppInstanceState,
+  AggregateEngineState,
 } from "@dss/story-runtime";
+import { applyAggregateEvent } from "@dss/story-runtime";
 import type { AppRegistry, AppCommand } from "@dss/app-runtime";
+import type { StoryEvent } from "@dss/core";
 
 /**
  * Studio 本地预览态（Live Preview）。
@@ -128,6 +131,54 @@ function collectExistingMessageIds(state: unknown): Set<string> {
 /** 生成本地预览消息 ID：单调序号形式，不使用 Date.now / Math.random。 */
 export function makePreviewMessageId(instanceId: string, sequence: number): string {
   return `preview-${instanceId}-${sequence}`;
+}
+
+/* ---------------- M3.1 生命周期协调适配（§3.6） ---------------- */
+
+/**
+ * PreviewState → 聚合 EngineState 映射（深拷贝隔离）。
+ * Preview 与 Story 必须汇入同一套 Aggregate Coordinator 与相同事务规则；
+ * 不为 Preview 另存一份 Guest / Session 生命周期状态。
+ */
+function previewToAggregate(preview: PreviewState): AggregateEngineState {
+  return {
+    host: structuredClone(preview.host),
+    guestSystems: structuredClone(preview.guestSystems),
+    remoteSessions: structuredClone(preview.remoteSessions),
+    focusSpace: preview.focusSpace,
+    pointerCapture: preview.pointerCapture,
+  };
+}
+
+/** 聚合 EngineState → PreviewState 映射；保留预览层临时 ui 态。 */
+function aggregateToPreview(
+  preview: PreviewState,
+  aggregate: AggregateEngineState,
+): PreviewState {
+  return {
+    ...preview,
+    host: aggregate.host,
+    guestSystems: aggregate.guestSystems,
+    remoteSessions: aggregate.remoteSessions,
+    focusSpace: aggregate.focusSpace,
+    pointerCapture: aggregate.pointerCapture,
+    ui: preview.ui,
+  };
+}
+
+/**
+ * 预览生命周期事件归约通道：把 StoryEvent 适配为聚合协调入口可处理的输入，
+ * 经与 Story Engine 相同的 Aggregate Coordinator 处理，再把结果安全映射回 PreviewState。
+ * 被拒绝的事件不改变预览状态；本函数不复制生命周期业务规则。
+ */
+export function applyPreviewLifecycleEvent(
+  preview: PreviewState,
+  registry: AppRegistry,
+  event: StoryEvent,
+): PreviewState {
+  const aggregate = previewToAggregate(preview);
+  const result = applyAggregateEvent(aggregate, event, registry);
+  return aggregateToPreview(preview, result.state);
 }
 
 /**

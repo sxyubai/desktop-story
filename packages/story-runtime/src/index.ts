@@ -4,7 +4,13 @@ export type {
   EngineState,
   RuntimeIssue,
 } from "./reducer";
-export { validateStory, initialState, sortEvents, getStateAtFrame } from "./reducer";
+export {
+  validateStory,
+  initialState,
+  sortEvents,
+  getStateAtFrame,
+  applyLegacyEvent,
+} from "./reducer";
 
 export type {
   FocusSpace,
@@ -31,3 +37,18 @@ export {
 } from "./aggregate";
 export type { TargetContext, TargetResolution } from "./resolveTarget";
 export { DESKTOP_TARGET, parseTarget } from "./resolveTarget";
+
+export type { LifecycleErrorCode, LifecycleResult, SessionConnectionProjection } from "./lifecycle";
+export {
+  REMOTE_LIFECYCLE_EVENTS,
+  DEFAULT_GUEST_INIT_CONFIG,
+  getSessionConnectionState,
+  applyRemoteLifecycleEvent,
+} from "./lifecycle";
+
+export {
+  aggregateToLegacyHostState,
+  mergeLegacyHostState,
+  applyAggregateEvent,
+  reduceAggregateEvents,
+} from "./aggregateReducer";

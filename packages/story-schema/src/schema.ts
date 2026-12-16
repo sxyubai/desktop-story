@@ -202,6 +202,10 @@ const fileDeletePayloadSchema = z.object({ id: z.string().min(1) });
 const remoteDeviceSchema = z.object({ name: z.string(), id: z.string() });
 const remoteConnectPayloadSchema = z.object({ device: remoteDeviceSchema.optional() });
 const remoteSucceededPayloadSchema = z.object({
+  // M3.1：生命周期关联字段。兼容解析入口中为 optional（旧 Story 可解析）；
+  // 关联字段是否齐备由 Lifecycle Coordinator 协调层确定性校验，不在 Schema 层强制。
+  sessionId: z.string().min(1).optional(),
+  guestSystemId: z.string().min(1).optional(),
   placeholderSceneId: z.string().nullable().optional(),
 });
 const remoteFailedPayloadSchema = z.object({ errorMessage: z.string() });

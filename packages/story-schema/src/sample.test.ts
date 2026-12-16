@@ -158,4 +158,60 @@ describe("payload 类型校验", () => {
     });
     expect(validateStorySchema(bad).ok).toBe(false);
   });
+
+  it("remote.succeeded 缺关联字段仍可兼容解析（旧 Story 可加载）", () => {
+    const legacy = baseStory({
+      scene: {
+        id: "scene-001",
+        durationFrames: 1800,
+        windows: [],
+        events: [
+          { id: "su", frame: 10, priority: 0, type: "remote.succeeded", target: "rc1", payload: { placeholderSceneId: null } },
+        ],
+      },
+    });
+    expect(validateStorySchema(legacy).ok).toBe(true);
+  });
+
+  it("remote.succeeded 带 sessionId / guestSystemId 严格结构通过", () => {
+    const strict = baseStory({
+      scene: {
+        id: "scene-001",
+        durationFrames: 1800,
+        windows: [],
+        events: [
+          {
+            id: "su",
+            frame: 10,
+            priority: 0,
+            type: "remote.succeeded",
+            target: "rc1",
+            payload: { sessionId: "sess-1", guestSystemId: "xp-01", placeholderSceneId: null },
+          },
+        ],
+      },
+    });
+    expect(validateStorySchema(strict).ok).toBe(true);
+  });
+
+  it("remote.succeeded 空字符串关联字段被 Schema 拒绝", () => {
+    const bad = baseStory({
+      scene: {
+        id: "scene-001",
+        durationFrames: 1800,
+        windows: [],
+        events: [
+          {
+            id: "su",
+            frame: 10,
+            priority: 0,
+            type: "remote.succeeded",
+            target: "rc1",
+            payload: { sessionId: "", guestSystemId: "xp-01" },
+          },
+        ],
+      },
+    });
+    expect(validateStorySchema(bad).ok).toBe(false);
+  });
 });

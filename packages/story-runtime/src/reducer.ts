@@ -319,3 +319,16 @@ function applyEvent(state: EngineState, ev: StoryEvent, registry: AppRegistry): 
     },
   };
 }
+
+/**
+ * 供聚合 Host 适配层委托的旧单桌面事件归约入口（M3.1 新增导出，内部即 applyEvent）。
+ * 不改变旧 `initialState / getStateAtFrame / validateStory / sortEvents` 公开行为与返回契约；
+ * 旧 Reducer 仍是 Host 既有 WM/App/鼠标/候选条状态迁移的唯一权威。
+ */
+export function applyLegacyEvent(
+  state: EngineState,
+  ev: StoryEvent,
+  registry: AppRegistry,
+): EngineState {
+  return applyEvent(state, ev, registry);
+}
