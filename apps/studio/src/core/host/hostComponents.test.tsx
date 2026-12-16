@@ -23,9 +23,10 @@ describe("Host 浮层结构", () => {
 
   it("打开时渲染开始菜单与固定条目", () => {
     const html = renderToString(<HostOverlayLayer open tokens={win11Tokens} onClose={noop} />);
-    expect(html).toContain("对话");
-    expect(html).toContain("记事本");
-    expect(html).toContain("输入法日志");
+    expect(html).toContain("AI 助手");
+    expect(html).toContain("浏览器");
+    expect(html).toContain("文件资源管理器");
+    expect(html).toContain("远程控制");
   });
 });
 

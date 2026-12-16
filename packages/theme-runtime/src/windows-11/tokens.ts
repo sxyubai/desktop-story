@@ -101,15 +101,15 @@ export interface Win11ThemeTokens {
 export const win11Tokens: Win11ThemeTokens = {
   wallpaper: {
     stops: [
-      { at: 0, color: "#06122e" },
-      { at: 0.32, color: "#0d2f6b" },
-      { at: 0.55, color: "#2b6ce4" },
-      { at: 0.78, color: "#123a8f" },
-      { at: 1, color: "#06122e" },
+      { at: 0, color: "#04060d" },
+      { at: 0.3, color: "#08142e" },
+      { at: 0.55, color: "#10306b" },
+      { at: 0.8, color: "#0a1c44" },
+      { at: 1, color: "#04060d" },
     ],
-    glowColor: "rgba(96, 150, 255, 0.30)",
-    ribbonColor: "rgba(43, 108, 228, 0.55)",
-    edgeColor: "rgba(3, 8, 20, 0.72)",
+    glowColor: "rgba(80, 140, 255, 0.28)",
+    ribbonColor: "rgba(58, 110, 240, 0.50)",
+    edgeColor: "rgba(2, 4, 10, 0.80)",
   },
   taskbar: {
     height: 48,
@@ -129,11 +129,11 @@ export const win11Tokens: Win11ThemeTokens = {
   window: {
     titleBarHeight: 32,
     radius: 8,
-    titleBackground: "#f3f3f3",
+    titleBackground: "#fafafa",
     titleColor: "#1b1b1b",
-    body: "#f3f3f3",
-    border: "#e5e7eb",
-    shadow: "0 8px 24px rgba(0, 0, 0, 0.28)",
+    body: "#ffffff",
+    border: "#e8eaed",
+    shadow: "0 1px 2px rgba(0, 0, 0, 0.06), 0 10px 28px rgba(0, 0, 0, 0.16)",
     controlSize: 20,
     controlHover: "rgba(0, 0, 0, 0.06)",
     controlCloseHover: "#c42b1c",
@@ -160,7 +160,7 @@ export const win11Tokens: Win11ThemeTokens = {
     fontWeight: 400,
   },
   effects: {
-    windowShadow: "0 8px 24px rgba(0, 0, 0, 0.28)",
+    windowShadow: "0 1px 2px rgba(0, 0, 0, 0.06), 0 10px 28px rgba(0, 0, 0, 0.16)",
     menuBlur: 20,
     taskbarBlur: 20,
   },

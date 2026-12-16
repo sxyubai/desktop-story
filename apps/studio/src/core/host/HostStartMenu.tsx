@@ -12,7 +12,7 @@ interface HostStartMenuProps {
  * 开始菜单浮层。条目清单、推荐区、用户/电源文案属甲方呈现取舍，本轮为占位基线。
  */
 export function HostStartMenu({ tokens, onMouseDown }: HostStartMenuProps) {
-  const entries = ["chat", "notepad", "logtable"]
+  const entries = ["aiclient", "browser", "file-explorer", "remote-control"]
     .map((id) => ({ id, entry: hostIconEntry(id) }))
     .filter((e): e is { id: string; entry: NonNullable<typeof e.entry> } => !!e.entry);
 
