@@ -1,6 +1,6 @@
 import type { DesktopIcon } from "@dss/core";
 import type { Win11ThemeTokens } from "@dss/theme-runtime";
-import { hostIconEntry } from "./hostIconMap";
+import { HostIcon } from "./hostIcons";
 
 interface HostDesktopIconProps {
   icon: DesktopIcon;
@@ -10,7 +10,7 @@ interface HostDesktopIconProps {
   onLaunch: (icon: DesktopIcon) => void;
 }
 
-/** 单个桌面图标：单击选中，双击启动；占位入口仅视觉。 */
+/** 单个桌面图标：单击选中，双击启动；占位入口仅视觉。彩色面性自研 SVG，无灰底方块。 */
 export function HostDesktopIcon({
   icon,
   selected,
@@ -18,8 +18,6 @@ export function HostDesktopIcon({
   onSelect,
   onLaunch,
 }: HostDesktopIconProps) {
-  const entry = hostIconEntry(icon.id);
-  const glyph = entry?.placeholder ? "🗔" : "▣";
   return (
     <div
       className={`host-icon${selected ? " selected" : ""}`}
@@ -35,7 +33,7 @@ export function HostDesktopIcon({
           background: selected ? tokens.icons.desktopSelectedBackground : undefined,
         }}
       >
-        <span>{glyph}</span>
+        <HostIcon id={icon.id} size={tokens.icons.desktopSize} />
       </div>
       <div className="host-icon-label" style={{ color: tokens.icons.labelColor }}>
         {icon.label}

@@ -5,6 +5,7 @@ export type TaskbarStatus = "normal" | "maximized" | "minimized";
 
 export interface TaskbarItem {
   id: string;
+  appType: string;
   title: string;
   status: TaskbarStatus;
   active: boolean;
@@ -26,6 +27,7 @@ export function listTaskbar(wm: WindowManagerState): TaskbarItem[] {
     .filter((w) => w.status !== "closed")
     .map((w) => ({
       id: w.id,
+      appType: w.appType,
       title: w.title,
       status: w.status as TaskbarStatus,
       active: w.id === wm.activeId,

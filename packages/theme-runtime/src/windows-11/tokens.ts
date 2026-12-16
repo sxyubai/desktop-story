@@ -19,6 +19,10 @@ export interface Win11ThemeTokens {
     stops: { at: number; color: string }[];
     /** 中央柔光颜色。 */
     glowColor: string;
+    /** 斜向发光带颜色。 */
+    ribbonColor: string;
+    /** 边缘渐隐压暗色。 */
+    edgeColor: string;
   };
   /** 任务栏（权威：高度 / 背景 / 图标尺寸 / 间距 / 活动指示）。 */
   taskbar: {
@@ -103,7 +107,9 @@ export const win11Tokens: Win11ThemeTokens = {
       { at: 0.78, color: "#123a8f" },
       { at: 1, color: "#06122e" },
     ],
-    glowColor: "rgba(120, 170, 255, 0.35)",
+    glowColor: "rgba(96, 150, 255, 0.30)",
+    ribbonColor: "rgba(43, 108, 228, 0.55)",
+    edgeColor: "rgba(3, 8, 20, 0.72)",
   },
   taskbar: {
     height: 48,

@@ -57,6 +57,15 @@ describe("任务栏列表 listTaskbar", () => {
     };
     expect(listTaskbar(wm).map((i) => i.id)).toEqual(["a", "z"]);
   });
+
+  it("投影项携带 appType 供任务栏图标匹配", () => {
+    const wm: WindowManagerState = {
+      windows: { a: { ...mk("a", "normal"), appType: "browser" } },
+      order: ["a"],
+      activeId: "a",
+    };
+    expect(listTaskbar(wm)[0]?.appType).toBe("browser");
+  });
 });
 
 describe("最大化几何 maximizedBounds", () => {
@@ -76,18 +85,18 @@ describe("最大化几何 maximizedBounds", () => {
 
 describe("任务栏点击行为 taskbarClickAction", () => {
   it("最小化 → 恢复", () => {
-    expect(taskbarClickAction({ id: "a", title: "a", status: "minimized", active: false })).toBe(
-      "restore",
-    );
+    expect(
+      taskbarClickAction({ id: "a", appType: "chat", title: "a", status: "minimized", active: false }),
+    ).toBe("restore");
   });
   it("活动窗口 → 最小化", () => {
-    expect(taskbarClickAction({ id: "a", title: "a", status: "normal", active: true })).toBe(
-      "minimize",
-    );
+    expect(
+      taskbarClickAction({ id: "a", appType: "chat", title: "a", status: "normal", active: true }),
+    ).toBe("minimize");
   });
   it("非活动普通窗口 → 激活", () => {
-    expect(taskbarClickAction({ id: "a", title: "a", status: "normal", active: false })).toBe(
-      "focus",
-    );
+    expect(
+      taskbarClickAction({ id: "a", appType: "chat", title: "a", status: "normal", active: false }),
+    ).toBe("focus");
   });
 });

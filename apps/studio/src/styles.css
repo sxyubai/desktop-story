@@ -335,24 +335,19 @@ body {
   user-select: none;
 }
 [data-theme="windows-11"] .host-icon-glyph {
-  width: 48px;
-  height: 48px;
   margin: 0 auto 4px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
-  color: var(--win11-foreground);
 }
-[data-theme="windows-11"] .host-icon.selected .host-icon-glyph {
-  outline: 1px solid rgba(0, 120, 212, 0.6);
+[data-theme="windows-11"] .host-icon-glyph svg {
+  display: block;
 }
 [data-theme="windows-11"] .host-icon-label {
   font-size: 12px;
   line-height: 14px;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.85);
   word-break: break-all;
 }
 
@@ -393,24 +388,35 @@ body {
 [data-theme="windows-11"] .host-taskbar-items {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0 12px;
 }
 [data-theme="windows-11"] .host-taskbar-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 36px;
   height: 36px;
-  padding: 0 10px;
   border: 0;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
+  background: transparent;
   color: var(--win11-foreground);
-  font-size: 12px;
   cursor: pointer;
 }
-[data-theme="windows-11"] .host-taskbar-item.active {
-  background: rgba(0, 120, 212, 0.45);
+[data-theme="windows-11"] .host-taskbar-item:hover {
+  background: var(--win11-hover);
+}
+[data-theme="windows-11"] .host-taskbar-item.active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: var(--taskbar-active, rgba(0, 120, 212, 0.55));
 }
 [data-theme="windows-11"] .host-taskbar-item.minimized {
   opacity: 0.6;
@@ -423,7 +429,13 @@ body {
   font-size: 12px;
 }
 [data-theme="windows-11"] .host-tray-icon {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--win11-foreground);
+}
+[data-theme="windows-11"] .host-tray-clock {
+  line-height: 1.2;
+  text-align: right;
 }
 
 /* 浮层与开始菜单 */
@@ -436,12 +448,14 @@ body {
   position: absolute;
   left: 80px;
   bottom: 60px;
+  display: flex;
+  flex-direction: column;
   padding: 20px;
   color: var(--win11-foreground);
   z-index: 46;
 }
 [data-theme="windows-11"] .host-start-section {
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 [data-theme="windows-11"] .host-start-section-title {
   font-size: 12px;
@@ -451,7 +465,6 @@ body {
 [data-theme="windows-11"] .host-start-pinned {
   display: grid;
   grid-template-columns: repeat(3, 96px);
-  gap: 10px;
 }
 [data-theme="windows-11"] .host-start-tile {
   display: flex;
@@ -468,11 +481,9 @@ body {
 [data-theme="windows-11"] .host-start-tile:hover {
   background: var(--win11-hover);
 }
-[data-theme="windows-11"] .host-start-tile-glyph {
-  font-size: 22px;
-}
 [data-theme="windows-11"] .host-start-tile-label {
   font-size: 12px;
+  text-align: center;
 }
 [data-theme="windows-11"] .host-start-placeholder {
   font-size: 12px;
@@ -490,7 +501,20 @@ body {
   gap: 8px;
   font-size: 13px;
 }
+[data-theme="windows-11"] .host-start-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--win11-foreground);
+}
 [data-theme="windows-11"] .host-start-power {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 32px;
   border: 0;
@@ -498,6 +522,9 @@ body {
   background: transparent;
   color: var(--win11-foreground);
   cursor: pointer;
+}
+[data-theme="windows-11"] .host-start-power:hover {
+  background: var(--win11-hover);
 }
 
 /* ============ AI Client（Win11 作用域） ============ */
