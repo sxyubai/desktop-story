@@ -16,6 +16,7 @@ import { NotepadRenderer } from "./NotepadRenderer";
 import { LogTableRenderer } from "./LogTableRenderer";
 import { AIClientRenderer } from "./AIClientRenderer";
 import { BrowserRenderer, nextPreviewTabId } from "./BrowserRenderer";
+import { FileExplorerRenderer, formatFileSize, parentDirectoryIdOf } from "./FileExplorerRenderer";
 
 function instance<T>(appType: string, instanceId: string, state: T): AppInstanceState<T> {
   return { appType, instanceId, state };
@@ -294,6 +295,85 @@ describe("BrowserRenderer 视觉与状态映射", () => {
     // 非 preview-tab 命名的既有标签不干扰避让起点。
     const mixed = { current: 0 };
     expect(nextPreviewTabId(["t1", "t2"], mixed)).toBe("preview-tab-1");
+  });
+});
+
+describe("FileExplorerRenderer 视觉与状态映射", () => {
+  const rootState: FileExplorerState = {
+    currentDirectoryId: null,
+    entries: [
+      { id: "d1", name: "文档", type: "folder", parentId: null },
+      { id: "f1", name: "a.txt", type: "file", parentId: null, extension: "txt", size: 4096 },
+      { id: "f2", name: "b.md", type: "file", parentId: "d1", extension: "md", size: 12288 },
+    ],
+    selectedIds: ["f1"],
+  };
+
+  it("根目录只渲染当前可见条目，子目录内文件不出现", () => {
+    const html = renderToString(<FileExplorerRenderer state={rootState} />);
+    expect(html).toContain("文档");
+    expect(html).toContain("a.txt");
+    expect(html).toContain("4 KB");
+    expect(html).not.toContain("b.md");
+  });
+
+  it("选中条目高亮，根目录路径显示此电脑", () => {
+    const html = renderToString(<FileExplorerRenderer state={rootState} />);
+    expect(html).toContain("fe-entry file selected");
+    expect(html).toContain("此电脑");
+  });
+
+  it("进入子目录后路径名派生显示，仅列子目录条目", () => {
+    const childState: FileExplorerState = {
+      currentDirectoryId: "d1",
+      entries: rootState.entries,
+      selectedIds: ["f2"],
+    };
+    const html = renderToString(<FileExplorerRenderer state={childState} />);
+    expect(html).toContain("文档");
+    expect(html).toContain("b.md");
+    expect(html).not.toContain("a.txt");
+    expect(html).toContain("fe-entry file selected");
+  });
+
+  it("空目录渲染空态", () => {
+    const empty: FileExplorerState = { currentDirectoryId: null, entries: [], selectedIds: [] };
+    expect(renderToString(<FileExplorerRenderer state={empty} />)).toContain("空文件夹");
+  });
+
+  it("renderInstance 接收通用命令回调并渲染文件资源管理器", () => {
+    const el = renderInstance(instance<FileExplorerState>("file-explorer", "fe1", rootState), () => {});
+    expect(renderToString(el)).toContain("a.txt");
+  });
+
+  it("formatFileSize 边界：B / KB / MB 分级，非有限数与负数按占位", () => {
+    expect(formatFileSize(0)).toBe("0 B");
+    expect(formatFileSize(512)).toBe("512 B");
+    expect(formatFileSize(1024)).toBe("1 KB");
+    expect(formatFileSize(12288)).toBe("12 KB");
+    expect(formatFileSize(1048576)).toBe("1 MB");
+    expect(formatFileSize(-1)).toBe("—");
+    expect(formatFileSize(Number.NaN)).toBe("—");
+    expect(formatFileSize(Number.POSITIVE_INFINITY)).toBe("—");
+  });
+
+  it("parentDirectoryIdOf 由当前目录 parentId 派生上级；根目录与顶层目录均为 null", () => {
+    const threeLevel: FileExplorerState = {
+      currentDirectoryId: "p1",
+      entries: [
+        { id: "d1", name: "文档", type: "folder", parentId: null },
+        { id: "p1", name: "项目", type: "folder", parentId: "d1" },
+        { id: "l1", name: "设计稿", type: "folder", parentId: "p1" },
+      ],
+      selectedIds: [],
+    };
+    expect(parentDirectoryIdOf(threeLevel)).toBe("d1");
+    const atLeaf = { ...threeLevel, currentDirectoryId: "l1" };
+    expect(parentDirectoryIdOf(atLeaf)).toBe("p1");
+    const atTop = { ...threeLevel, currentDirectoryId: "d1" };
+    expect(parentDirectoryIdOf(atTop)).toBeNull();
+    const atRoot = { ...threeLevel, currentDirectoryId: null };
+    expect(parentDirectoryIdOf(atRoot)).toBeNull();
   });
 });
 

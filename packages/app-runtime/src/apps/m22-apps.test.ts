@@ -462,6 +462,65 @@ describe("M2.2 file-explorer 纯逻辑", () => {
     expect(JSON.stringify(state)).toBe(before);
     expect(state.currentDirectoryId).toBe("d");
   });
+
+  it("删除不存在 ID 拒绝；删除选中文件同步清理选中；删除未选中文件不影响其他选择", () => {
+    let state = fileExplorerDefinition.createInitialState("fe-1") as FileExplorerState;
+    state = fileExplorerDefinition.reduce(
+      state,
+      fileExplorerDefinition.toCommand({
+        type: "file.create",
+        target: "fe-1",
+        payload: { entry: { id: "f1", name: "一.txt", type: "file", parentId: null } },
+      })!,
+    );
+    state = fileExplorerDefinition.reduce(
+      state,
+      fileExplorerDefinition.toCommand({
+        type: "file.create",
+        target: "fe-1",
+        payload: { entry: { id: "f2", name: "二.txt", type: "file", parentId: null } },
+      })!,
+    );
+    state = fileExplorerDefinition.reduce(
+      state,
+      fileExplorerDefinition.toCommand({
+        type: "file.select",
+        target: "fe-1",
+        payload: { ids: ["f1", "f2"] },
+      })!,
+    );
+    // 不存在的 ID：拒绝，条目与选中均不变。
+    const missing = fileExplorerDefinition.toCommand({
+      type: "file.delete",
+      target: "fe-1",
+      payload: { id: "nope" },
+    });
+    state = fileExplorerDefinition.reduce(state, missing!);
+    expect(state.entries).toHaveLength(2);
+    expect(state.selectedIds).toEqual(["f1", "f2"]);
+    // 删除已选中文件 f1：条目移除，selectedIds 同步清理 f1，保留 f2。
+    state = fileExplorerDefinition.reduce(
+      state,
+      fileExplorerDefinition.toCommand({
+        type: "file.delete",
+        target: "fe-1",
+        payload: { id: "f1" },
+      })!,
+    );
+    expect(state.entries.map((e) => e.id)).toEqual(["f2"]);
+    expect(state.selectedIds).toEqual(["f2"]);
+    // 删除剩余选中文件 f2：选中随之清空。
+    state = fileExplorerDefinition.reduce(
+      state,
+      fileExplorerDefinition.toCommand({
+        type: "file.delete",
+        target: "fe-1",
+        payload: { id: "f2" },
+      })!,
+    );
+    expect(state.entries).toHaveLength(0);
+    expect(state.selectedIds).toEqual([]);
+  });
 });
 
 describe("M2.2 remote-control 纯逻辑", () => {

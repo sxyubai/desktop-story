@@ -79,7 +79,9 @@ const adapters: Record<string, RendererAdapter> = {
       typeof instance.state === "object" &&
       instance.state !== null &&
       Array.isArray((instance.state as FileExplorerState).entries),
-    render: (instance) => <FileExplorerRenderer state={instance.state as FileExplorerState} />,
+    render: (instance, onCommand) => (
+      <FileExplorerRenderer state={instance.state as FileExplorerState} onCommand={onCommand} />
+    ),
   },
   "remote-control": {
     appType: "remote-control",

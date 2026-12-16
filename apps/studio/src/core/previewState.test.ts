@@ -4,9 +4,11 @@ import {
   chatDefinition,
   aiclientDefinition,
   browserDefinition,
+  fileExplorerDefinition,
   type AIClientState,
   type BrowserState,
   type BrowserPage,
+  type FileExplorerState,
 } from "@dss/app-runtime";
 import type { EngineState, AppInstanceState } from "@dss/story-runtime";
 import type { WindowManagerState, WindowInstance } from "@dss/window-manager";
@@ -621,5 +623,227 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
     });
     expect((next as BrowserState).activeTabId).toBe("t2");
     expect(frozen.activeTabId).toBe("t1");
+  });
+});
+
+describe("预览命令归约通道 applyPreviewAppCommand（file-explorer）", () => {
+  function mkRegistry() {
+    const registry = new AppRegistry();
+    registry.register(fileExplorerDefinition);
+    return registry;
+  }
+
+  function mkFeWin(id: string): WindowInstance {
+    return {
+      id,
+      appType: "file-explorer",
+      instanceId: id,
+      title: id,
+      x: 0,
+      y: 0,
+      width: 300,
+      height: 200,
+      status: "normal",
+      restoreBounds: null,
+      restoreStatus: null,
+    };
+  }
+
+  function feState(): FileExplorerState {
+    return {
+      currentDirectoryId: null,
+      entries: [
+        { id: "d1", name: "文档", type: "folder", parentId: null },
+        { id: "f1", name: "a.txt", type: "file", parentId: null, extension: "txt", size: 4096 },
+        { id: "f2", name: "b.md", type: "file", parentId: "d1", extension: "md", size: 12288 },
+      ],
+      selectedIds: [],
+    };
+  }
+
+  function mkFeSnapshot(): EngineState {
+    const wm: WindowManagerState = {
+      windows: { fe1: mkFeWin("fe1"), fe2: mkFeWin("fe2") },
+      order: ["fe1", "fe2"],
+      activeId: "fe1",
+    };
+    return {
+      desktop: { windows: wm, desktop: { icons: [] } },
+      apps: {
+        fe1: { appType: "file-explorer", instanceId: "fe1", state: feState() },
+        fe2: { appType: "file-explorer", instanceId: "fe2", state: feState() },
+      },
+      candidate: { visible: false, pinyin: "", options: [], emptyDelay: 0 },
+      mouse: { x: 0, y: 0 },
+    };
+  }
+
+  it("create-entry 追加条目；重复 id 与不存在父级被拒", () => {
+    const snapshot = mkFeSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "fe1", {
+      type: "file:create-entry",
+      payload: { entry: { id: "f3", name: "c.png", type: "file", parentId: null, extension: "png", size: 88064 } },
+    });
+    expect((next.apps.fe1.state as FileExplorerState).entries).toHaveLength(4);
+    const dup = applyPreviewAppCommand(next, registry, "fe1", {
+      type: "file:create-entry",
+      payload: { entry: { id: "f3", name: "重复", type: "file", parentId: null } },
+    });
+    expect((dup.apps.fe1.state as FileExplorerState).entries).toHaveLength(4);
+    const badParent = applyPreviewAppCommand(dup, registry, "fe1", {
+      type: "file:create-entry",
+      payload: { entry: { id: "x", name: "y", type: "file", parentId: "nope" } },
+    });
+    expect((badParent.apps.fe1.state as FileExplorerState).entries).toHaveLength(4);
+  });
+
+  it("navigate 进入存在文件夹并清空旧选中；文件与不存在目录被拒", () => {
+    const snapshot = mkFeSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    preview = applyPreviewAppCommand(preview, registry, "fe1", {
+      type: "file:select",
+      payload: { ids: ["f1"] },
+    });
+    expect((preview.apps.fe1.state as FileExplorerState).selectedIds).toEqual(["f1"]);
+    const entered = applyPreviewAppCommand(preview, registry, "fe1", {
+      type: "file:navigate",
+      payload: { directoryId: "d1" },
+    });
+    const s = entered.apps.fe1.state as FileExplorerState;
+    expect(s.currentDirectoryId).toBe("d1");
+    expect(s.selectedIds).toEqual([]);
+    const toFile = applyPreviewAppCommand(entered, registry, "fe1", {
+      type: "file:navigate",
+      payload: { directoryId: "f1" },
+    });
+    expect((toFile.apps.fe1.state as FileExplorerState).currentDirectoryId).toBe("d1");
+    const missing = applyPreviewAppCommand(toFile, registry, "fe1", {
+      type: "file:navigate",
+      payload: { directoryId: "nope" },
+    });
+    expect((missing.apps.fe1.state as FileExplorerState).currentDirectoryId).toBe("d1");
+  });
+
+  it("select 只保留当前目录可见条目，不可见 id 被过滤", () => {
+    const snapshot = mkFeSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "fe1", {
+      type: "file:select",
+      payload: { ids: ["f1", "f2"] },
+    });
+    const s = next.apps.fe1.state as FileExplorerState;
+    expect(s.selectedIds).toEqual(["f1"]);
+  });
+
+  it("两实例隔离且剧情快照不变", () => {
+    const snapshot = mkFeSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    preview = applyPreviewAppCommand(preview, registry, "fe1", {
+      type: "file:navigate",
+      payload: { directoryId: "d1" },
+    });
+    preview = applyPreviewAppCommand(preview, registry, "fe2", {
+      type: "file:select",
+      payload: { ids: ["f1"] },
+    });
+    expect((preview.apps.fe1.state as FileExplorerState).currentDirectoryId).toBe("d1");
+    expect((preview.apps.fe2.state as FileExplorerState).selectedIds).toEqual(["f1"]);
+    expect((snapshot.apps.fe1.state as FileExplorerState).currentDirectoryId).toBeNull();
+    expect((snapshot.apps.fe2.state as FileExplorerState).selectedIds).toEqual([]);
+  });
+
+  it("无效实例返回原预览", () => {
+    const snapshot = mkFeSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "missing", {
+      type: "file:navigate",
+      payload: { directoryId: "d1" },
+    });
+    expect(next).toBe(preview);
+  });
+
+  it("未知命令被归约拒绝", () => {
+    const snapshot = mkFeSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const next = applyPreviewAppCommand(preview, registry, "fe1", {
+      type: "file:not-a-command",
+      payload: {},
+    });
+    expect(next).toBe(preview);
+  });
+
+  it("从快照重建预览后本地修改不残留", () => {
+    const snapshot = mkFeSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    applyPreviewAppCommand(preview, registry, "fe1", {
+      type: "file:navigate",
+      payload: { directoryId: "d1" },
+    });
+    const rebuilt = createPreviewState(snapshot);
+    expect((rebuilt.apps.fe1.state as FileExplorerState).currentDirectoryId).toBeNull();
+  });
+
+  it("归约走不可变路径，不原地修改被深度冻结的原始状态", () => {
+    const snapshot = mkFeSnapshot();
+    const preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const frozen = structuredClone(preview.apps.fe1.state) as FileExplorerState;
+    Object.freeze(frozen);
+    frozen.entries.forEach((e) => Object.freeze(e));
+    const def = registry.get("file-explorer")!;
+    const next = def.reduce(frozen, {
+      type: "file:select",
+      payload: { ids: ["f1"] },
+    });
+    expect((next as FileExplorerState).selectedIds).toEqual(["f1"]);
+    expect(frozen.selectedIds).toEqual([]);
+  });
+
+  it("多级目录下行导航后逐级上一级返回根目录，每步导航清空选中", () => {
+    const snapshot = mkFeSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+    const stateOf = () => preview.apps.fe1.state as FileExplorerState;
+    const makeFolder = (id: string, name: string, parentId: string | null) => {
+      preview = applyPreviewAppCommand(preview, registry, "fe1", {
+        type: "file:create-entry",
+        payload: { entry: { id, name, type: "folder", parentId } },
+      });
+    };
+    const go = (directoryId: string | null) => {
+      preview = applyPreviewAppCommand(preview, registry, "fe1", {
+        type: "file:navigate",
+        payload: { directoryId },
+      });
+    };
+    makeFolder("d1", "文档", null);
+    makeFolder("p1", "项目", "d1");
+    makeFolder("l1", "设计稿", "p1");
+
+    go("d1");
+    expect(stateOf().currentDirectoryId).toBe("d1");
+    go("p1");
+    expect(stateOf().currentDirectoryId).toBe("p1");
+    go("l1");
+    expect(stateOf().currentDirectoryId).toBe("l1");
+
+    // 上一级由当前目录 parentId 派生：设计稿 → 项目 → 文档 → 根。
+    go("p1");
+    expect(stateOf().currentDirectoryId).toBe("p1");
+    expect(stateOf().selectedIds).toEqual([]);
+    go("d1");
+    expect(stateOf().currentDirectoryId).toBe("d1");
+    expect(stateOf().selectedIds).toEqual([]);
+    go(null);
+    expect(stateOf().currentDirectoryId).toBeNull();
+    expect(stateOf().selectedIds).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import {
   logtableDefinition,
   aiclientDefinition,
   browserDefinition,
+  fileExplorerDefinition,
 } from "@dss/app-runtime";
 import { validateStory, getStateAtFrame } from "@dss/story-runtime";
 import type { StoryFile } from "@dss/core";
@@ -18,6 +19,7 @@ function buildRegistry() {
   registry.register(logtableDefinition);
   registry.register(aiclientDefinition);
   registry.register(browserDefinition);
+  registry.register(fileExplorerDefinition);
   return registry;
 }
 
@@ -87,5 +89,21 @@ describe("Win11 演示样例协议校验", () => {
     expect(t1.page.type).toBe("article");
     const t2 = brState.tabs.find((t) => t.id === "t2")!;
     expect(t2.page.type).toBe("article");
+  });
+
+  it("File Explorer 演示事件落地目录层级，进入文档目录并选中其中文件", () => {
+    const registry = buildRegistry();
+    const state = getStateAtFrame(demo as unknown as StoryFile, 30, registry);
+    const fe = state.apps["fe1"];
+    expect(fe).toBeDefined();
+    const feState = fe.state as {
+      currentDirectoryId: string | null;
+      entries: Array<{ id: string; name: string; type: string; parentId: string | null }>;
+      selectedIds: string[];
+    };
+    expect(feState.currentDirectoryId).toBe("d1");
+    expect(feState.selectedIds).toEqual(["f2"]);
+    const visible = feState.entries.filter((e) => e.parentId === "d1");
+    expect(visible.map((e) => e.id)).toEqual(["f2"]);
   });
 });

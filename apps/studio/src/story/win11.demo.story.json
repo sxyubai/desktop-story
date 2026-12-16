@@ -76,6 +76,17 @@
         "h": 380,
         "visible": true,
         "z": 14
+      },
+      {
+        "id": "fe1",
+        "app": "file-explorer",
+        "title": "文件资源管理器",
+        "x": 1180,
+        "y": 120,
+        "w": 560,
+        "h": 380,
+        "visible": true,
+        "z": 15
       }
     ],
     "events": [
@@ -295,6 +306,72 @@
             }
           }
         }
+      },
+      {
+        "id": "evt-fe-01",
+        "frame": 0,
+        "priority": 0,
+        "type": "file.create",
+        "target": "fe1",
+        "payload": {
+          "entry": { "id": "d1", "name": "文档", "type": "folder", "parentId": null }
+        }
+      },
+      {
+        "id": "evt-fe-02",
+        "frame": 0,
+        "priority": 1,
+        "type": "file.create",
+        "target": "fe1",
+        "payload": {
+          "entry": { "id": "d2", "name": "素材", "type": "folder", "parentId": null }
+        }
+      },
+      {
+        "id": "evt-fe-03",
+        "frame": 0,
+        "priority": 2,
+        "type": "file.create",
+        "target": "fe1",
+        "payload": {
+          "entry": { "id": "f1", "name": "项目说明.txt", "type": "file", "parentId": null, "extension": "txt", "size": 4096 }
+        }
+      },
+      {
+        "id": "evt-fe-04",
+        "frame": 0,
+        "priority": 3,
+        "type": "file.create",
+        "target": "fe1",
+        "payload": {
+          "entry": { "id": "f2", "name": "草案.md", "type": "file", "parentId": "d1", "extension": "md", "size": 12288 }
+        }
+      },
+      {
+        "id": "evt-fe-05",
+        "frame": 0,
+        "priority": 4,
+        "type": "file.create",
+        "target": "fe1",
+        "payload": {
+          "entry": { "id": "f3", "name": "图标.png", "type": "file", "parentId": "d2", "extension": "png", "size": 88064 }
+        }
+      },
+      {
+        "id": "evt-fe-06",
+        "frame": 0,
+        "priority": 5,
+        "type": "file.navigate",
+        "target": "fe1",
+        "payload": { "directoryId": "d1" }
+      },
+      {
+        "id": "evt-fe-07",
+        "frame": 0,
+        "priority": 6,
+        "type": "file.select",
+        "target": "fe1",
+        "payload": { "ids": ["f2"] }
       }
     ]
   }
