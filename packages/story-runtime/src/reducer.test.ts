@@ -477,3 +477,77 @@ describe("M1.1.3-C AppState 生命周期", () => {
     expect((state.apps["new-1"].state as ChatState).messages).toHaveLength(1);
   });
 });
+
+describe("旧版特殊 target 实际行为兼容（测试 Z）", () => {
+  const registry = makeRegistry();
+
+  it("candidate.show 更新 Host CandidateState（可见、拼音与候选词落地）", () => {
+    const story = makeStory({
+      events: [
+        {
+          id: "cshow",
+          frame: 10,
+          priority: 0,
+          type: "candidate.show",
+          target: "candidate",
+          payload: { pinyin: "ni", options: ["你好", "泥"] },
+        },
+      ],
+    });
+    const state = getStateAtFrame(story, 10, registry);
+    expect(state.candidate.visible).toBe(true);
+    expect(state.candidate.pinyin).toBe("ni");
+    expect(state.candidate.options).toEqual(["你好", "泥"]);
+  });
+
+  it("candidate.update 合并更新 Host CandidateState 拼音", () => {
+    const story = makeStory({
+      events: [
+        {
+          id: "cshow",
+          frame: 10,
+          priority: 0,
+          type: "candidate.show",
+          target: "candidate",
+          payload: { pinyin: "ni", options: ["你好"] },
+        },
+        {
+          id: "cupdate",
+          frame: 20,
+          priority: 0,
+          type: "candidate.update",
+          target: "candidate",
+          payload: { pinyin: "nihao" },
+        },
+      ],
+    });
+    const state = getStateAtFrame(story, 20, registry);
+    expect(state.candidate.visible).toBe(true);
+    expect(state.candidate.pinyin).toBe("nihao");
+    expect(state.candidate.options).toEqual(["你好"]);
+  });
+
+  it("mouse.move 更新 Host MouseState（末帧落在末关键点）", () => {
+    const story = makeStory({
+      events: [
+        { id: "m1", frame: 5, priority: 0, type: "mouse.move", target: "cursor", payload: { x: 100, y: 200 } },
+        { id: "m2", frame: 25, priority: 0, type: "mouse.move", target: "cursor", payload: { x: 300, y: 400 } },
+      ],
+    });
+    const state = getStateAtFrame(story, 30, registry);
+    expect(state.mouse.x).toBe(300);
+    expect(state.mouse.y).toBe(400);
+  });
+
+  it("旧版 cursor / candidate 目标不进入应用实例表，不污染 apps", () => {
+    const story = makeStory({
+      events: [
+        { id: "cs", frame: 10, priority: 0, type: "candidate.show", target: "candidate", payload: { pinyin: "a" } },
+        { id: "mv", frame: 10, priority: 0, type: "mouse.move", target: "cursor", payload: { x: 1, y: 2 } },
+      ],
+    });
+    const state = getStateAtFrame(story, 10, registry);
+    expect(state.apps.candidate).toBeUndefined();
+    expect(state.apps.cursor).toBeUndefined();
+  });
+});

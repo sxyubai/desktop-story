@@ -23,10 +23,11 @@ export default [
       parser: tsparser,
       parserOptions: { ecmaVersion: 2020, sourceType: "module" },
       globals: {
-        // 共享 Node 全局
+        // 共享 Node / 标准全局
         console: "readonly",
         process: "readonly",
         __dirname: "readonly",
+        structuredClone: "readonly",
       },
     },
     plugins: { "@typescript-eslint": tseslint },

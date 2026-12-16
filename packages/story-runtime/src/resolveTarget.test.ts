@@ -1,11 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { parseTarget, type TargetContext } from "./resolveTarget";
 
-/** 构造解析上下文：Host 实例 qq / ai1 / rc1，Guest xp-01。 */
+/** 构造解析上下文：Host 实例 qq / ai1 / rc1，Guest xp-01（内有 notepad-1）。 */
 function mkContext(): TargetContext {
   return {
     guestIds: new Set(["xp-01"]),
     hostAppIds: new Set(["qq", "ai1", "rc1"]),
+    guestAppIdsBySystem: { "xp-01": new Set(["notepad-1"]) },
   };
 }
 
@@ -70,6 +71,15 @@ describe("显式 guest: 命名空间", () => {
     expect(parseTarget("guest:ghost:notepad-1", mkContext()).kind).toBe("invalid");
   });
 
+  it("Guest 存在但该 Guest 内实例不存在被拒绝（两层存在性校验）", () => {
+    const res = parseTarget("guest:xp-01:not-existing-app", mkContext());
+    expect(res.kind).toBe("invalid");
+  });
+
+  it("Guest 存在且实例存在才接受", () => {
+    expect(parseTarget("guest:xp-01:notepad-1", mkContext()).kind).toBe("guest-instance");
+  });
+
   it("guest: 段数错误被拒绝", () => {
     expect(parseTarget("guest:", mkContext()).kind).toBe("invalid");
     expect(parseTarget("guest:xp-01", mkContext()).kind).toBe("invalid");
@@ -80,6 +90,7 @@ describe("显式 guest: 命名空间", () => {
     const ctx: TargetContext = {
       guestIds: new Set(["xp-01"]),
       hostAppIds: new Set(["qq", "ai1", "rc1", "note-1"]),
+      guestAppIdsBySystem: { "xp-01": new Set(["note-1"]) },
     };
     const hostNote = parseTarget("note-1", ctx);
     const guestNote = parseTarget("guest:xp-01:note-1", ctx);
@@ -106,6 +117,7 @@ describe("保留字与格式错误", () => {
     const ctx: TargetContext = {
       guestIds: new Set(["xp-01"]),
       hostAppIds: new Set(["qq", "ai1", "rc1", "desktop"]),
+      guestAppIdsBySystem: {},
     };
     // host:desktop 仍是桌面级，不落到实例。
     expect(parseTarget("host:desktop", ctx)).toEqual({ kind: "host-desktop" });

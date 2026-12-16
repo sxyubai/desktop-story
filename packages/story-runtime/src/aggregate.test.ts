@@ -72,7 +72,11 @@ describe("聚合 Fixture 初始化（原子契约）", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const engine = result.value;
-    expect(engine.host).toBe(host);
+    expect(engine.host).toEqual(host);
+    // Fixture 输出与输入不共享嵌套可变引用。
+    expect(engine.host).not.toBe(host);
+    expect(engine.host.desktop).not.toBe(host.desktop);
+    expect(engine.host.apps).not.toBe(host.apps);
     expect(Object.keys(engine.guestSystems)).toEqual(["xp-01"]);
     expect(Object.keys(engine.remoteSessions)).toEqual(["sess-1"]);
     expect(engine.remoteSessions["sess-1"]).toEqual({ remoteAppInstanceId: "rc1", guestSystemId: "xp-01" });
@@ -184,6 +188,18 @@ describe("Host / Guest 上下文隔离", () => {
     expect(host.candidate).not.toBe(guest.candidate);
   });
 
+  it("Guest 鼠标 / 候选容器保持独立空值，不被 Host 特殊状态串入", () => {
+    const host = mkHostContext({ rc1: mkHostApp("rc1") });
+    host.mouse = { x: 321, y: 654 };
+    host.candidate = { visible: true, pinyin: "ni", options: ["你好"], emptyDelay: 0 };
+    const created = createInitialGuestSystem(XP_CONFIG);
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const guest = created.value.context;
+    expect(guest.mouse).toEqual({ x: 0, y: 0 });
+    expect(guest.candidate).toEqual({ visible: false, pinyin: "", options: [], emptyDelay: 0 });
+  });
+
   it("聚合状态可 JSON 序列化并往返一致", () => {
     const host = mkHostContext({ rc1: mkHostApp("rc1") });
     const result = buildAggregateState({
@@ -199,7 +215,7 @@ describe("Host / Guest 上下文隔离", () => {
 });
 
 describe("旧单桌面 → Host 上下文适配层", () => {
-  it("旧 EngineState 字段映射到 host DesktopContext", () => {
+  it("旧 EngineState 字段映射到 host DesktopContext，且不共享嵌套可变引用", () => {
     const legacy: LegacyEngineState = {
       desktop: { windows: { windows: {}, order: [], activeId: null }, desktop: { icons: [] } },
       apps: { qq: mkHostApp("qq") },
@@ -207,9 +223,30 @@ describe("旧单桌面 → Host 上下文适配层", () => {
       mouse: { x: 12, y: 34 },
     };
     const host = hostContextFromLegacy(legacy);
-    expect(host.desktop).toBe(legacy.desktop);
-    expect(host.apps).toBe(legacy.apps);
-    expect(host.mouse).toBe(legacy.mouse);
-    expect(host.candidate).toBe(legacy.candidate);
+    // 值映射正确。
+    expect(host.desktop).toEqual(legacy.desktop);
+    expect(host.apps).toEqual(legacy.apps);
+    expect(host.mouse).toEqual(legacy.mouse);
+    expect(host.candidate).toEqual(legacy.candidate);
+    // 嵌套对象引用隔离：WM 状态、实例表、鼠标、候选条均不共享。
+    expect(host.desktop).not.toBe(legacy.desktop);
+    expect(host.apps).not.toBe(legacy.apps);
+    expect(host.mouse).not.toBe(legacy.mouse);
+    expect(host.candidate).not.toBe(legacy.candidate);
+    expect(host.apps.qq).not.toBe(legacy.apps.qq);
+  });
+
+  it("适配后修改旧状态嵌套对象不会污染聚合 Host Context", () => {
+    const legacy: LegacyEngineState = {
+      desktop: { windows: { windows: {}, order: [], activeId: null }, desktop: { icons: [] } },
+      apps: { qq: mkHostApp("qq") },
+      candidate: { visible: false, pinyin: "", options: [], emptyDelay: 0 },
+      mouse: { x: 0, y: 0 },
+    };
+    const host = hostContextFromLegacy(legacy);
+    legacy.mouse.x = 999;
+    legacy.candidate.pinyin = "tampered";
+    expect(host.mouse.x).toBe(0);
+    expect(host.candidate.pinyin).toBe("");
   });
 });

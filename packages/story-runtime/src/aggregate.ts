@@ -165,14 +165,14 @@ export function createInitialGuestSystem(config: GuestInitConfig): InitResult<Gu
 
 /**
  * 将旧单桌面 reducer 状态整体适配为 Host DesktopContext。
- * 仅做结构映射，不复制可变引用；旧结构兼容集中在本适配层。
+ * 深拷贝嵌套可变对象：聚合 Host Context 不与旧状态共享 WM 状态、App 实例表、鼠标与候选条等嵌套引用。
  */
 export function hostContextFromLegacy(legacy: LegacyEngineState): DesktopContext {
   return {
-    desktop: legacy.desktop,
-    apps: legacy.apps,
-    mouse: legacy.mouse,
-    candidate: legacy.candidate,
+    desktop: structuredClone(legacy.desktop),
+    apps: structuredClone(legacy.apps),
+    mouse: structuredClone(legacy.mouse),
+    candidate: structuredClone(legacy.candidate),
   };
 }
 
@@ -296,7 +296,7 @@ export function buildAggregateState(fixture: AggregateFixture): InitResult<Engin
   return {
     ok: true,
     value: {
-      host: fixture.host,
+      host: structuredClone(fixture.host),
       guestSystems,
       remoteSessions,
       focusSpace: { kind: "host" },

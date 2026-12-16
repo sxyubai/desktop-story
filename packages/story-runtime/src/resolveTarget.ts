@@ -14,10 +14,12 @@ import { GLOBAL_TARGETS } from "./reducer";
  * 4. `desktop` 为桌面级保留字，实例 ID 不得占用；命名空间 ID 首期禁止含 `:`。
  */
 
-/** 解析上下文：当前已存在的 Guest ID 与 Host App 实例 ID。 */
+/** 解析上下文：当前已存在的 Guest ID、Host App 实例 ID，以及各 Guest 内已存在的实例 ID 集合。 */
 export interface TargetContext {
   guestIds: ReadonlySet<string>;
   hostAppIds: ReadonlySet<string>;
+  /** guestSystemId → 该 Guest 上下文内已存在的 App 实例 ID 集合；两层存在性校验。 */
+  guestAppIdsBySystem: Record<string, ReadonlySet<string>>;
 }
 
 /** 解析结果判别联合。 */
@@ -72,6 +74,11 @@ function parseGuest(parts: string[], ctx: TargetContext): TargetResolution {
   if (id === DESKTOP_TARGET) return { kind: "guest-desktop", guestSystemId };
   if (!isValidInstanceId(id)) {
     return { kind: "invalid", reason: `guest: 实例 ID 非法: ${id}` };
+  }
+  // 第二层存在性校验：实例必须属于该 Guest 上下文；Guest 存在不代表任意实例 ID 合法。
+  const bySystem = ctx.guestAppIdsBySystem[guestSystemId];
+  if (bySystem && !bySystem.has(id)) {
+    return { kind: "invalid", reason: `Guest ${guestSystemId} 内实例不存在: ${id}` };
   }
   return { kind: "guest-instance", guestSystemId, instanceId: id };
 }
