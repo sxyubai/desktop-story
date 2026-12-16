@@ -51,7 +51,7 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
   const actWm = (fn: (state: WindowManagerState, id: string) => WindowManagerState, id: string) =>
     setPreview((p) => ({
       ...p,
-      desktop: { ...p.desktop, windows: fn(p.desktop.windows, id) },
+      host: { ...p.host, desktop: { ...p.host.desktop, windows: fn(p.host.desktop.windows, id) } },
     }));
 
   /**
@@ -76,14 +76,14 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
     if (!entry || entry.placeholder || !entry.appType) return;
     if (!registry.has(entry.appType)) return;
 
-    const existing = preview.desktop.windows.windows[icon.id];
+    const existing = preview.host.desktop.windows.windows[icon.id];
     if (existing && existing.status !== "closed") {
       actWm(focus, icon.id);
       return;
     }
 
     setPreview((p) => {
-      const windows = open(p.desktop.windows, {
+      const windows = open(p.host.desktop.windows, {
         id: icon.id,
         appType: entry.appType as string,
         instanceId: icon.id,
@@ -93,22 +93,22 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
         width: entry.bounds.width,
         height: entry.bounds.height,
       });
-      const apps = p.apps[icon.id]
-        ? p.apps
+      const apps = p.host.apps[icon.id]
+        ? p.host.apps
         : {
-            ...p.apps,
+            ...p.host.apps,
             [icon.id]: createPreviewAppInstance(
               registry,
               entry.appType as string,
               icon.id,
             ) as AppInstanceState,
           };
-      return { ...p, desktop: { ...p.desktop, windows }, apps };
+      return { ...p, host: { ...p.host, desktop: { ...p.host.desktop, windows }, apps } };
     });
   };
 
   const maxBounds = maximizedBounds(theme.stage, theme.taskbar.height);
-  const taskbarItems = listTaskbar(preview.desktop.windows);
+  const taskbarItems = listTaskbar(preview.host.desktop.windows);
 
   return (
     <div
@@ -135,8 +135,8 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
       />
 
       <HostWindowLayer
-        wm={preview.desktop.windows}
-        apps={preview.apps}
+        wm={preview.host.desktop.windows}
+        apps={preview.host.apps}
         maxBounds={maxBounds}
         theme={theme}
         scale={scale}
@@ -149,16 +149,13 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
         onMove={(id, x, y) =>
           setPreview((p) => ({
             ...p,
-            desktop: { ...p.desktop, windows: move(p.desktop.windows, id, x, y) },
+            host: { ...p.host, desktop: { ...p.host.desktop, windows: move(p.host.desktop.windows, id, x, y) } },
           }))
         }
         onResize={(id, width, height) =>
           setPreview((p) => ({
             ...p,
-            desktop: {
-              ...p.desktop,
-              windows: resize(p.desktop.windows, id, width, height),
-            },
+            host: { ...p.host, desktop: { ...p.host.desktop, windows: resize(p.host.desktop.windows, id, width, height) } },
           }))
         }
         onCommand={handleAppCommand}

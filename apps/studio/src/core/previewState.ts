@@ -1,21 +1,45 @@
-import type { EngineState, AppInstanceState } from "@dss/story-runtime";
-import type { DesktopState } from "@dss/desktop-runtime";
+import type {
+  EngineState as LegacyEngineState,
+  DesktopContext,
+  GuestSystemState,
+  RemoteSessionState,
+  FocusSpace,
+  PointerCapture,
+  AppInstanceState,
+} from "@dss/story-runtime";
 import type { AppRegistry, AppCommand } from "@dss/app-runtime";
 
 /**
  * Studio 本地预览态（Live Preview）。
  * 与 Story Runtime 的 EngineState 严格隔离：仅用于本地临时交互，
  * 不回写剧情快照、不直接改 EngineState；不是未来正式 HostDesktopState。
+ *
+ * 结构对齐聚合 EngineState（冻结基线 §10.4）：Host 上下文 + 独立 guestSystems /
+ * remoteSessions / focusSpace / pointerCapture。M3.0 不实现 Preview 双系统交互、
+ * Guest 命令写入或 Guest 捕获；Guest 上下文为空 Fixture。
  */
 export interface PreviewState {
-  /** 桌面运行期状态（WM 状态 + 图标），独立深拷贝副本。 */
-  desktop: DesktopState;
-  /** 实例状态表：instanceId → 实例状态，独立深拷贝副本。 */
-  apps: Record<string, AppInstanceState>;
+  /** Host 桌面上下文（WM 状态 + 图标 + 应用表 + 鼠标 + 候选条），独立深拷贝副本。 */
+  host: DesktopContext;
+  /** 预览内 Guest 上下文；M3.0 为空 Fixture，不接本地交互写入。 */
+  guestSystems: Record<string, GuestSystemState>;
+  remoteSessions: Record<string, RemoteSessionState>;
+  focusSpace: FocusSpace;
+  pointerCapture: PointerCapture | null;
   /** 仅属于预览层的临时 UI 态。 */
   ui: {
     startMenuOpen: boolean;
     selectedDesktopIconId: string | null;
+  };
+}
+
+/** 从旧单桌面快照构建 Host DesktopContext（深拷贝，不复用快照可变对象）。 */
+function hostContextFromLegacySnapshot(legacy: LegacyEngineState): DesktopContext {
+  return {
+    desktop: structuredClone(legacy.desktop),
+    apps: structuredClone(legacy.apps),
+    mouse: structuredClone(legacy.mouse),
+    candidate: structuredClone(legacy.candidate),
   };
 }
 
@@ -24,10 +48,13 @@ export interface PreviewState {
  * 必须建立独立状态：desktop / apps 及其内部嵌套数组、对象、消息记录一律深拷贝，
  * 不复用 EngineState 的可变对象；预览操作不得修改剧情快照。
  */
-export function createPreviewState(snapshot: EngineState): PreviewState {
+export function createPreviewState(snapshot: LegacyEngineState): PreviewState {
   return {
-    desktop: structuredClone(snapshot.desktop),
-    apps: structuredClone(snapshot.apps),
+    host: hostContextFromLegacySnapshot(snapshot),
+    guestSystems: {},
+    remoteSessions: {},
+    focusSpace: { kind: "host" },
+    pointerCapture: null,
     ui: {
       startMenuOpen: false,
       selectedDesktopIconId: null,
@@ -61,7 +88,7 @@ export function createPreviewAppInstance(
 
 /**
  * 本地预览命令归约通道（仅 Studio 预览层，不属于正式 Story Runtime）。
- * 复用既有 AppDefinition.reduce，不可变地更新 PreviewState.apps[instanceId]；
+ * 复用既有 AppDefinition.reduce，不可变地更新 PreviewState.host.apps[instanceId]；
  * 不触碰 EngineState，不改 WM / AppRegistry / AppDefinition 接口。
  * 未知实例 / 未知 Definition / 命令归约无变化时返回原 preview（安全拒绝）。
  */
@@ -71,7 +98,7 @@ export function applyPreviewAppCommand(
   instanceId: string,
   command: AppCommand,
 ): PreviewState {
-  const inst = preview.apps[instanceId];
+  const inst = preview.host.apps[instanceId];
   if (!inst) return preview;
   const def = registry.get(inst.appType);
   if (!def) return preview;
@@ -79,7 +106,10 @@ export function applyPreviewAppCommand(
   if (nextState === inst.state) return preview;
   return {
     ...preview,
-    apps: { ...preview.apps, [instanceId]: { ...inst, state: nextState } },
+    host: {
+      ...preview.host,
+      apps: { ...preview.host.apps, [instanceId]: { ...inst, state: nextState } },
+    },
   };
 }
 
@@ -111,7 +141,7 @@ export function ensurePreviewMessageId(
   nextSequence: () => number,
 ): AppCommand {
   if (command.type !== "aiclient:append-message") return command;
-  const inst = preview.apps[instanceId];
+  const inst = preview.host.apps[instanceId];
   if (!inst) return command;
   const payload = command.payload as {
     message?: { id?: string; role: string; blocks: unknown[]; status?: string };

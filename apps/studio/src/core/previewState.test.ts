@@ -62,14 +62,14 @@ describe("PreviewState 与 EngineState 隔离", () => {
   it("修改预览窗口位置，剧情快照的 WM 状态不变", () => {
     const snapshot = mkSnapshot();
     const preview = createPreviewState(snapshot);
-    preview.desktop.windows.windows.a.x = 999;
+    preview.host.desktop.windows.windows.a.x = 999;
     expect(snapshot.desktop.windows.windows.a.x).toBe(10);
   });
 
   it("向预览消息数组追加元素，剧情快照消息数组不变", () => {
     const snapshot = mkSnapshot();
     const preview = createPreviewState(snapshot);
-    const messages = (preview.apps.a.state as { messages: Array<{ who: string; text: string }> })
+    const messages = (preview.host.apps.a.state as { messages: Array<{ who: string; text: string }> })
       .messages;
     messages.push({ who: "ai", text: "echo" });
     expect((snapshot.apps.a.state as { messages: unknown[] }).messages).toHaveLength(1);
@@ -78,7 +78,7 @@ describe("PreviewState 与 EngineState 隔离", () => {
   it("修改消息对象字段，剧情快照中的消息记录不变", () => {
     const snapshot = mkSnapshot();
     const preview = createPreviewState(snapshot);
-    const msg = (preview.apps.a.state as { messages: Array<{ who: string; text: string }> })
+    const msg = (preview.host.apps.a.state as { messages: Array<{ who: string; text: string }> })
       .messages[0];
     msg.text = "mutated";
     expect((snapshot.apps.a.state as { messages: Array<{ text: string }> }).messages[0].text).toBe(
@@ -113,8 +113,8 @@ describe("PreviewState 实例状态独立性", () => {
     const snapshot = mkSnapshot();
     const preview = createPreviewState(snapshot);
     const copy = clonePreviewState(preview);
-    copy.apps.a.state = { messages: [] };
-    expect((preview.apps.a.state as { messages: unknown[] }).messages).toHaveLength(1);
+    copy.host.apps.a.state = { messages: [] };
+    expect((preview.host.apps.a.state as { messages: unknown[] }).messages).toHaveLength(1);
   });
 
   it("新应用类型未注册时返回 null", () => {
@@ -175,13 +175,13 @@ describe("预览命令归约通道 applyPreviewAppCommand", () => {
     const snapshot = mkAISnapshot();
     const preview = createPreviewState(snapshot);
     const registry = mkRegistry();
-    const before = preview.apps.ai1.state;
+    const before = preview.host.apps.ai1.state;
     const next = applyPreviewAppCommand(preview, registry, "ai1", {
       type: "aiclient:switch-conversation",
       payload: { id: "conv-2" },
     });
-    expect((next.apps.ai1.state as AIClientState).activeConversationId).toBe("conv-2");
-    expect(preview.apps.ai1.state).toBe(before);
+    expect((next.host.apps.ai1.state as AIClientState).activeConversationId).toBe("conv-2");
+    expect(preview.host.apps.ai1.state).toBe(before);
     expect((snapshot.apps.ai1.state as AIClientState).activeConversationId).toBe("conv-1");
   });
 
@@ -196,8 +196,8 @@ describe("预览命令归约通道 applyPreviewAppCommand", () => {
     };
     const withId = ensurePreviewMessageId(preview, "ai1", cmd, () => ++seq);
     const next = applyPreviewAppCommand(preview, registry, "ai1", withId);
-    const ai1 = next.apps.ai1.state as AIClientState;
-    const ai2 = next.apps.ai2.state as AIClientState;
+    const ai1 = next.host.apps.ai1.state as AIClientState;
+    const ai2 = next.host.apps.ai2.state as AIClientState;
     const conv1 = ai1.conversations.find((c) => c.id === "conv-1")!;
     expect(conv1.messages).toHaveLength(1);
     expect(conv1.messages[0].id).toBe("preview-ai1-1");
@@ -219,7 +219,7 @@ describe("预览命令归约通道 applyPreviewAppCommand", () => {
     const p1 = applyPreviewAppCommand(preview0, registry, "ai1", c1);
     const c2 = ensurePreviewMessageId(p1, "ai1", mk("b"), () => ++seq);
     const p2 = applyPreviewAppCommand(p1, registry, "ai1", c2);
-    const conv = (p2.apps.ai1.state as AIClientState).conversations[0];
+    const conv = (p2.host.apps.ai1.state as AIClientState).conversations[0];
     const ids = conv.messages.map((m) => m.id);
     expect(new Set(ids).size).toBe(2);
   });
@@ -255,19 +255,19 @@ describe("预览命令归约通道 applyPreviewAppCommand", () => {
       payload: { id: "conv-2" },
     });
     const rebuilt = createPreviewState(snapshot);
-    expect((rebuilt.apps.ai1.state as AIClientState).activeConversationId).toBe("conv-1");
+    expect((rebuilt.host.apps.ai1.state as AIClientState).activeConversationId).toBe("conv-1");
   });
 
   it("归约不修改原状态的嵌套数组引用", () => {
     const snapshot = mkAISnapshot();
     const preview = createPreviewState(snapshot);
     const registry = mkRegistry();
-    const origConvs = (preview.apps.ai1.state as AIClientState).conversations;
+    const origConvs = (preview.host.apps.ai1.state as AIClientState).conversations;
     applyPreviewAppCommand(preview, registry, "ai1", {
       type: "aiclient:switch-conversation",
       payload: { id: "conv-2" },
     });
-    expect((preview.apps.ai1.state as AIClientState).conversations).toBe(origConvs);
+    expect((preview.host.apps.ai1.state as AIClientState).conversations).toBe(origConvs);
   });
 
   it("序号计数器重置后再发消息，ID 仍避让已有消息不冲突", () => {
@@ -285,7 +285,7 @@ describe("预览命令归约通道 applyPreviewAppCommand", () => {
     seq = 0;
     const c2 = ensurePreviewMessageId(p1, "ai1", mk("second"), () => ++seq);
     const p2 = applyPreviewAppCommand(p1, registry, "ai1", c2);
-    const conv = (p2.apps.ai1.state as AIClientState).conversations[0];
+    const conv = (p2.host.apps.ai1.state as AIClientState).conversations[0];
     const ids = conv.messages.map((m) => m.id);
     expect(new Set(ids).size).toBe(2);
     expect(ids).toContain("preview-ai1-1");
@@ -316,8 +316,8 @@ describe("预览命令归约通道 applyPreviewAppCommand", () => {
     });
     send("ai1", "a2");
     send("ai2", "b1");
-    const ai1 = preview.apps.ai1.state as AIClientState;
-    const ai2 = preview.apps.ai2.state as AIClientState;
+    const ai1 = preview.host.apps.ai1.state as AIClientState;
+    const ai2 = preview.host.apps.ai2.state as AIClientState;
     expect(ai1.activeConversationId).toBe("conv-2");
     expect(ai2.activeConversationId).toBe("conv-2");
     expect(ai1.conversations.find((c) => c.id === "conv-2")!.messages).toHaveLength(2);
@@ -330,7 +330,7 @@ describe("预览命令归约通道 applyPreviewAppCommand", () => {
     const snapshot = mkAISnapshot();
     const preview = createPreviewState(snapshot);
     const registry = mkRegistry();
-    const frozen = structuredClone(preview.apps.ai1.state) as AIClientState;
+    const frozen = structuredClone(preview.host.apps.ai1.state) as AIClientState;
     Object.freeze(frozen);
     frozen.conversations.forEach((c) => {
       Object.freeze(c);
@@ -406,14 +406,14 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
       type: "browser:open-tab",
       payload: { id: "t3", title: "新页", url: "https://example.com/3", page: homePage("新页问候") },
     });
-    const s = next.apps.br1.state as BrowserState;
+    const s = next.host.apps.br1.state as BrowserState;
     expect(s.tabs).toHaveLength(3);
     expect(s.activeTabId).toBe("t3");
     const again = applyPreviewAppCommand(next, registry, "br1", {
       type: "browser:open-tab",
       payload: { id: "t3", title: "重复", url: "https://x", page: homePage("x") },
     });
-    const s2 = again.apps.br1.state as BrowserState;
+    const s2 = again.host.apps.br1.state as BrowserState;
     expect(s2.tabs).toHaveLength(3);
     expect(s2.activeTabId).toBe("t3");
   });
@@ -426,12 +426,12 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
       type: "browser:switch-tab",
       payload: { id: "t2" },
     });
-    expect((next.apps.br1.state as BrowserState).activeTabId).toBe("t2");
+    expect((next.host.apps.br1.state as BrowserState).activeTabId).toBe("t2");
     const rejected = applyPreviewAppCommand(next, registry, "br1", {
       type: "browser:switch-tab",
       payload: { id: "missing" },
     });
-    expect((rejected.apps.br1.state as BrowserState).activeTabId).toBe("t2");
+    expect((rejected.host.apps.br1.state as BrowserState).activeTabId).toBe("t2");
   });
 
   it("navigate 换地址并置加载态；set-page 落地页面并结束加载", () => {
@@ -442,7 +442,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
       type: "browser:navigate",
       payload: { tabId: "t1", url: "https://example.com/article" },
     });
-    const navTab = (nav.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
+    const navTab = (nav.host.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
     expect(navTab.url).toBe("https://example.com/article");
     expect(navTab.loading).toBe(true);
     const landed = applyPreviewAppCommand(nav, registry, "br1", {
@@ -452,7 +452,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
         page: { type: "article", data: { title: "文章", author: "作者", paragraphs: ["段落"] } },
       },
     });
-    const landTab = (landed.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
+    const landTab = (landed.host.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
     expect(landTab.loading).toBe(false);
     expect(landTab.page.type).toBe("article");
   });
@@ -481,7 +481,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
       type: "browser:set-page",
       payload: { tabId: "t1", page: article("页面 B") },
     });
-    const tab = (preview.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
+    const tab = (preview.host.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
     expect(tab.url).toBe("https://example.com/b");
     expect(tab.loading).toBe(false);
     expect(tab.page.type).toBe("article");
@@ -507,7 +507,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
         page: { type: "article", data: { title: "页面 B", author: "作者", paragraphs: ["段落"] } },
       },
     });
-    const tab = (preview.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
+    const tab = (preview.host.apps.br1.state as BrowserState).tabs.find((t) => t.id === "t1")!;
     expect(tab.url).toBe("https://example.com/b");
     expect(tab.loading).toBe(false);
     expect((tab.page.data as { title: string }).title).toBe("页面 B");
@@ -530,7 +530,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
       type: "browser:open-tab",
       payload: { id: "preview-tab-1", title: "重复", url: "https://dup", page: homePage("dup") },
     });
-    const rejectedTabs = (rejected.apps.br1.state as BrowserState).tabs;
+    const rejectedTabs = (rejected.host.apps.br1.state as BrowserState).tabs;
     expect(rejectedTabs).toHaveLength(5);
     expect(rejectedTabs.find((t) => t.id === "preview-tab-1")!.page).toEqual(homePage("preview-tab-1"));
     // 避让到 preview-tab-4 后成功新建，ID 唯一。
@@ -538,7 +538,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
       type: "browser:open-tab",
       payload: { id: "preview-tab-4", title: "新页", url: "https://4", page: homePage("4") },
     });
-    const acceptedTabs = (accepted.apps.br1.state as BrowserState).tabs;
+    const acceptedTabs = (accepted.host.apps.br1.state as BrowserState).tabs;
     expect(acceptedTabs).toHaveLength(6);
     const ids = acceptedTabs.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -552,7 +552,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
       type: "browser:navigate",
       payload: { tabId: "t1", url: "https://changed" },
     });
-    const tabs = (next.apps.br1.state as BrowserState).tabs;
+    const tabs = (next.host.apps.br1.state as BrowserState).tabs;
     expect(tabs.find((t) => t.id === "t1")!.url).toBe("https://changed");
     expect(tabs.find((t) => t.id === "t1")!.loading).toBe(true);
     expect(tabs.find((t) => t.id === "t2")!.url).toBe("https://example.com/2");
@@ -571,8 +571,8 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
       type: "browser:open-tab",
       payload: { id: "t9", title: "br2 新页", url: "https://br2", page: homePage("br2") },
     });
-    expect((preview.apps.br1.state as BrowserState).activeTabId).toBe("t2");
-    expect((preview.apps.br2.state as BrowserState).tabs).toHaveLength(3);
+    expect((preview.host.apps.br1.state as BrowserState).activeTabId).toBe("t2");
+    expect((preview.host.apps.br2.state as BrowserState).tabs).toHaveLength(3);
     expect((snapshot.apps.br1.state as BrowserState).activeTabId).toBe("t1");
     expect((snapshot.apps.br2.state as BrowserState).tabs).toHaveLength(2);
   });
@@ -608,14 +608,14 @@ describe("预览命令归约通道 applyPreviewAppCommand（browser）", () => {
       payload: { id: "t2" },
     });
     const rebuilt = createPreviewState(snapshot);
-    expect((rebuilt.apps.br1.state as BrowserState).activeTabId).toBe("t1");
+    expect((rebuilt.host.apps.br1.state as BrowserState).activeTabId).toBe("t1");
   });
 
   it("归约走不可变路径，不原地修改被深度冻结的原始状态", () => {
     const snapshot = mkBrSnapshot();
     const preview = createPreviewState(snapshot);
     const registry = mkRegistry();
-    const frozen = structuredClone(preview.apps.br1.state) as BrowserState;
+    const frozen = structuredClone(preview.host.apps.br1.state) as BrowserState;
     Object.freeze(frozen);
     frozen.tabs.forEach((t) => Object.freeze(t));
     const def = registry.get("browser")!;
@@ -688,17 +688,17 @@ describe("预览命令归约通道 applyPreviewAppCommand（file-explorer）", (
       type: "file:create-entry",
       payload: { entry: { id: "f3", name: "c.png", type: "file", parentId: null, extension: "png", size: 88064 } },
     });
-    expect((next.apps.fe1.state as FileExplorerState).entries).toHaveLength(4);
+    expect((next.host.apps.fe1.state as FileExplorerState).entries).toHaveLength(4);
     const dup = applyPreviewAppCommand(next, registry, "fe1", {
       type: "file:create-entry",
       payload: { entry: { id: "f3", name: "重复", type: "file", parentId: null } },
     });
-    expect((dup.apps.fe1.state as FileExplorerState).entries).toHaveLength(4);
+    expect((dup.host.apps.fe1.state as FileExplorerState).entries).toHaveLength(4);
     const badParent = applyPreviewAppCommand(dup, registry, "fe1", {
       type: "file:create-entry",
       payload: { entry: { id: "x", name: "y", type: "file", parentId: "nope" } },
     });
-    expect((badParent.apps.fe1.state as FileExplorerState).entries).toHaveLength(4);
+    expect((badParent.host.apps.fe1.state as FileExplorerState).entries).toHaveLength(4);
   });
 
   it("navigate 进入存在文件夹并清空旧选中；文件与不存在目录被拒", () => {
@@ -709,24 +709,24 @@ describe("预览命令归约通道 applyPreviewAppCommand（file-explorer）", (
       type: "file:select",
       payload: { ids: ["f1"] },
     });
-    expect((preview.apps.fe1.state as FileExplorerState).selectedIds).toEqual(["f1"]);
+    expect((preview.host.apps.fe1.state as FileExplorerState).selectedIds).toEqual(["f1"]);
     const entered = applyPreviewAppCommand(preview, registry, "fe1", {
       type: "file:navigate",
       payload: { directoryId: "d1" },
     });
-    const s = entered.apps.fe1.state as FileExplorerState;
+    const s = entered.host.apps.fe1.state as FileExplorerState;
     expect(s.currentDirectoryId).toBe("d1");
     expect(s.selectedIds).toEqual([]);
     const toFile = applyPreviewAppCommand(entered, registry, "fe1", {
       type: "file:navigate",
       payload: { directoryId: "f1" },
     });
-    expect((toFile.apps.fe1.state as FileExplorerState).currentDirectoryId).toBe("d1");
+    expect((toFile.host.apps.fe1.state as FileExplorerState).currentDirectoryId).toBe("d1");
     const missing = applyPreviewAppCommand(toFile, registry, "fe1", {
       type: "file:navigate",
       payload: { directoryId: "nope" },
     });
-    expect((missing.apps.fe1.state as FileExplorerState).currentDirectoryId).toBe("d1");
+    expect((missing.host.apps.fe1.state as FileExplorerState).currentDirectoryId).toBe("d1");
   });
 
   it("select 只保留当前目录可见条目，不可见 id 被过滤", () => {
@@ -737,7 +737,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（file-explorer）", (
       type: "file:select",
       payload: { ids: ["f1", "f2"] },
     });
-    const s = next.apps.fe1.state as FileExplorerState;
+    const s = next.host.apps.fe1.state as FileExplorerState;
     expect(s.selectedIds).toEqual(["f1"]);
   });
 
@@ -753,8 +753,8 @@ describe("预览命令归约通道 applyPreviewAppCommand（file-explorer）", (
       type: "file:select",
       payload: { ids: ["f1"] },
     });
-    expect((preview.apps.fe1.state as FileExplorerState).currentDirectoryId).toBe("d1");
-    expect((preview.apps.fe2.state as FileExplorerState).selectedIds).toEqual(["f1"]);
+    expect((preview.host.apps.fe1.state as FileExplorerState).currentDirectoryId).toBe("d1");
+    expect((preview.host.apps.fe2.state as FileExplorerState).selectedIds).toEqual(["f1"]);
     expect((snapshot.apps.fe1.state as FileExplorerState).currentDirectoryId).toBeNull();
     expect((snapshot.apps.fe2.state as FileExplorerState).selectedIds).toEqual([]);
   });
@@ -790,14 +790,14 @@ describe("预览命令归约通道 applyPreviewAppCommand（file-explorer）", (
       payload: { directoryId: "d1" },
     });
     const rebuilt = createPreviewState(snapshot);
-    expect((rebuilt.apps.fe1.state as FileExplorerState).currentDirectoryId).toBeNull();
+    expect((rebuilt.host.apps.fe1.state as FileExplorerState).currentDirectoryId).toBeNull();
   });
 
   it("归约走不可变路径，不原地修改被深度冻结的原始状态", () => {
     const snapshot = mkFeSnapshot();
     const preview = createPreviewState(snapshot);
     const registry = mkRegistry();
-    const frozen = structuredClone(preview.apps.fe1.state) as FileExplorerState;
+    const frozen = structuredClone(preview.host.apps.fe1.state) as FileExplorerState;
     Object.freeze(frozen);
     frozen.entries.forEach((e) => Object.freeze(e));
     const def = registry.get("file-explorer")!;
@@ -813,7 +813,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（file-explorer）", (
     const snapshot = mkFeSnapshot();
     let preview = createPreviewState(snapshot);
     const registry = mkRegistry();
-    const stateOf = () => preview.apps.fe1.state as FileExplorerState;
+    const stateOf = () => preview.host.apps.fe1.state as FileExplorerState;
     const makeFolder = (id: string, name: string, parentId: string | null) => {
       preview = applyPreviewAppCommand(preview, registry, "fe1", {
         type: "file:create-entry",
@@ -903,7 +903,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（remote-control）", 
     const snapshot = mkRcSnapshot();
     let preview = createPreviewState(snapshot);
     const registry = mkRegistry();
-    const stateOf = () => preview.apps.rc1.state as RemoteControlState;
+    const stateOf = () => preview.host.apps.rc1.state as RemoteControlState;
 
     preview = applyPreviewAppCommand(preview, registry, "rc1", {
       type: "remote:connect",
@@ -930,7 +930,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（remote-control）", 
     const snapshot = mkRcSnapshot();
     let preview = createPreviewState(snapshot);
     const registry = mkRegistry();
-    const stateOf = () => preview.apps.rc1.state as RemoteControlState;
+    const stateOf = () => preview.host.apps.rc1.state as RemoteControlState;
 
     preview = applyPreviewAppCommand(preview, registry, "rc1", {
       type: "remote:connect",
@@ -960,7 +960,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（remote-control）", 
       type: "remote:succeeded",
       payload: { placeholderSceneId: "scene-a" },
     });
-    expect((preview.apps.rc1.state as RemoteControlState).connectionStatus).toBe("disconnected");
+    expect((preview.host.apps.rc1.state as RemoteControlState).connectionStatus).toBe("disconnected");
 
     preview = applyPreviewAppCommand(preview, registry, "rc1", {
       type: "remote:connect",
@@ -970,14 +970,14 @@ describe("预览命令归约通道 applyPreviewAppCommand（remote-control）", 
       type: "remote:disconnect",
       payload: {},
     });
-    expect((preview.apps.rc1.state as RemoteControlState).connectionStatus).toBe("connecting");
+    expect((preview.host.apps.rc1.state as RemoteControlState).connectionStatus).toBe("connecting");
   });
 
   it("set-viewport 更新缩放模式与占位场景，不改连接状态", () => {
     const snapshot = mkRcSnapshot();
     let preview = createPreviewState(snapshot);
     const registry = mkRegistry();
-    const stateOf = () => preview.apps.rc1.state as RemoteControlState;
+    const stateOf = () => preview.host.apps.rc1.state as RemoteControlState;
 
     preview = applyPreviewAppCommand(preview, registry, "rc1", {
       type: "remote:set-viewport",
@@ -1007,8 +1007,8 @@ describe("预览命令归约通道 applyPreviewAppCommand（remote-control）", 
       type: "remote:succeeded",
       payload: { placeholderSceneId: "scene-a" },
     });
-    expect((preview.apps.rc1.state as RemoteControlState).connectionStatus).toBe("connected");
-    expect((preview.apps.rc2.state as RemoteControlState).connectionStatus).toBe("disconnected");
+    expect((preview.host.apps.rc1.state as RemoteControlState).connectionStatus).toBe("connected");
+    expect((preview.host.apps.rc2.state as RemoteControlState).connectionStatus).toBe("disconnected");
     expect((snapshot.apps.rc1.state as RemoteControlState).connectionStatus).toBe("disconnected");
   });
 
@@ -1037,9 +1037,9 @@ describe("预览命令归约通道 applyPreviewAppCommand（remote-control）", 
       payload: {},
     });
     const rebuilt = createPreviewState(snapshot);
-    expect((rebuilt.apps.rc1.state as RemoteControlState).connectionStatus).toBe("disconnected");
+    expect((rebuilt.host.apps.rc1.state as RemoteControlState).connectionStatus).toBe("disconnected");
 
-    const frozen = structuredClone(preview.apps.rc1.state) as RemoteControlState;
+    const frozen = structuredClone(preview.host.apps.rc1.state) as RemoteControlState;
     Object.freeze(frozen);
     const def = registry.get("remote-control")!;
     const next = def.reduce(frozen, {
@@ -1064,7 +1064,7 @@ describe("预览命令归约通道 applyPreviewAppCommand（remote-control）", 
       type: "remote:failed",
       payload: { errorMessage: "网络超时" },
     });
-    const b0 = structuredClone(preview.apps.rc2.state) as RemoteControlState;
+    const b0 = structuredClone(preview.host.apps.rc2.state) as RemoteControlState;
 
     // rc1：连接成功 → 换视口模式/占位 → 断开重连 → 再次成功。
     preview = applyPreviewAppCommand(preview, registry, "rc1", {
@@ -1092,12 +1092,42 @@ describe("预览命令归约通道 applyPreviewAppCommand（remote-control）", 
       payload: { placeholderSceneId: "scene-xp-03" },
     });
 
-    expect((preview.apps.rc1.state as RemoteControlState).connectionStatus).toBe("connected");
-    expect((preview.apps.rc1.state as RemoteControlState).viewport.placeholderSceneId).toBe("scene-xp-03");
+    expect((preview.host.apps.rc1.state as RemoteControlState).connectionStatus).toBe("connected");
+    expect((preview.host.apps.rc1.state as RemoteControlState).viewport.placeholderSceneId).toBe("scene-xp-03");
 
     // B 完整 State（device / errorMessage / connectionStatus / viewport）逐项保持不变。
-    expect(preview.apps.rc2.state).toEqual(b0);
+    expect(preview.host.apps.rc2.state).toEqual(b0);
     // 同 Definition 两实例不共享可变 State 引用。
-    expect(preview.apps.rc1.state).not.toBe(preview.apps.rc2.state);
+    expect(preview.host.apps.rc1.state).not.toBe(preview.host.apps.rc2.state);
+  });
+});
+
+describe("PreviewState 聚合形状隔离（M3.0）", () => {
+  it("初始化即带独立 focusSpace / pointerCapture，Guest 与 Session 表为空", () => {
+    const snapshot = mkSnapshot();
+    const preview = createPreviewState(snapshot);
+    expect(preview.focusSpace).toEqual({ kind: "host" });
+    expect(preview.pointerCapture).toBeNull();
+    expect(preview.guestSystems).toEqual({});
+    expect(preview.remoteSessions).toEqual({});
+  });
+
+  it("克隆后 host 上下文深拷贝，改动副本不影响原预览", () => {
+    const snapshot = mkSnapshot();
+    const preview = createPreviewState(snapshot);
+    const copy = clonePreviewState(preview);
+    copy.host.apps.a.state = { messages: [] };
+    expect((preview.host.apps.a.state as { messages: unknown[] }).messages).toHaveLength(1);
+    expect(copy.guestSystems).not.toBe(preview.guestSystems);
+    expect(copy.remoteSessions).not.toBe(preview.remoteSessions);
+  });
+
+  it("预览 Guest/Session 表不引用 Engine 快照任何对象", () => {
+    const snapshot = mkSnapshot();
+    const preview = createPreviewState(snapshot);
+    expect(preview.host.desktop).not.toBe(snapshot.desktop);
+    expect(preview.host.apps).not.toBe(snapshot.apps);
+    expect(preview.host.mouse).not.toBe(snapshot.mouse);
+    expect(preview.host.candidate).not.toBe(snapshot.candidate);
   });
 });

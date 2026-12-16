@@ -45,7 +45,7 @@ export interface RuntimeIssue {
 }
 
 /** 非窗口目标：候选条、鼠标等全局元素，由全局状态处理器处理，不交给 AppRegistry。 */
-const GLOBAL_TARGETS = new Set(["candidate", "cursor"]);
+export const GLOBAL_TARGETS = new Set(["candidate", "cursor"]);
 
 /** window.open 新建分支载荷（重开分支为 `{}`）。 */
 interface OpenDetailPayload {
