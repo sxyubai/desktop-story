@@ -1,4 +1,5 @@
 import type { AppCommand, RemoteControlState, RemoteConnectionStatus, RemoteScaleMode } from "@dss/app-runtime";
+import { GuestPlaceholderDesktop } from "./GuestPlaceholderDesktop";
 
 /** 连接状态 → 展示文案（纯派生；文案为占位措辞，最终待甲方拍板）。 */
 export const statusLabel: Record<RemoteConnectionStatus, string> = {
@@ -60,11 +61,7 @@ export function RemoteControlRenderer({ state, onCommand }: RemoteControlRendere
 
   const viewportBody = () => {
     if (status === "connected") {
-      return viewport.placeholderSceneId ? (
-        <div className="rc-placeholder">{viewport.placeholderSceneId}</div>
-      ) : (
-        <div className="rc-placeholder">远程画面占位</div>
-      );
+      return <GuestPlaceholderDesktop sceneId={viewport.placeholderSceneId} />;
     }
     if (status === "connecting") return <div className="rc-placeholder">正在连接…</div>;
     if (status === "connection-error") {
@@ -87,7 +84,7 @@ export function RemoteControlRenderer({ state, onCommand }: RemoteControlRendere
         <div className="rc-error">{errorMessage}</div>
       ) : null}
 
-      <div className="rc-viewport rc-viewport-${status}">{viewportBody()}</div>
+      <div className={`rc-viewport rc-viewport-${status}`}>{viewportBody()}</div>
 
       <div className="rc-toolbar">
         <button

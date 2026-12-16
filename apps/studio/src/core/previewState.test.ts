@@ -1049,4 +1049,55 @@ describe("预览命令归约通道 applyPreviewAppCommand（remote-control）", 
     expect((next as RemoteControlState).device.id).toBe("g-2");
     expect(frozen.device.id).toBe("g-1");
   });
+
+  it("双实例完整状态隔离：A 连接/换视口/重连全过程不改动 B 的 device/错误/视口", () => {
+    const snapshot = mkRcSnapshot();
+    let preview = createPreviewState(snapshot);
+    const registry = mkRegistry();
+
+    // rc2 先进入 connection-error 并保留专属错误信息与视口。
+    preview = applyPreviewAppCommand(preview, registry, "rc2", {
+      type: "remote:connect",
+      payload: {},
+    });
+    preview = applyPreviewAppCommand(preview, registry, "rc2", {
+      type: "remote:failed",
+      payload: { errorMessage: "网络超时" },
+    });
+    const b0 = structuredClone(preview.apps.rc2.state) as RemoteControlState;
+
+    // rc1：连接成功 → 换视口模式/占位 → 断开重连 → 再次成功。
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:connect",
+      payload: {},
+    });
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:succeeded",
+      payload: { placeholderSceneId: "scene-xp-01" },
+    });
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:set-viewport",
+      payload: { scaleMode: "fill", placeholderSceneId: "scene-xp-02" },
+    });
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:disconnect",
+      payload: {},
+    });
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:connect",
+      payload: {},
+    });
+    preview = applyPreviewAppCommand(preview, registry, "rc1", {
+      type: "remote:succeeded",
+      payload: { placeholderSceneId: "scene-xp-03" },
+    });
+
+    expect((preview.apps.rc1.state as RemoteControlState).connectionStatus).toBe("connected");
+    expect((preview.apps.rc1.state as RemoteControlState).viewport.placeholderSceneId).toBe("scene-xp-03");
+
+    // B 完整 State（device / errorMessage / connectionStatus / viewport）逐项保持不变。
+    expect(preview.apps.rc2.state).toEqual(b0);
+    // 同 Definition 两实例不共享可变 State 引用。
+    expect(preview.apps.rc1.state).not.toBe(preview.apps.rc2.state);
+  });
 });

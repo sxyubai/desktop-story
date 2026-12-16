@@ -23,6 +23,9 @@ import {
   nextScaleMode,
   scaleModeLabel,
 } from "./RemoteControlRenderer";
+import { GuestPlaceholderDesktop } from "./GuestPlaceholderDesktop";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 function instance<T>(appType: string, instanceId: string, state: T): AppInstanceState<T> {
   return { appType, instanceId, state };
@@ -451,7 +454,7 @@ describe("renderInstance 适配器类型守卫", () => {
     expect(renderToString(el)).toContain("a.txt");
   });
 
-  it("remote-control 已连接态渲染设备名、状态徽章与占位场景", () => {
+  it("remote-control 已连接态在视口内渲染 XP 桌面占位组件", () => {
     const state: RemoteControlState = {
       device: { name: "Guest-PC", id: "g-1" },
       connectionStatus: "connected",
@@ -462,7 +465,33 @@ describe("renderInstance 适配器类型守卫", () => {
     const html = renderToString(el);
     expect(html).toContain("Guest-PC");
     expect(html).toContain("已连接");
+    expect(html).toContain("xp-ph-desktop");
+    expect(html).toContain("data-placeholder=\"guest-xp\"");
+    expect(html).toContain("我的电脑");
+    expect(html).toContain("回收站");
+    expect(html).toContain("聊天");
+    expect(html).toContain("记事本");
+    // placeholderSceneId 仅作展示角标，不作为 Guest 场景加载选择器。
     expect(html).toContain("scene-a");
+  });
+
+  it("remote-control 仅 connected 态渲染 XP 占位；其余三态均不出现", () => {
+    const base: RemoteControlState = {
+      device: { name: "Guest-PC", id: "g-1" },
+      connectionStatus: "disconnected",
+      errorMessage: null,
+      viewport: { scaleMode: "fit", placeholderSceneId: null },
+    };
+    const disconnected: RemoteControlState = base;
+    const connecting: RemoteControlState = { ...base, connectionStatus: "connecting" };
+    const error: RemoteControlState = {
+      ...base,
+      connectionStatus: "connection-error",
+      errorMessage: "网络超时",
+    };
+    for (const s of [disconnected, connecting, error]) {
+      expect(renderToString(<RemoteControlRenderer state={s} />)).not.toContain("xp-ph-desktop");
+    }
   });
 
   it("remote-control 未连接态渲染未连接占位；连接中态显示正在连接", () => {
@@ -514,5 +543,44 @@ describe("renderInstance 适配器类型守卫", () => {
     };
     const el = renderInstance(instance<RemoteControlState>("remote-control", "rc1", state), () => {});
     expect(renderToString(el)).toContain("Guest-PC");
+  });
+});
+
+describe("GuestPlaceholderDesktop（XP 静态占位，隔离边界）", () => {
+  it("独立渲染静态图标、任务栏与固定时钟；场景标识仅作角标", () => {
+    const html = renderToString(<GuestPlaceholderDesktop sceneId="scene-xp-01" />);
+    expect(html).toContain("xp-ph-desktop");
+    expect(html).toContain("我的电脑");
+    expect(html).toContain("回收站");
+    expect(html).toContain("聊天");
+    expect(html).toContain("记事本");
+    expect(html).toContain("12:00");
+    expect(html).toContain("scene-xp-01");
+  });
+
+  it("无场景标识时不渲染角标，其余占位画面完整", () => {
+    const html = renderToString(<GuestPlaceholderDesktop />);
+    expect(html).not.toContain("scene-xp-01");
+    expect(html).toContain("xp-ph-taskbar");
+  });
+
+  it("源码不依赖 Guest Runtime / WM / Registry / 快照等运行时模块", () => {
+    const src = readFileSync(
+      fileURLToPath(new URL("./GuestPlaceholderDesktop.tsx", import.meta.url)),
+      "utf8",
+    );
+    const forbidden = [
+      "@dss/window-manager",
+      "@dss/desktop-runtime",
+      "@dss/app-runtime",
+      "@dss/story-runtime",
+      "XpStage",
+      "getStateAtFrame",
+    ];
+    for (const token of forbidden) {
+      expect(src).not.toContain(token);
+    }
+    // 纯展示组件：不引入本地状态 Hook。
+    expect(src).not.toMatch(/useState|useEffect/);
   });
 });
