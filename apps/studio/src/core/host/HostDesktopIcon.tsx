@@ -23,21 +23,21 @@ export function HostDesktopIcon({
   return (
     <div
       className={`host-icon${selected ? " selected" : ""}`}
-      style={{ left: icon.x, top: icon.y, width: tokens.desktopIcon.size + 24 }}
+      style={{ left: icon.x, top: icon.y, width: tokens.icons.desktopSize + 24 }}
       onClick={() => onSelect(icon.id)}
       onDoubleClick={() => onLaunch(icon)}
     >
       <div
         className="host-icon-glyph"
         style={{
-          width: tokens.desktopIcon.size,
-          height: tokens.desktopIcon.size,
-          background: selected ? tokens.desktopIcon.selectedBackground : undefined,
+          width: tokens.icons.desktopSize,
+          height: tokens.icons.desktopSize,
+          background: selected ? tokens.icons.desktopSelectedBackground : undefined,
         }}
       >
         <span>{glyph}</span>
       </div>
-      <div className="host-icon-label" style={{ color: tokens.desktopIcon.labelColor }}>
+      <div className="host-icon-label" style={{ color: tokens.icons.labelColor }}>
         {icon.label}
       </div>
     </div>

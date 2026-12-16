@@ -1,48 +1,92 @@
 /**
  * Win11 专属视觉 Token。
  * 不属于 M1 公共 ThemeSpec：HostStage 显式组合基础主题（theme.ts）与本 Tokens，
- * Win11 组件显式消费；XP 主题继续沿用原有定义，不读取这些 Token。
- * 字段为示意基线，最终以源码实际需要与甲方视觉定稿为准。
+ * Win11 组件显式消费；XP 主题与 Guest 不读取这些 Token。
+ *
+ * 权威映射（冻结方案 §6.2）：
+ * - 窗口圆角 / 标题栏高度 / 任务栏背景 / 任务栏高度 → 本 Tokens 为 Host 渲染权威；
+ *   ThemeSpec 对应字段保留既有形状与兼容占位，Host 壳不再直接读其取值。
+ * - 壁纸观感 → 本 Tokens.wallpaper 为权威；ThemeSpec.wallpaper 保留渐变 / 位图结构与 src 引用。
+ * - 字体族 → 唯一权威归 ThemeSpec.fontFamily；本 tokens.typography 只给字号 / 行高 / 字重，
+ *   不提供可独立生效的字体族值（typography 内不设 fontFamily 字段）。
+ *
+ * 取值为贴近参考帧 ref-m2-11 / 14 的占位基线；配色 / 强度 / 清单待甲方呈现取舍定稿（§12），
+ * 未定稿前不写成最终产品决定。
  */
 export interface Win11ThemeTokens {
-  /** 开始菜单浮层 */
+  /** 壁纸观感：Bloom 配色 / 柔光层次 / 渐变档位。 */
+  wallpaper: {
+    stops: { at: number; color: string }[];
+    /** 中央柔光颜色。 */
+    glowColor: string;
+  };
+  /** 任务栏（权威：高度 / 背景 / 图标尺寸 / 间距 / 活动指示）。 */
+  taskbar: {
+    height: number;
+    background: string;
+    iconSize: number;
+    gap: number;
+    activeIndicator: string;
+  };
+  /** 开始菜单浮层。 */
   startMenu: {
     background: string;
     border: string;
     radius: string;
     shadow: string;
     width: number;
-  };
-  /** 任务栏 */
-  taskbar: {
-    background: string;
-    height: number;
-    iconSize: number;
     gap: number;
   };
-  /** 桌面图标 */
-  desktopIcon: {
-    size: number;
-    selectedBackground: string;
-    labelColor: string;
+  /** 窗口壳（权威：圆角 / 标题栏高度 / 标题栏外观 / 边框 / 阴影 / 控件）。 */
+  window: {
+    titleBarHeight: number;
+    radius: number;
+    titleBackground: string;
+    titleColor: string;
+    body: string;
+    border: string;
+    shadow: string;
+    controlSize: number;
+    controlHover: string;
+    controlCloseHover: string;
   };
-  /** 表面色阶 */
+  /** 应用内控件（P1 白名单共用：按钮 / 输入框 / 标签 / 选中态）。 */
+  controls: {
+    radius: string;
+    border: string;
+    accent: string;
+    hover: string;
+    selected: string;
+  };
+  /** 图标体系：桌面 / Pinned 彩色面性；系统控件细线；托盘双色小图标。 */
+  icons: {
+    desktopSize: number;
+    desktopSelectedBackground: string;
+    labelColor: string;
+    appSize: number;
+    traySize: number;
+  };
+  /** 排版参数（字号 / 行高 / 字重；不含字体族，族名归 ThemeSpec.fontFamily）。 */
+  typography: {
+    baseFontSize: number;
+    titleFontSize: number;
+    labelFontSize: number;
+    lineHeight: number;
+    fontWeight: number;
+  };
+  /** 效果原语（扩散阴影 / 模糊等）。 */
+  effects: {
+    windowShadow: string;
+    menuBlur: number;
+    taskbarBlur: number;
+  };
+  /** 表面色阶。 */
   surface: {
     primary: string;
     secondary: string;
     elevated: string;
   };
-  /** 窗口与控件 */
-  window: {
-    radius: number;
-    borderColor: string;
-    controlSize: number;
-    minWidth: number;
-    minHeight: number;
-    controlHover: string;
-    controlCloseHover: string;
-  };
-  /** 动画时长（ms） */
+  /** 动画时长（P2 暂缓，保留既有示意值；不引入真实系统 API 与异步动效）。 */
   animation: {
     fast: number;
     normal: number;
@@ -51,37 +95,73 @@ export interface Win11ThemeTokens {
 }
 
 export const win11Tokens: Win11ThemeTokens = {
+  wallpaper: {
+    stops: [
+      { at: 0, color: "#06122e" },
+      { at: 0.32, color: "#0d2f6b" },
+      { at: 0.55, color: "#2b6ce4" },
+      { at: 0.78, color: "#123a8f" },
+      { at: 1, color: "#06122e" },
+    ],
+    glowColor: "rgba(120, 170, 255, 0.35)",
+  },
+  taskbar: {
+    height: 48,
+    background: "rgba(24, 24, 24, 0.72)",
+    iconSize: 28,
+    gap: 8,
+    activeIndicator: "rgba(0, 120, 212, 0.55)",
+  },
   startMenu: {
     background: "rgba(32, 32, 32, 0.92)",
     border: "rgba(255, 255, 255, 0.08)",
     radius: "10px",
     shadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
     width: 520,
+    gap: 10,
   },
-  taskbar: {
-    background: "rgba(24, 24, 24, 0.72)",
-    height: 48,
-    iconSize: 28,
-    gap: 8,
+  window: {
+    titleBarHeight: 32,
+    radius: 8,
+    titleBackground: "#f3f3f3",
+    titleColor: "#1b1b1b",
+    body: "#f3f3f3",
+    border: "#e5e7eb",
+    shadow: "0 8px 24px rgba(0, 0, 0, 0.28)",
+    controlSize: 20,
+    controlHover: "rgba(0, 0, 0, 0.06)",
+    controlCloseHover: "#c42b1c",
   },
-  desktopIcon: {
-    size: 48,
-    selectedBackground: "rgba(0, 120, 212, 0.35)",
+  controls: {
+    radius: "8px",
+    border: "#e5e7eb",
+    accent: "#0078d4",
+    hover: "rgba(0, 120, 212, 0.08)",
+    selected: "rgba(0, 120, 212, 0.16)",
+  },
+  icons: {
+    desktopSize: 48,
+    desktopSelectedBackground: "rgba(0, 120, 212, 0.35)",
     labelColor: "#ffffff",
+    appSize: 20,
+    traySize: 13,
+  },
+  typography: {
+    baseFontSize: 13,
+    titleFontSize: 14,
+    labelFontSize: 12,
+    lineHeight: 1.4,
+    fontWeight: 400,
+  },
+  effects: {
+    windowShadow: "0 8px 24px rgba(0, 0, 0, 0.28)",
+    menuBlur: 20,
+    taskbarBlur: 20,
   },
   surface: {
     primary: "#f3f3f3",
     secondary: "#e9e9e9",
     elevated: "#ffffff",
-  },
-  window: {
-    radius: 10,
-    borderColor: "#e5e7eb",
-    controlSize: 20,
-    minWidth: 280,
-    minHeight: 180,
-    controlHover: "rgba(255, 255, 255, 0.12)",
-    controlCloseHover: "#c42b1c",
   },
   animation: {
     fast: 120,

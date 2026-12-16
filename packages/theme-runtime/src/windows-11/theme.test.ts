@@ -18,11 +18,28 @@ describe("Windows 11 基础主题", () => {
   });
 
   it("Win11 Tokens 关键分组齐全", () => {
-    expect(win11Tokens.startMenu).toBeDefined();
+    expect(win11Tokens.wallpaper).toBeDefined();
     expect(win11Tokens.taskbar).toBeDefined();
-    expect(win11Tokens.desktopIcon).toBeDefined();
-    expect(win11Tokens.surface).toBeDefined();
+    expect(win11Tokens.startMenu).toBeDefined();
     expect(win11Tokens.window).toBeDefined();
+    expect(win11Tokens.controls).toBeDefined();
+    expect(win11Tokens.icons).toBeDefined();
+    expect(win11Tokens.typography).toBeDefined();
+    expect(win11Tokens.effects).toBeDefined();
+    expect(win11Tokens.surface).toBeDefined();
     expect(win11Tokens.animation).toBeDefined();
+  });
+
+  it("字体族唯一权威归 ThemeSpec.fontFamily；typography 不提供可独立生效字体族", () => {
+    expect(typeof win11Theme.fontFamily).toBe("string");
+    expect(win11Theme.fontFamily.length).toBeGreaterThan(0);
+    expect((win11Tokens.typography as Record<string, unknown>).fontFamily).toBeUndefined();
+  });
+
+  it("任务栏 / 窗口重叠属性在 Tokens 内有权威取值", () => {
+    expect(win11Tokens.taskbar.height).toBeGreaterThan(0);
+    expect(win11Tokens.taskbar.background).toBeTruthy();
+    expect(win11Tokens.window.titleBarHeight).toBeGreaterThan(0);
+    expect(win11Tokens.window.radius).toBeGreaterThan(0);
   });
 });

@@ -107,7 +107,7 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
     });
   };
 
-  const maxBounds = maximizedBounds(theme.stage, theme.taskbar.height);
+  const maxBounds = maximizedBounds(theme.stage, tokens.taskbar.height);
   const taskbarItems = listTaskbar(preview.host.desktop.windows);
 
   return (
@@ -122,7 +122,6 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
     >
       <HostDesktop
         icons={story.desktop.icons}
-        theme={theme}
         tokens={tokens}
         selectedId={preview.ui.selectedDesktopIconId}
         onSelect={(id) =>
@@ -162,7 +161,6 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
       />
 
       <HostTaskbar
-        theme={theme}
         tokens={tokens}
         items={taskbarItems}
         clock={story.meta.clock ?? ""}

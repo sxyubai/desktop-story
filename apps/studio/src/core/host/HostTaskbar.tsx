@@ -1,4 +1,3 @@
-import type { ThemeSpec } from "@dss/core";
 import type { Win11ThemeTokens } from "@dss/theme-runtime";
 import type { TaskbarItem } from "../desktopPreview";
 import { StartButton } from "./StartButton";
@@ -6,7 +5,6 @@ import { TaskbarWindowItems } from "./TaskbarWindowItems";
 import { SystemTray } from "./SystemTray";
 
 interface HostTaskbarProps {
-  theme: ThemeSpec;
   tokens: Win11ThemeTokens;
   items: TaskbarItem[];
   clock: string;
@@ -15,9 +13,8 @@ interface HostTaskbarProps {
   onTaskbarClick: (item: TaskbarItem) => void;
 }
 
-/** Win11 任务栏：开始按钮 + 窗口项 + 托盘；高度/背景走 ThemeSpec 通用字段。 */
+/** Win11 任务栏：开始按钮 + 窗口项 + 托盘；高度 / 背景归 tokens.taskbar 权威（§6.2）。 */
 export function HostTaskbar({
-  theme,
   tokens,
   items,
   clock,
@@ -29,8 +26,8 @@ export function HostTaskbar({
     <div
       className="host-taskbar"
       style={{
-        height: theme.taskbar.height,
-        background: theme.taskbar.background,
+        height: tokens.taskbar.height,
+        background: tokens.taskbar.background,
       }}
     >
       <div className="host-taskbar-center" style={{ gap: tokens.taskbar.gap }}>
