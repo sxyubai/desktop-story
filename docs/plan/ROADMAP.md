@@ -115,13 +115,14 @@ interface DesktopContext {
   apps: Record<instanceId, AppInstanceState>;
   mouse: { x: number; y: number };
   candidate: CandidateState;
-  keyboardFocus: string | null;
 }
 
 interface EngineState {
   host: DesktopContext;
   guestSystems: Record<GuestId, DesktopContext>;
   remoteSessions: Record<SessionId, RemoteSessionState>;
+  focusSpace: FocusSpace;          // 全局键盘输入所属空间
+  pointerCapture: PointerCapture | null;
 }
 ```
 
@@ -137,7 +138,7 @@ interface EngineState {
 | M0   | 工程基础                             | 工程基线是否就绪                                                         | ✅ 已完成                                           |
 | M1   | 核心运行时                           | 剧情能否驱动一台模拟电脑                                                 | ✅ 已完成（D 验收通过）                             |
 | M2   | Dual OS Visual Foundation            | 两个时代的电脑能否同时、真实地呈现在一个画面（**视觉闭环，非产品闭环**） | 🔶 M2.1 主体完成；M2.2.0 契约冻结（169 passed）；M2.2.1 AI Client 收口经 GPT 复核通过（186 passed）；M2.2.2 Browser 收口经 GPT 复核通过（209 passed）；M2.2.3 File Explorer 收口经 GPT 复核通过（227 passed）；M2.2.4 Remote Control 收口经 GPT 复核通过（239 passed）；M2.2.5 双系统嵌套综合演示收口（244 passed，GPT 实现复核 round1 通过），**M2.2 正式关闭**，下一步进入 M3 Gate B 方案评审 |
-| M3   | Remote Session + App Runtime         | 两台电脑能否真正独立运行和交互（**运行时闭环**）                         | 🔶 Gate B round1 复核「有条件通过」，待提交完整 round2 修订方案；未授权编码 |
+| M3   | Remote Session + App Runtime         | 两台电脑能否真正独立运行和交互（**运行时闭环**）                         | ✅ Gate B round2.4 架构方案经 GPT 复核**通过、允许冻结**（基线 `M3-GateB-Proposal.md`，归档 round1–round2.4 close）；**下一阶段仅授权 M3.0 Multi-System Runtime Foundation**，本轮不授权任何源码编码/依赖安装/完整双系统交互实现 |
 | M4   | Story Project + Timeline             | 剧情能否同时控制两台电脑与远程会话                                       | ⬜ 未开始                                           |
 | M5   | Deterministic Video Renderer         | 能否把剧情确定性渲染为完整视频（**视频输出闭环**）                       | ⬜ 未开始                                           |
 | M6   | AI-Assisted Story Creation（零 API） | 能否高效创作剧情                                                         | ⬜ 未开始                                           |
@@ -195,33 +196,37 @@ interface EngineState {
 > 现有 M1 的 `EngineState { desktop, apps, candidate, mouse }` 是单桌面模型；未来扩展为多系统聚合。字段名为示意，落地时以 Schema 评审为准，不要求现在直接改源码。
 
 ```ts
+// 以 M3 Gate B round2.4 冻结方案为准（docs/plan/M3-GateB-Proposal.md §4）
 interface EngineState {
-  host: HostDesktopState;
-  remoteSessions: Record<SessionId, RemoteSessionState>;
+  host: DesktopContext;
   guestSystems: Record<GuestId, GuestSystemState>;
-  candidate: CandidateState;
-  mouse: MouseState;
+  remoteSessions: Record<SessionId, RemoteSessionState>;
+  focusSpace: FocusSpace;
+  pointerCapture: PointerCapture | null;
 }
 
-interface HostDesktopState {
+interface DesktopContext {
   desktop: DesktopState;
+  apps: Record<instanceId, AppInstanceState>;
+  mouse: { x: number; y: number };
+  candidate: CandidateState;
 }
+
 interface GuestSystemState {
   osType: "windows-xp";
-  desktop: DesktopState;
+  resolution: { width: number; height: number };
+  context: DesktopContext;
 }
 
-type SessionStatus = "disconnected" | "connecting" | "connected";
-
+// Session 只存关联引用；连接状态是关联 Remote App State 的派生投影，Session 不重复保存
+// Record key 即为 Session 唯一 ID，对象内不保留 id 字段
 interface RemoteSessionState {
-  id: string;
-  status: SessionStatus;
-  guestSystemId: string;
-  deviceName: string;
-  deviceId: string;
-  viewport: { width: number; height: number; scaleMode: "fit" | "fill" | "actual" };
+  remoteAppInstanceId: string;
+  guestSystemId: string | null;
 }
 ```
+
+> 旧版无前缀特殊 target（`candidate` / `cursor`）在 M3 统一映射到 `EngineState.host` 全局状态处理逻辑，不因 `focusSpace=Guest` 改写目标上下文，也不解释为 Guest 特殊 target（见冻结方案 §7.1.1）。
 
 ## 七、复用与隔离原则（硬约束）
 
@@ -307,7 +312,7 @@ yg = (yh - oy) / s
 - **M2.2.4 Remote Control 开工边界（GPT close 第七节）**：① Remote App 自己拥有 device、connectionStatus、errorMessage、viewport；② 不拥有 Guest DesktopState、Guest WM 或 Guest App State；③ `connected` 只代表剧情中的连接状态，不代表真实远程连接；④ 远程画面只是预设占位场景，不挂载 GuestStage；⑤ 不实现真实 RDP、键鼠转发、坐标换算；⑥ 连接状态转换继续由冻结的 Remote Reducer 管理；⑦ `set-viewport` 不得擅自改变连接状态。
 - **M2.2.5 双系统嵌套综合演示已收口（2026-12-16，提交 `b84a6b9`，244 passed）**：新建 Renderer 层纯展示组件 `GuestPlaceholderDesktop`（XP 静态占位桌面：蓝天绿壁纸、我的电脑/回收站/聊天/记事本图标、Luna 蓝任务栏、固定时钟 12:00、场景角标），零 Guest Runtime/WM/Registry/快照依赖；`RemoteControlRenderer` connected 分支挂载占位组件，其余三态保持原表现，并修复视口 className 模板字符串插值缺陷；`styles.css` 追加 `xp-ph-*` 独立作用域样式段（根标记 `data-placeholder="guest-xp"`，选择器带根作用域，不改 :root/body/Host 全局变量，不建正式 windows-xp Theme Tokens，留 M2.3）。综合 Demo 移除旧 chat/notepad/logtable 三窗实例（Definition/注册/测试全部保留），仅留 AI 助手/浏览器/文件资源管理器/远程控制四现代应用，构图按 1920×1080 调整；静态初始快照 + 既有 Host WM 本地交互，未追加帧序剧情。测试增量：previewState +1 / renderers +4 = +5（239→244）。隔离覆盖四态分支（仅 connected 显 XP 占位）、组件源码依赖边界静态 import 检查、无本地态 Hook、双 Remote 实例完整 State 隔离（A connected/B connection-error，A 换视口/换占位/重连/成功后 B 的 device/errorMessage/viewport 全不变，两实例不共享 State 引用）、Preview 重建不残留、视口裁剪。Electron 生产构建实跑核对：四窗共存、Remote 内 XP 视觉而非纯场景文本、最大化/还原/最小化/任务栏恢复链路正常、XP 占位始终裁剪在视口内不溢出 Host 桌面、Win11 与 XP 主题互不污染、任务栏活动态正确。方案裁定归档 `docs/plan/M2.2.5-proposal-round1-close.md`；验收记录 `docs/plan/M2.2.5-Storyboard-acceptance.md`；截图 `D-09-m225-initial.png`、`D-10-m225-rc-maximized.png`、`D-11-m225-restored.png`。本轮未改 M2.2.0 冻结 Remote State/Command/Event 契约，未提前实现 M3 Guest Runtime。**GPT 实现复核 round1 通过**：七项裁定逐条符合、无退回/重构、无契约回改、无追加修复任务；报告级验收结论，授权关闭 M2.2 并进入 M3 Gate B 架构方案评审（仅方案评审，不直接编码）。复核发出稿 `M2.2.5-gpt-impl-review-round1.md`、收口结论 `M2.2.5-gpt-impl-review-round1-close.md`。
 - **M2.2.1 视觉开工约束（GPT round2 第三节）**：不再改 AI Client 数据模型，围绕现有 State 开发 Renderer。会话列表展示 conversations、切换只发对应 Command，不在 Renderer 另维护会话状态；消息按 messages 顺序渲染、按 blocks 类型区分文本/代码/附件；按会话 generationStatus 显示 thinking/generating/idle，按单消息 message.status 显示生成中表现；输入框属本地交互预览态，不得直接写 AppState，真正发送走 Story Runtime 可识别的 Command/现有交互入口；流式效果由 Story 事件按整数帧驱动，禁用 `setTimeout` 模拟打字；代码块/附件用确定性 UI，不依赖真实模型 API 或外部文件系统；完整视觉体验不得包装成已接入 GPT/Claude 等真实 AI 服务。
-- 下一步：M2.2 视觉闭环已收口；**M3 Gate B round1 复核「有条件通过」**（归档 `M3-GateB-Proposal-round1-close.md`，发出稿 `M3-GateB-Proposal-round1.md`，现状梳理 `M3-GateA-current-state.md`，草案 `M3-GateB-Proposal.md`）。GPT 裁定方向正确、不需推倒重写，但须落实十条修订：① EngineState 统一聚合迁移、不保留两套并行正式 Runtime；② WM activeId 为桌面内活动窗口权威、focusSpace 为全局键盘输入空间（不采 keyboardFocus 独立字段）；③ 单份 AppRegistry 共享 Definition、App State 按上下文隔离 + 系统级 allowlist；④ disconnect 保留 Guest 绑定与状态；⑤ Remote App 连接状态继续权威、Session 不重复 status/scaleMode；⑥ 第二层变换纯函数派生、越界点击拒绝不简单夹取；⑦ Pointer Capture + 标准化输入动作模型；⑧ M3 临时 Guest target 命名空间、M4 再正式改 Schema；⑨ PreviewState 独立多上下文深拷贝；⑩ 子阶段调整为 M3.0–M3.5。下一步提交完整 Gate B round2 修订方案复核；收口前不进编码。正式 `windows-xp` Theme Tokens 留 M2.3。应用文案/命名/图标/示例内容待甲方拍板，骨架内已留占位。不从前述占位组件向正式 Guest Runtime 偷渡实现。
+- 下一步：M2.2 视觉闭环已收口；**M3 Gate B round2.4 架构方案经 GPT 复核通过、允许冻结**（2026-12-16）。经 round1「有条件通过」→ round2「主体通过、12 项必改」→ round2.1「有条件通过、六项必改」→ round2.2「六项一致性缺口」→ round2.3「唯一补充旧版 target 兼容」→ round2.4「通过、允许冻结」六轮征询，最终冻结基线为 `docs/plan/M3-GateB-Proposal.md`（归档 `M3-GateB-Proposal-round1.md` 至 `round2.4-close.md`，现状梳理 `M3-GateA-current-state.md`）。**冻结裁定**：冻结范围 M3 Gate B round2.4 架构方案；Gate C 前置约束——把旧版 `candidate`/`cursor` 无前缀 target 的 Host 上下文兼容落点及测试 Z 断言写入 Gate C 任务书；**下一阶段仅授权 M3.0 Multi-System Runtime Foundation**；本轮不授权任何源码编码、依赖安装、完整双系统交互实现。M3.0 只做聚合 EngineState、DesktopContext、GuestSystemState、Session 引用、统一 Registry、系统级 allowlist、确定性 Fixture 初始化；特别禁止提前实现完整 Remote 连接生命周期、完整 Guest 鼠标/键盘路由、完整 GuestStage 交互、断开重连正式状态机。M3.0 验收报告须单独报告原有 244 测试是否全部保留、新增数量、新增覆盖范围、最终总数，不只报一个通过总数。正式 `windows-xp` Theme Tokens 留 M2.3；事件作用域 Schema 正式改造留 M4。应用文案/命名/图标/示例内容待甲方拍板，骨架内已留占位。
 - 外部策划已出 M2.1 任务书（归档 `docs/plan/M2.1_taskbook_raw.md`）；**Gate A 源码调研已完成**（交付 `docs/research/M2.1-Win11-OpenSource-Research.md`，基线 107 passed 未变，未改主工程代码/依赖/主题）；**Gate B 方案经两轮复核收口**：第一轮"有条件通过"（D1–D7/E1/E2），第二轮"架构方向通过、修正 6 处细节后批准 Gate C"，6 条准入修订已纳入 `docs/plan/M2.1-GateB-Proposal.md`（归档 `M2.1-gpt-gateb-review.md`、`M2.1-gpt-gateb-review-round2.md`）；方案经人工最终批准前不进 Gate C 编码。
 
 ### M2.1 执行关卡（Gate A–D）
