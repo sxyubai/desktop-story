@@ -1,32 +1,43 @@
-# Desktop Story Studio · M2.5 P1-1 阶段交付：深色丝带壁纸收口（含回退补强 + Electron 实跑补验）
+# Desktop Story Studio · M2.5 P1-2 阶段交付：本地图标白名单与三处统一映射（P1-1 壁纸待复核封口）
 
 ## 0. 当前状态
 
-- Gate B 已冻结，Gate C 已授权；本阶段为 P1-1（壁纸位图接入、裁切与 fallback），未动工 P1-2～P1-5。
-- M3.1 后端挂起保护，八份文件零差异；310 基线保留，新增测试单独统计。
-- **Electron 生产实跑已补验**：打包本地壁纸 cover 居中加载、兜底渐变恒在、视口等比自适应正常，无资源错误；V1 全景截图已归档。待 GPT 复核封口，复核通过前不授权 P1-2。
+- Gate B 已冻结，Gate C 已授权 P1-1～P1-5。P1-1 壁纸实现、回退补强与 Electron 实跑证据齐备，**待 GPT 复核封口**；P1-2 图标接入本轮按授权先行完成，同样待复核。
+- M3.1 后端挂起保护，八份文件零差异；310 原始基线保留，新增测试单独统计，不删除/跳过/弱化原断言。
+- 本轮未动工 P1-3（任务栏/菜单/窗口壳质感）、P1-4（六列网格与清单分离）、P1-5（工程卫生收尾）。
 
-## 1. 变更清单
+## 1. 本轮变更清单（P1-2）
 
-- HostWallpaper.tsx：拆为独立兜底层 + 位图层；`wallpaperSrc` 可选注入（默认打包位图），便于回退测试。
-- 新增白名单素材 `win11-dark.jpg`：复刻深色丝带壁纸，3840×2400，JPEG，311625 字节。
-- styles.css：兜底层/位图层 absolute inset:0 + cover / center / no-repeat，限定 Win11 主题作用域。
-- 新增测试 `HostWallpaper.test.tsx`（3 例）：默认双层渲染；资源缺失时兜底层恒在、位图层不渲染、结构不塌；兜底函数断言。
-- `vite-env.d.ts`：JPG 静态资源类型声明，随位图入库。
-- `assets/ASSET_SOURCES.md`：素材来源仓库、原路径、规格、取用日期、白名单与不入库清单。
-- 移除检索候选图（未跟踪，未入库）。
+- `hostIcons.tsx`：由自研 24×24 扁平 SVG 占位改为本地白名单 PNG 映射；`hostIconKind` 归一 + `ICON_SOURCE` id→资源映射，`HostIcon` 渲染 `<img>`。
+- 新增入库素材 `apps/studio/src/assets/icons/`（12 个 PNG）：应用/系统图标按复刻标杆白名单拷入，未带入其源码、Redux、网络服务或 UI 库。
+- `styles.css`：图标 `object-fit: contain`，覆盖桌面 glyph、任务栏项、开始菜单条目/推荐条目，不拉伸变形。
+- 新增/更新测试 `hostIcons.test.tsx`：已登记 id 渲染 `<img>` 且携带非空资源地址；未知 id 回退默认图标；同一应用 id 三处归一到同一图标种类。
+- `assets/ASSET_SOURCES.md`：登记 12 个图标的来源仓库原路径、原名、规格与映射 id。
 
-## 2. 实现说明
+## 2. 图标映射口径
 
-- 素材按白名单从复刻标杆拷入，未带入其源码、Redux、网络服务或 UI 库；运行时不拉网络。
-- 图层：下层恒在的 CSS 兜底渐变，上层位图；两层同尺寸 absolute，位图缺失/失败时上层透明、露出兜底，布局不偏移。
-- 铺底 cover 居中不重复，与复刻标杆一致；兜底配色归 Win11 壁纸 Token 权威，未改 ThemeSpec 字段形状。
-- 位图本身深藏青底，未额外叠加压暗层；图标文字沿用既有文字阴影。
+| 我方 id | 入库图标 | 说明 |
+|---|---|---|
+| `browser` | edge.png | Edge 环 |
+| `file-explorer` | explorer.png | 资源管理器文件夹 |
+| `notepad` | notepad.png | 便签列表 |
+| `chat` | people.png | 群组/对话 |
+| `aiclient` | cortana.png | 语音助手环 |
+| `remote-control` | terminal.png | 远程终端 |
+| `logtable` | docs.png | 笔记本列表 |
+| `thispc` | thispc.png | 此电脑显示器 |
+| `network` | network.png | 网络地球显示器 |
+| `recycle` | recycle.png | 回收站 |
+| `document` | document.png | 推荐文档占位 |
+| 其余未登记 | default.png | 通用回退 |
 
-## 3. 裁切与主体位置
+三处复用同一映射：桌面图标层、任务栏窗口项、开始菜单固定/推荐条目，同一应用 id 取同一资源。
 
-- 原图 3840×2400（16:10），画布 1920×1080（16:9）；cover 缩放比 0.5，垂直居中上下各裁 60px（等效原图上下各 120px）。
-- 本地裁切预览：丝带主体完整，未切掉关键螺旋；左上与右侧留深色负空间，左列图标区域可读；底部贴近下沿，被任务栏遮挡的最底一小条不影响主体。
+## 3. 素材规格与清晰度
+
+- 64×64 源（cortana 96×96）用于桌面 48 / 任务栏 28 / 菜单 20 显示尺寸，全部缩小显示、不放大；系统占位图标 256×256。
+- 生产打包：5 个大图单独出资源文件，64×64 小图内联为 data URI，未出现资源缺失。
+- 未把低分辨率 PNG 放大当高清素材；图标透明留白由 `object-fit: contain` 保留。
 
 ## 4. 四件套结果
 
@@ -34,33 +45,31 @@
 |---|---|---|
 | typecheck | 通过 | 各项目 tsc -b Done，无类型错误 |
 | lint | 通过（exit 0） | 我方源码 0 error / 0 warning |
-| test | 通过 | 测试文件 22 passed (22)；Tests 313 passed (313)；0 failed、0 skipped |
-| build | 通过（exit 0） | 壁纸产物 311.63 kB 打包成功 |
+| test | 通过 | 测试文件 22 passed (22)；Tests 315 passed (315)；0 failed、0 skipped |
+| build | 通过（exit 0） | 图标资源打包成功，无缺失 |
 
-基线保护：原有 310 项全部保留，无删除/跳过/弱化；本轮新增 3 例单独统计，基线 310 + 新增 3 = 313，测试文件 21 → 22；pending 半成品测试仍不参与。
-
-回退行为验证：注入空 src 模拟资源缺失，断言位图层不渲染、无 url(，容器与兜底层仍在且含兜底配色；两层同尺寸定位，缺失不引起布局偏移。
+基线保护：原有 310 项全部保留；P1-1 新增 3 例、P1-2 新增用例单独统计，当前合计 315；pending 半成品测试仍不参与执行。
 
 ## 5. Electron 实跑核验结论与遗留项
 
 生产构建 `electron-vite preview` 实跑（加载打包 `dist/renderer`，非 dev server）：
 
-- React 已挂载，`#root` 内 `host-viewport → host-canvas`（逻辑画布 1920×1080）；无 `did-fail-load`、无子资源网络错误、无 renderer 业务报错。
-- 位图层加载打包本地资源 `win11-dark-Ay65Ytyr.jpg`（file:// 本地产物），`cover / 50% 50%`；兜底渐变层恒在。
-- 视口自适应正常：客户区 1691×848，画布等比缩放 0.785 后 1507×848 水平居中；既有 HostViewport 缩放链路，本轮未改。
-- V1 全景截图归档于 `docs/screenshots/M25-P1-1-V1-desktop.png`；与标杆 ref-m2-11 同源同布局，丝带主体完整清晰、左侧深色负空间图标可读。
+- 桌面 5 图标（48px）、任务栏 4 图标（28px）、开始菜单 6 图标（20px）均加载本地打包资源；探测 naturalWidth 对照显示尺寸，全部缩小无放大。
+- 截图归档：桌面全景 `docs/screenshots/M25-P1-2-icons-desktop.png`；开始菜单展开 `docs/screenshots/M25-P1-2-icons-startmenu.png`。
+- 菜单亚克力深色底、图标可读；同一 id 三处一致。
 
-遗留观察项（不在 P1-1 改，移交后续）：
+遗留观察项（不在 P1-2 改，移交后续）：
 
-- 右侧/底部部分窗口贴边或超出逻辑画布、任务栏被上层窗口叠压：属窗口布局位置与叠压，留 P1-3 / P1-4 核对。
-- `libpng iCCP` 警告来源待 P1-2 图标阶段核对（本轮入库仅 JPG）。
-- 空 src 测试覆盖路径缺失回退；真实请求失败 / 解码失败 onError 场景非当前阻断项。
-- 浅色壁纸为 P2，本轮未入库；Remotion 链路留 M5。
+- `aiclient`（cortana 蓝环）图标偏空、辨识度偏低，品牌/图标取舍留 P1-3 后图标清单阶段定稿。
+- 窗口圆角/边框/阴影/标题栏、任务栏与菜单亚克力质感、六列网格布局属 P1-3 / P1-4 范围，本轮未动。
+- 右侧/底部窗口贴边、任务栏被上层叠压属布局与叠压，留 P1-3 / P1-4 核对。
+- `libpng iCCP` 警告：本轮入库含 PNG，来源待后续图标阶段继续核对。
+- 空 src/资源缺失回退已由壁纸测试覆盖；图标真实请求失败/解码失败 onError 场景非当前阻断项。
 
 ## 6. 边界核对
 
-未改 M3.1 八份保护文件；未改 Runtime / WM / AppDefinition / ThemeSpec / Story Schema；未接入复刻 Redux / Firebase / 网络服务 / 大型 UI 库；未实现 XP / 7 / 10 视觉；未提前宣布 M2.5 完成。
+未改 M3.1 八份保护文件；未改 Runtime / WM / AppDefinition / ThemeSpec / Story Schema；未接入复刻 Redux / Firebase / 网络服务 / 大型 UI 库；未实现 XP / 7 / 10 视觉；未提前宣布 M2.5 完成。临时主进程取证代码已全部回退，`electron/main/index.ts` 与基线零差异。
 
 ## 7. 下一步
 
-待 P1-1 实跑截图复核通过后，顺序进入 P1-2 本地图标白名单与统一映射，P1-3 任务栏/菜单/窗口样式对齐，P1-4 六列网格与清单分离，P1-5 工程卫生与来源登记；Gate D 以 V1～V4 实跑截图闭环验收。
+P1-1、P1-2 待 GPT 复核封口；复核通过后顺序进入 P1-3 任务栏/菜单/窗口壳视觉 Token 与样式对齐，P1-4 六列网格与清单配置分离，P1-5 工程卫生与来源登记；Gate D 以 V1～V4 实跑截图闭环验收。
