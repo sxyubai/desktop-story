@@ -35,7 +35,7 @@ const PLACEHOLDER_CLOCK = "12:00";
  */
 export function GuestPlaceholderDesktop({ sceneId }: GuestPlaceholderDesktopProps) {
   return (
-    <div className="xp-ph-desktop" data-placeholder="guest-xp">
+    <div className="xp-ph-desktop" data-theme="windows-xp" data-placeholder="guest-xp">
       <div className="xp-ph-icons">
         {PLACEHOLDER_ICONS.map((icon) => (
           <div key={icon.id} className="xp-ph-icon">

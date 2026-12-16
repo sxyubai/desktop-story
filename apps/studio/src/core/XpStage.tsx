@@ -50,6 +50,7 @@ export function XpStage({
   return (
     <div
       id="stage"
+      data-theme="windows-xp"
       style={{
         width: theme.stage.width,
         height: theme.stage.height,

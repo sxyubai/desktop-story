@@ -1104,7 +1104,14 @@ body {
   height: 100%;
   overflow: hidden;
   background: linear-gradient(180deg, #7ec0ee 0%, #bcdcf2 44%, #a3c877 44%, #6f9e3f 100%);
-  font-family: inherit;
+  /* 继承边界（§6.5 规则 4）：显式提供自身字体 / 颜色 / 基础排版，不依赖 HostStage 向下继承的字体、颜色或自定义变量。 */
+  font-family: "Tahoma", "Microsoft YaHei", sans-serif;
+  color: #ffffff;
+  line-height: 1.4;
+  /* 不继承 Host 的 Win11 主题变量；本占位非正式 XP Token（留 M2.3），后代不引用 --win11-*。 */
+  --win11-foreground: initial;
+  --win11-muted: initial;
+  --win11-hover: initial;
 }
 .xp-ph-desktop .xp-ph-icons {
   display: flex;
