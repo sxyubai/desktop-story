@@ -138,6 +138,7 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
         apps={preview.host.apps}
         maxBounds={maxBounds}
         theme={theme}
+        tokens={tokens}
         scale={scale}
         onActivate={(id) => actWm(focus, id)}
         onMinimize={(id) => actWm(minimize, id)}

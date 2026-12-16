@@ -438,6 +438,35 @@ body {
   text-align: right;
 }
 
+/* Win11 窗口壳覆盖（仅作用域内，不改 XP 全局 .win-* 旧样式） */
+[data-theme="windows-11"] .win-title {
+  font-weight: 400;
+  padding: 0 12px;
+  gap: 8px;
+}
+[data-theme="windows-11"] .win-btns {
+  gap: 4px;
+}
+[data-theme="windows-11"] .win-ctrl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: currentColor;
+  cursor: pointer;
+}
+[data-theme="windows-11"] .win-ctrl:hover {
+  background: var(--win-ctrl-hover, rgba(0, 0, 0, 0.06));
+}
+[data-theme="windows-11"] .win-ctrl.win-close:hover {
+  background: var(--win-close-hover, #c42b1c);
+  color: #fff;
+}
+
 /* 浮层与开始菜单 */
 [data-theme="windows-11"] .host-overlay {
   position: absolute;

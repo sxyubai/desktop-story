@@ -1,4 +1,5 @@
 import type { ThemeSpec } from "@dss/core";
+import type { Win11ThemeTokens } from "@dss/theme-runtime";
 import type { WindowManagerState, WindowStatus } from "@dss/window-manager";
 import type { AppInstanceState } from "@dss/story-runtime";
 import type { AppCommand } from "@dss/app-runtime";
@@ -10,6 +11,7 @@ interface HostWindowLayerProps {
   apps: Record<string, AppInstanceState>;
   maxBounds: DesktopBounds;
   theme: ThemeSpec;
+  tokens: Win11ThemeTokens;
   scale: number;
   onActivate: (id: string) => void;
   onMinimize: (id: string) => void;
@@ -30,6 +32,7 @@ export function HostWindowLayer({
   apps,
   maxBounds,
   theme,
+  tokens,
   scale,
   onActivate,
   onMinimize,
@@ -52,6 +55,7 @@ export function HostWindowLayer({
             zIndex={index}
             maxBounds={maxBounds}
             theme={theme}
+            tokens={tokens}
             scale={scale}
             appInstance={apps[id]}
             onActivate={() => onActivate(id)}
