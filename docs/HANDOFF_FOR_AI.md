@@ -1,82 +1,54 @@
-# Desktop Story Studio · M2.5 Gate C 开工确认报告（基线复验 + 提交边界收口）
+# Desktop Story Studio · M2.5 P1-1 阶段交付：深色丝带壁纸收口
 
-## 0. 当前正式状态
+## 0. 当前状态
 
-- M2.5 Gate B：已冻结。
-- M2.5 Gate C：已授权，范围仅限 P1-1～P1-5 的 Win11 Host 视觉层及必要资源映射。
-- 工作区隔离主体：通过；本轮完成必须项 A（310 基线复验）与必须项 B（提交边界收口）。
-- M3.1 后端：挂起保护，八份文件未改、未恢复、未重构；pending 测试继续隔离。
-- M2.5 Gate D：尚未验收；四件套全绿不等于视觉通过，Gate D 通过才收口。
-- 本轮未开始 P1-1～P1-5：未接入图标，未修改菜单、任务栏、窗口样式。
+- Gate B 已冻结，Gate C 已授权；本阶段为 P1-1（壁纸位图接入、裁切与 fallback），未动工 P1-2～P1-5。
+- M3.1 后端挂起保护，八份文件零差异；310 基线保留，新增测试单独统计。
+- 视觉验收最终以 Electron 实跑截图为准；本阶段 Electron 截图待补，详见 §5。
 
-## 1. 必须项 A：四件套基线复验（当前 main 工作区状态）
+## 1. 变更清单
 
-在含壁纸草稿的当前工作区状态下复跑，未先清理草稿。结果：四件套全部通过，测试 310 passed。
+- HostWallpaper.tsx：位图置顶层，CSS 兜底渐变置下层，兜底函数保留。
+- 新增白名单素材 `win11-dark.jpg`：复刻深色丝带壁纸，3840×2400，JPEG，311625 字节。
+- styles.css：`.host-wallpaper` 补 no-repeat / cover / center，限定 Win11 主题作用域。
+- 新增测试 `HostWallpaper.test.tsx`（2 例）：容器类、位图引用、兜底配色层。
+- `vite-env.d.ts`：JPG 静态资源类型声明，随位图入库。
+- `assets/ASSET_SOURCES.md`：素材来源仓库、原路径、规格、取用日期、白名单与不入库清单。
+- 移除检索候选图（未跟踪，未入库）。
+
+## 2. 实现说明
+
+- 素材按白名单从复刻标杆拷入，未带入其源码、Redux、网络服务或 UI 库；运行时不拉网络。
+- 铺底 cover 居中不重复，与复刻标杆的 cover/center 一致。
+- 图层：位图在上，CSS 兜底渐变在下；位图加载失败回退兜底渐变。兜底配色归 Win11 壁纸 Token 权威，未改 ThemeSpec 字段形状。
+- 位图本身深藏青底，未额外叠加压暗层；图标文字沿用既有文字阴影。
+
+## 3. 裁切与主体位置
+
+- 原图 3840×2400（16:10），画布 1920×1080（16:9）；cover 缩放比 0.5，垂直居中上下各裁 60px（等效原图上下各 120px）。
+- 本地裁切预览：丝带主体完整，未切掉关键螺旋；左上与右侧留深色负空间，左列图标区域可读；底部贴近下沿，被任务栏遮挡的最底一小条不影响主体。
+
+## 4. 四件套结果
 
 | 套件 | 结果 | 明细 |
 |---|---|---|
-| typecheck | 通过 | 各 workspace 项目 tsc -b Done，无类型错误 |
-| lint | 通过（exit 0） | 我方源码 0 error / 0 warning；复刻目录已加入 eslint ignores，不参与扫描 |
-| test | 通过 | 测试文件 21 passed (21)；测试 310 passed (310)；0 failed、0 skipped |
-| build | 通过（exit 0） | electron-vite 三端产物成功，renderer 88 modules 打包完成 |
+| typecheck | 通过 | 各项目 tsc -b Done，无类型错误 |
+| lint | 通过（exit 0） | 我方源码 0 error / 0 warning |
+| test | 通过 | 测试文件 22 passed (22)；Tests 312 passed (312)；0 failed、0 skipped |
+| build | 通过（exit 0） | 壁纸产物 311.63 kB 打包成功 |
 
-基线保护核对：
-- 原有 310 项全部保留并通过，无失败、无跳过；未删除、跳过或弱化任何原有断言。
-- 本轮无新增测试（P1 视觉编码尚未开始）；新增测试留待 P1 提交时单列统计。
-- M3.1 pending 半成品测试继续不参与执行，不在 21 个运行文件之列。
-- 工作区未修改任何测试文件。
+基线保护：原有 310 项全部保留，无删除/跳过/弱化；本轮新增 2 例单独统计，基线 310 + 新增 2 = 312，测试文件 21 → 22；pending 半成品测试仍不参与。
 
-复验中处理的工程卫生问题：lint 首轮报错全部来自被忽略的复刻标杆目录（eslint 不读 .gitignore，仍扫描其 js/jsx）。已在 eslint 配置 ignores 增加复刻目录，未改动既有规则、全局变量或我方源码；重跑 lint exit 0。
+## 5. 待完成 / 待验证（如实标注）
 
-## 2. 必须项 B：提交边界收口
+- Electron 实跑截图未完成：设备桌面会话暂停，未能启动 Electron 截取真实窗口画面；§3 裁切结论来自本地图像处理预览，不是 Electron 运行截图。会话恢复后补 V1 桌面全景实跑截图，与标杆对照确认主体位置、清晰度与兜底回退。
+- 待核验：Electron 打包后资源 URL 加载；1080p 下丝带与桌面图标的叠压可读性；Remotion 链路资源/字体留 M5。
+- 浅色壁纸为 P2，本轮未入库。
 
-提交划分：
-- 工程卫生提交（已提交）：.gitignore（忽略复刻目录）、eslint 配置（lint 忽略复刻目录）。隔离工程卫生，不含视觉代码、不含文档。
-- 文档归档提交（本次）：交接稿、路线 A round1/round2 方案归档、工作区隔离报告、旧稿快照。文档与视觉代码分开。
+## 6. 边界核对
 
-保留未提交的未验收 P1-1 草稿（未混入工程卫生或文档提交，不视为 P1-1 成果）：
-- HostWallpaper.tsx（位图 + CSS 兜底草稿）
-- win11-default.jpg（检索候选图，475400 字节，非最终素材）
-- vite-env.d.ts（位图 import 类型声明；必要性已由本轮 typecheck 间接确认，随 P1-1 正式接入复核生效情况）
+未改 M3.1 八份保护文件；未改 Runtime / WM / AppDefinition / ThemeSpec / Story Schema；未接入复刻 Redux / Firebase / 网络服务 / 大型 UI 库；未实现 XP / 7 / 10 视觉；未提前宣布 M2.5 完成。
 
-后续提交约束：P1 视觉提交只含明确授权的 Win11 Host 视觉文件与必要资源映射；每次提交前后复校 M3.1 八份保护文件；候选壁纸在替换为白名单深色壁纸并通过核验前，不得提交为正式成果。
+## 7. 下一步
 
-## 3. M3.1 八份保护文件复校（提交前 / 工程卫生提交后）
-
-校验方式：工作区哈希对比 checkpoint + 逐文件计 diff 行数。两轮复校总 diff 0 行，八文件均不在改动清单中。
-
-| # | 保护文件 | 提交前 | 提交后 | 结果 |
-|---|---|---|---|---|
-| 1 | previewState.ts | 0 | 0 | MATCH |
-| 2 | story-runtime/index.ts | 0 | 0 | MATCH |
-| 3 | story-runtime/reducer.ts | 0 | 0 | MATCH |
-| 4 | story-runtime/aggregateReducer.ts | 0 | 0 | MATCH |
-| 5 | story-runtime/lifecycle.ts | 0 | 0 | MATCH |
-| 6 | story-runtime/lifecycle.test.ts.pending | 0 | 0 | MATCH |
-| 7 | story-schema/schema.ts | 0 | 0 | MATCH |
-| 8 | story-schema/sample.test.ts | 0 | 0 | MATCH |
-
-## 4. 冻结边界未触碰
-
-未修改 Runtime、WM、AppRegistry/AppDefinition、State-Command-Event 语义、桌面预览纯函数、ThemeSpec 字段形状、Story Schema；未接真实互联网/AI API/磁盘/远程协议；未引入复刻 Redux/Firebase/网络服务/大型 UI 库；未实现 XP/7/10 视觉。
-
-## 5. 开工条件核对表
-
-| 开工条件 | 状态 |
-|---|---|
-| Git 分支与状态记录 | 通过 |
-| M3.1 checkpoint 保全（8/8 MATCH，0 行 diff，前后两轮） | 通过 |
-| 壁纸草稿处置（保留为 P1-1 起点，未当最终素材） | 通过 |
-| 复刻目录隔离（.gitignore + eslint ignores 双重排除） | 通过 |
-| 视觉/后端路径隔离（无交集） | 通过 |
-| 冻结契约保护（无 Runtime/WM/Definition/Schema 变更） | 通过 |
-| 310 基线复验（四件套全绿，310 passed，无跳过/弱化） | 本轮通过 |
-| 提交边界收口（工程卫生/文档/视觉草稿三分，草稿未提交） | 本轮完成 |
-
-## 6. 结论与待办
-
-开工条件：已满足必须项 A、B，等待复核本确认报告后再启动 P1-1～P1-5。
-
-待复核通过后顺序：P1-1 壁纸位图收口 → P1-2 图标素材映射 → P1-3 任务栏/菜单/窗口样式对齐 → P1-4 六列网格与清单分离 → P1-5 工程卫生与来源登记；Gate D 以 V1～V4 实跑截图闭环验收，P0 清零方算收口。
-
-备注：四件套结果为执行体在本地工作区实跑记录；复核方尚未独立访问仓库或执行命令。
+待 P1-1 实跑截图复核通过后，顺序进入 P1-2 本地图标白名单与统一映射，P1-3 任务栏/菜单/窗口样式对齐，P1-4 六列网格与清单分离，P1-5 工程卫生与来源登记；Gate D 以 V1～V4 实跑截图闭环验收。
