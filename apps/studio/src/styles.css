@@ -593,18 +593,21 @@ body {
   text-align: left;
   padding: 8px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--ctrl-radius, 8px);
   background: transparent;
   color: #1e1e1e;
   font-size: 13px;
   cursor: pointer;
 }
 [data-theme="windows-11"] .ai-conv:hover {
-  background: rgba(0, 120, 212, 0.08);
+  background: var(--ctrl-hover, rgba(0, 120, 212, 0.08));
 }
 [data-theme="windows-11"] .ai-conv.active {
-  background: rgba(0, 120, 212, 0.14);
-  color: #0078d4;
+  background: var(--ctrl-selected, rgba(0, 120, 212, 0.16));
+  color: var(--ctrl-accent, #0078d4);
+}
+[data-theme="windows-11"] .ai-conv:focus-visible {
+  outline: 1px solid var(--ctrl-accent, #0078d4);
 }
 [data-theme="windows-11"] .ai-conv-item-title {
   display: block;
@@ -659,8 +662,8 @@ body {
 }
 [data-theme="windows-11"] .ai-block-text {
   padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
+  border-radius: var(--ctrl-radius, 8px);
+  border: 1px solid var(--ctrl-border, #e5e7eb);
   font-size: 13px;
   line-height: 19px;
   white-space: pre-wrap;
@@ -716,13 +719,17 @@ body {
 [data-theme="windows-11"] .ai-input {
   flex: 1;
   resize: none;
-  border: 1px solid #d6d6d6;
-  border-radius: 8px;
+  border: 1px solid var(--ctrl-border, #e5e7eb);
+  border-radius: var(--ctrl-radius, 8px);
   padding: 8px 10px;
   font-size: 13px;
   font-family: inherit;
   background: #ffffff;
   color: #1e1e1e;
+}
+[data-theme="windows-11"] .ai-input:focus-visible {
+  outline: none;
+  border-color: var(--ctrl-accent, #0078d4);
 }
 [data-theme="windows-11"] .ai-input::placeholder {
   color: #8c96a5;
@@ -731,14 +738,17 @@ body {
   flex-shrink: 0;
   padding: 8px 14px;
   border: 0;
-  border-radius: 8px;
-  background: #0078d4;
+  border-radius: var(--ctrl-radius, 8px);
+  background: var(--ctrl-accent, #0078d4);
   color: #ffffff;
   font-size: 13px;
   cursor: pointer;
 }
 [data-theme="windows-11"] .ai-send:hover {
   background: #106ebe;
+}
+[data-theme="windows-11"] .ai-send:active {
+  background: #0b5cab;
 }
 
 /* ============ Browser（Win11 作用域） ============ */
@@ -776,18 +786,21 @@ body {
   max-width: 140px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--ctrl-radius, 8px) var(--ctrl-radius, 8px) 0 0;
   background: transparent;
   color: #1e1e1e;
   font-size: 12px;
   cursor: pointer;
 }
 [data-theme="windows-11"] .br-tab:hover {
-  background: rgba(0, 120, 212, 0.08);
+  background: var(--ctrl-hover, rgba(0, 120, 212, 0.08));
 }
 [data-theme="windows-11"] .br-tab.active {
   background: #ffffff;
-  color: #0078d4;
+  color: var(--ctrl-accent, #0078d4);
+}
+[data-theme="windows-11"] .br-tab:focus-visible {
+  outline: 1px solid var(--ctrl-accent, #0078d4);
 }
 [data-theme="windows-11"] .br-tab-title {
   overflow: hidden;
@@ -807,7 +820,7 @@ body {
   cursor: pointer;
 }
 [data-theme="windows-11"] .br-tab-add:hover {
-  background: rgba(0, 120, 212, 0.08);
+  background: var(--ctrl-hover, rgba(0, 120, 212, 0.08));
 }
 
 /* 地址栏 */
@@ -821,13 +834,17 @@ body {
 [data-theme="windows-11"] .br-address {
   flex: 1;
   min-width: 0;
-  border: 1px solid #d6d6d6;
-  border-radius: 8px;
+  border: 1px solid var(--ctrl-border, #e5e7eb);
+  border-radius: var(--ctrl-radius, 8px);
   padding: 7px 10px;
   font-size: 13px;
   font-family: inherit;
   background: #f3f3f3;
   color: #1e1e1e;
+}
+[data-theme="windows-11"] .br-address:focus-visible {
+  outline: none;
+  border-color: var(--ctrl-accent, #0078d4);
 }
 [data-theme="windows-11"] .br-address::placeholder {
   color: #8c96a5;
@@ -837,14 +854,17 @@ body {
   width: 30px;
   height: 30px;
   border: 0;
-  border-radius: 8px;
-  background: #0078d4;
+  border-radius: var(--ctrl-radius, 8px);
+  background: var(--ctrl-accent, #0078d4);
   color: #ffffff;
   font-size: 14px;
   cursor: pointer;
 }
 [data-theme="windows-11"] .br-go:hover {
   background: #106ebe;
+}
+[data-theme="windows-11"] .br-go:active {
+  background: #0b5cab;
 }
 
 /* 页面区 */
@@ -957,14 +977,17 @@ body {
   width: 30px;
   height: 30px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--ctrl-radius, 8px);
   background: transparent;
   color: #1e1e1e;
   font-size: 14px;
   cursor: pointer;
 }
 [data-theme="windows-11"] .fe-up:hover {
-  background: rgba(0, 120, 212, 0.08);
+  background: var(--ctrl-hover, rgba(0, 120, 212, 0.08));
+}
+[data-theme="windows-11"] .fe-up:focus-visible {
+  outline: 1px solid var(--ctrl-accent, #0078d4);
 }
 [data-theme="windows-11"] .fe-path {
   flex: 1;
@@ -998,14 +1021,14 @@ body {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--ctrl-radius, 8px);
   cursor: pointer;
 }
 [data-theme="windows-11"] .fe-entry:hover {
-  background: rgba(0, 120, 212, 0.08);
+  background: var(--ctrl-hover, rgba(0, 120, 212, 0.08));
 }
 [data-theme="windows-11"] .fe-entry.selected {
-  background: rgba(0, 120, 212, 0.16);
+  background: var(--ctrl-selected, rgba(0, 120, 212, 0.16));
 }
 [data-theme="windows-11"] .fe-icon {
   flex-shrink: 0;
@@ -1129,10 +1152,14 @@ body {
 [data-theme="windows-11"] .rc-scale,
 [data-theme="windows-11"] .rc-action {
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--ctrl-radius, 8px);
   padding: 6px 12px;
   font-size: 12px;
   cursor: pointer;
+}
+[data-theme="windows-11"] .rc-scale:focus-visible,
+[data-theme="windows-11"] .rc-action:focus-visible {
+  outline: 1px solid var(--ctrl-accent, #0078d4);
 }
 [data-theme="windows-11"] .rc-scale {
   background: #ececec;
@@ -1141,13 +1168,25 @@ body {
 [data-theme="windows-11"] .rc-scale:hover {
   background: #e2e2e2;
 }
+[data-theme="windows-11"] .rc-scale:active {
+  background: #d8d8d8;
+}
 [data-theme="windows-11"] .rc-connect {
-  background: #0078d4;
+  background: var(--ctrl-accent, #0078d4);
   color: #ffffff;
+}
+[data-theme="windows-11"] .rc-connect:hover {
+  background: #106ebe;
+}
+[data-theme="windows-11"] .rc-connect:active {
+  background: #0b5cab;
 }
 [data-theme="windows-11"] .rc-disconnect {
   background: #fde7e5;
   color: #c42b1c;
+}
+[data-theme="windows-11"] .rc-disconnect:hover {
+  background: #fbe0dd;
 }
 
 /* ===== Remote 内 XP 桌面静态占位（xp-ph-*，独立作用域；非正式 windows-xp 主题，留 M2.3） ===== */

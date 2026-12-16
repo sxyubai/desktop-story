@@ -118,6 +118,11 @@ export function HostStage({ story, frame, registry, scale }: HostStageProps) {
         width: theme.stage.width,
         height: theme.stage.height,
         fontFamily: theme.fontFamily,
+        ["--ctrl-radius" as string]: tokens.controls.radius,
+        ["--ctrl-border" as string]: tokens.controls.border,
+        ["--ctrl-accent" as string]: tokens.controls.accent,
+        ["--ctrl-hover" as string]: tokens.controls.hover,
+        ["--ctrl-selected" as string]: tokens.controls.selected,
       }}
     >
       <HostDesktop
