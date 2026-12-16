@@ -29,6 +29,10 @@ export interface Win11ThemeTokens {
     height: number;
     background: string;
     iconSize: number;
+    /** 任务栏图标按钮盒尺寸（正方形）。 */
+    buttonSize: number;
+    /** 任务栏图标按钮圆角。 */
+    buttonRadius: string;
     gap: number;
     activeIndicator: string;
   };
@@ -115,15 +119,17 @@ export const win11Tokens: Win11ThemeTokens = {
     height: 48,
     background: "rgba(24, 24, 24, 0.72)",
     iconSize: 28,
+    buttonSize: 38,
+    buttonRadius: "4px",
     gap: 8,
     activeIndicator: "rgba(0, 120, 212, 0.55)",
   },
   startMenu: {
     background: "rgba(32, 32, 32, 0.92)",
     border: "rgba(255, 255, 255, 0.08)",
-    radius: "10px",
+    radius: "8px",
     shadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-    width: 520,
+    width: 640,
     gap: 10,
   },
   window: {

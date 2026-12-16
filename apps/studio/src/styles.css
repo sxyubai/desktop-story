@@ -385,6 +385,20 @@ body {
 [data-theme="windows-11"] .host-start-button.open {
   background: var(--win11-hover);
 }
+[data-theme="windows-11"] .host-taskbar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 200px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--win11-muted);
+}
+[data-theme="windows-11"] .host-taskbar-search-text {
+  font-size: 12px;
+}
 [data-theme="windows-11"] .host-taskbar-items {
   display: flex;
   align-items: center;
@@ -396,10 +410,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
   border: 0;
-  border-radius: 8px;
   background: transparent;
   color: var(--win11-foreground);
   cursor: pointer;
@@ -434,8 +445,18 @@ body {
   color: var(--win11-foreground);
 }
 [data-theme="windows-11"] .host-tray-clock {
-  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
   text-align: right;
+}
+[data-theme="windows-11"] .host-tray-time {
+  font-size: 12px;
+}
+[data-theme="windows-11"] .host-tray-date {
+  font-size: 11px;
+  color: var(--win11-muted);
 }
 
 /* Win11 窗口壳覆盖（仅作用域内，不改 XP 全局 .win-* 旧样式） */
@@ -480,30 +501,64 @@ body {
   bottom: 56px;
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  padding: 24px;
   color: var(--win11-foreground);
   z-index: 46;
 }
+[data-theme="windows-11"] .host-start-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--win11-muted);
+  margin-bottom: 16px;
+}
+[data-theme="windows-11"] .host-start-search-placeholder {
+  font-size: 12px;
+}
 [data-theme="windows-11"] .host-start-section {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
+}
+[data-theme="windows-11"] .host-start-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
 }
 [data-theme="windows-11"] .host-start-section-title {
   font-size: 12px;
   color: var(--win11-muted);
-  margin-bottom: 10px;
+}
+[data-theme="windows-11"] .host-start-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--win11-muted);
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+[data-theme="windows-11"] .host-start-link:hover {
+  background: var(--win11-hover);
 }
 [data-theme="windows-11"] .host-start-pinned {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
 }
 [data-theme="windows-11"] .host-start-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 10px;
+  padding: 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: var(--win11-foreground);
   cursor: pointer;
@@ -514,6 +569,42 @@ body {
 [data-theme="windows-11"] .host-start-tile-label {
   font-size: 12px;
   text-align: center;
+}
+[data-theme="windows-11"] .host-start-recommended {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+[data-theme="windows-11"] .host-start-rec-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--win11-foreground);
+  cursor: pointer;
+}
+[data-theme="windows-11"] .host-start-rec-item:hover {
+  background: var(--win11-hover);
+}
+[data-theme="windows-11"] .host-start-rec-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+[data-theme="windows-11"] .host-start-rec-name {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-theme="windows-11"] .host-start-rec-time {
+  font-size: 11px;
+  color: var(--win11-muted);
 }
 [data-theme="windows-11"] .host-start-placeholder {
   font-size: 12px;

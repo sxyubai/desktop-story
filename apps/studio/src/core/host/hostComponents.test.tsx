@@ -5,6 +5,7 @@ import type { DesktopIcon } from "@dss/core";
 import { HostStartMenu } from "./HostStartMenu";
 import { HostOverlayLayer } from "./HostOverlayLayer";
 import { HostDesktopIconLayer } from "./HostDesktopIconLayer";
+import { SystemTray } from "./SystemTray";
 
 const noop = () => {};
 
@@ -31,9 +32,23 @@ describe("Host 浮层结构", () => {
 });
 
 describe("Host 开始菜单", () => {
-  it("含推荐区占位文案（待甲方取舍）", () => {
+  it("含顶部搜索占位框、所有应用入口与推荐条目", () => {
     const html = renderToString(<HostStartMenu tokens={win11Tokens} onMouseDown={noop} />);
+    expect(html).toContain("搜索应用、设置和文档");
+    expect(html).toContain("所有应用");
     expect(html).toContain("推荐");
+    expect(html).toContain("草案.md");
+    expect(html).toContain("示例文章");
+  });
+});
+
+describe("Host 托盘", () => {
+  it("时钟按空白拆成时间与日期双行（兼容多空格）", () => {
+    const html = renderToString(
+      <SystemTray tokens={win11Tokens} clock="2026/12/16  21:30" />,
+    );
+    expect(html).toContain("21:30");
+    expect(html).toContain("2026/12/16");
   });
 });
 

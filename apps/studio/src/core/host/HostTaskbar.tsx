@@ -35,6 +35,13 @@ export function HostTaskbar({
     >
       <div className="host-taskbar-center" style={{ gap: tokens.taskbar.gap }}>
         <StartButton open={startOpen} onToggle={onToggleStart} />
+        <div className="host-taskbar-search" role="search" aria-label="搜索">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <line x1="15" y1="15" x2="20" y2="20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          <span className="host-taskbar-search-text">搜索</span>
+        </div>
         <TaskbarWindowItems tokens={tokens} items={items} onTaskbarClick={onTaskbarClick} />
       </div>
       <SystemTray tokens={tokens} clock={clock} />

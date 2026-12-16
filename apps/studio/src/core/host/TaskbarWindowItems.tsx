@@ -19,6 +19,11 @@ export function TaskbarWindowItems({ tokens, items, onTaskbarClick }: TaskbarWin
           className={`host-taskbar-item${item.active ? " active" : ""}${
             item.status === "minimized" ? " minimized" : ""
           }`}
+          style={{
+            width: tokens.taskbar.buttonSize,
+            height: tokens.taskbar.buttonSize,
+            borderRadius: tokens.taskbar.buttonRadius,
+          }}
           onClick={() => onTaskbarClick(item)}
           aria-label={item.title}
         >
