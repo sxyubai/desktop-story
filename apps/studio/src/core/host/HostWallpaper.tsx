@@ -1,12 +1,12 @@
 import type { Win11ThemeTokens } from "@dss/theme-runtime";
+import wallpaperUrl from "../../assets/wallpapers/win11-dark.jpg";
 
 type WallpaperTokens = Win11ThemeTokens["wallpaper"];
 
 /**
- * 由壁纸 Token 计算多层 CSS 背景（顶层→底层）：
+ * 兜底多层 CSS 渐变（位图加载失败 / 回退时使用）：
  * 边缘压暗 → 斜向丝带高光 → 右上青光团 → 右中主光团 → 中央柔光 → 深蓝底渐变。
- * 配色 / 层次归 tokens.wallpaper 权威；纯 CSS 第一步，位图增强留后续可选方案。
- * 光团锚点偏右中，左侧与边缘压暗，对标 ref-m2-11 的深蓝丝带氛围。
+ * 配色 / 层次归 tokens.wallpaper 权威；保留供回退路径与视觉测试引用。
  */
 export function wallpaperBackground(w: WallpaperTokens): string {
   const base = `linear-gradient(180deg, ${w.stops
@@ -20,9 +20,14 @@ export function wallpaperBackground(w: WallpaperTokens): string {
   return `${edge}, ${ribbon}, ${upperOrb}, ${mainOrb}, ${glow}, ${base}`;
 }
 
-/** Host 壁纸背景层；渐变档位与柔光层次取自 tokens.wallpaper。 */
+/** Host 壁纸背景层：深色丝带位图 cover 居中铺满，下层保留 CSS 兜底渐变；位图加载失败时回退兜底。 */
 export function HostWallpaper({ tokens }: { tokens: Win11ThemeTokens }) {
   return (
-    <div className="host-wallpaper" style={{ background: wallpaperBackground(tokens.wallpaper) }} />
+    <div
+      className="host-wallpaper"
+      style={{
+        backgroundImage: `url(${wallpaperUrl}), ${wallpaperBackground(tokens.wallpaper)}`,
+      }}
+    />
   );
 }

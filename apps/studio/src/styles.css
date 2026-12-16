@@ -327,6 +327,12 @@ body {
   inset: 0;
 }
 
+[data-theme="windows-11"] .host-wallpaper {
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+}
+
 /* 桌面图标 */
 [data-theme="windows-11"] .host-icon {
   position: absolute;
