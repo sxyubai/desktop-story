@@ -350,8 +350,15 @@ body {
   align-items: center;
   justify-content: center;
 }
-[data-theme="windows-11"] .host-icon-glyph svg {
+[data-theme="windows-11"] .host-icon-glyph svg,
+[data-theme="windows-11"] .host-icon-glyph img {
   display: block;
+  object-fit: contain;
+}
+[data-theme="windows-11"] .host-taskbar-item img,
+[data-theme="windows-11"] .host-start-tile img,
+[data-theme="windows-11"] .host-start-rec-item img {
+  object-fit: contain;
 }
 [data-theme="windows-11"] .host-icon-label {
   font-size: 12px;
