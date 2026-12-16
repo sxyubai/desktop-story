@@ -20,14 +20,29 @@ export function wallpaperBackground(w: WallpaperTokens): string {
   return `${edge}, ${ribbon}, ${upperOrb}, ${mainOrb}, ${glow}, ${base}`;
 }
 
-/** Host 壁纸背景层：深色丝带位图 cover 居中铺满，下层保留 CSS 兜底渐变；位图加载失败时回退兜底。 */
-export function HostWallpaper({ tokens }: { tokens: Win11ThemeTokens }) {
+interface HostWallpaperProps {
+  tokens: Win11ThemeTokens;
+  /** 位图地址；缺省取打包资源。传入空串模拟资源缺失，验证兜底层回退。 */
+  wallpaperSrc?: string;
+}
+
+/**
+ * Host 壁纸背景层：下层为恒在的 CSS 兜底渐变，上层为深色丝带位图；
+ * 位图缺失 / 加载失败时上层透明，露出下层渐变，两层同尺寸 absolute，布局不偏移。
+ */
+export function HostWallpaper({ tokens, wallpaperSrc = wallpaperUrl }: HostWallpaperProps) {
   return (
-    <div
-      className="host-wallpaper"
-      style={{
-        backgroundImage: `url(${wallpaperUrl}), ${wallpaperBackground(tokens.wallpaper)}`,
-      }}
-    />
+    <div className="host-wallpaper">
+      <div
+        className="host-wallpaper-fallback"
+        style={{ background: wallpaperBackground(tokens.wallpaper) }}
+      />
+      {wallpaperSrc ? (
+        <div
+          className="host-wallpaper-image"
+          style={{ backgroundImage: `url(${wallpaperSrc})` }}
+        />
+      ) : null}
+    </div>
   );
 }

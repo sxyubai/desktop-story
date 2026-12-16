@@ -327,7 +327,10 @@ body {
   inset: 0;
 }
 
-[data-theme="windows-11"] .host-wallpaper {
+[data-theme="windows-11"] .host-wallpaper-fallback,
+[data-theme="windows-11"] .host-wallpaper-image {
+  position: absolute;
+  inset: 0;
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center;
