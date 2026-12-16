@@ -12,6 +12,7 @@ const ignores = [
   "engine/**",
   "xp_web/**",
   "render/**",
+  "_reference/**",
 ];
 
 export default [
