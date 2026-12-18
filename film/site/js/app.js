@@ -325,14 +325,30 @@
     subtitle.style.opacity = sub[1].toFixed(3);
 
     /* ============ 现代线 ============ */
-    if (t >= T.toastIn && t < T.qqOpen + 0.12) {
-      let y = 0, op = 1;
-      if (t < T.toastIn + 0.24) { const p = easeOut(ramp(t, T.toastIn, T.toastIn + 0.24)); y = (1 - p) * 22; op = p; }
-      if (t >= T.toastClick) { const p = ramp(t, T.toastClick, T.toastClick + 0.12); op = 1 - p; y = p * 8; }
-      toast.style.display = 'flex';
-      toast.style.opacity = op.toFixed(3);
-      toast.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
-    } else { toast.style.display = 'none'; }
+    /* toasts 数组：可多条通知（每条最多 4s；target=toast 的 click 可提前关掉当前这条） */
+    {
+      const tss = TL.toasts || (TL.T.toastIn != null ? [{ at: TL.T.toastIn }] : []);
+      const toastClicks = (TL.clickTargets || []).filter(c => c.target === 'toast').map(c => c.at);
+      let actToast = null;
+      for (let i = 0; i < tss.length; i++) {
+        const st = tss[i].at; const en = Math.min(tss[i + 1] ? tss[i + 1].at : Infinity, st + 4);
+        if (t >= st && t < en) { actToast = tss[i]; break; }
+      }
+      if (actToast) {
+        let y = 0, op = 1;
+        if (t < actToast.at + 0.24) { const p = easeOut(ramp(t, actToast.at, actToast.at + 0.24)); y = (1 - p) * 22; op = p; }
+        const click = toastClicks.find(c => c >= actToast.at && c < actToast.at + 4);
+        if (click != null && t >= click) { const p = ramp(t, click, click + 0.12); op = 1 - p; y = p * 8; }
+        if (actToast.title || actToast.body) {
+          const tt = document.querySelector('.toast-title'), tb = document.querySelector('.toast-body');
+          if (tt && actToast.title) tt.textContent = actToast.title;
+          if (tb && actToast.body) tb.textContent = actToast.body;
+        }
+        toast.style.display = 'flex';
+        toast.style.opacity = op.toFixed(3);
+        toast.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
+      } else { toast.style.display = 'none'; }
+    }
 
     if (t >= T.gptOpen) {
       const p = easeOut(ramp(t, T.gptOpen, T.gptOpen + 0.25));

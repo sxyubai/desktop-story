@@ -91,6 +91,7 @@ export function compileStory(story) {
     reply2Start: null, reply2: [],
     gptReplies: [], gptThinks: [], gptSends: [], userTexts: [],
     onlineEvents: [],
+    toasts: [],
     theme: (story.meta && story.meta.theme) || 'dark',
     selfXpName,
     windows: story.windows || {},
@@ -194,7 +195,8 @@ export function compileStory(story) {
         TL.gptThinks.push([at, b.until]);
         break;
       case 'toast':
-        TL.T.toastIn = at;
+        TL.toasts.push({ at, title: b.title || '', body: b.body || '' });
+        if (TL.toasts.length === 1) TL.T.toastIn = at;
         otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'toast' });
         break;
       case 'online':

@@ -156,7 +156,6 @@ export function validateStory(story) {
   if ((counts.gpt_reply || 0) > 2) errors.push('gpt_reply 最多 2 段（当前渲染器限制）');
   if ((counts.typing_indicator || 0) > 2) errors.push('typing_indicator 最多 2 段（当前渲染器限制）');
   if ((counts.world_switch || 0) > 1) errors.push('world_switch 最多 1 次');
-  if ((counts.toast || 0) > 1) errors.push('toast 最多 1 次');
 
   if (story.cursor != null && story.cursor.length) story.cursor.forEach((k, i) => {
     if (!Array.isArray(k) || k.length !== 3 || !k.every(isNum)) errors.push(`cursor[${i}] 必须是 [时间, x, y] 三个数字`);

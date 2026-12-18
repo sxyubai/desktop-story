@@ -487,6 +487,13 @@ window.TL = {
       "online": true
     }
   ],
+  "toasts": [
+    {
+      "at": 2.6,
+      "title": "陈屿",
+      "body": "北哥，在吗。"
+    }
+  ],
   "theme": "dark",
   "selfXpName": "北",
   "windows": {},
