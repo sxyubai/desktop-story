@@ -22,6 +22,7 @@ film/stories/ep01_first60.json   （人 / AI 写的动作清单）
 - 冒烟：`shot.mjs --times 17.95,33.3` 截出来的两帧与编译前完全一致（文件字节数相同）。
 - 回归测试：`node film/engine/test.mjs` → **17 项全过**。
 - **引擎 v0.4（2026-12-19 晚）**：① **props 全量化**：89 个键 / 89 个 `data-prop` 节点（桌面图标/天气、现代 QQ 全部会话、ChatGPT 全部侧栏条目 + placeholder/thinking/thought、QQ2009 全部好友/分组/按钮/工具条、聊天窗工具条等）；② **模板注册表** `templates.mjs`：9 个模板组件（win11.desktop/toast/qq/gpt、xp.desktop/qq-panel/qq-chat、ime.modern/ime.legacy）+ `PROP_DEFAULTS` + `ANCHOR_NAMES` + `CLICK_POINTS`；校验器对未登记 props 键发警告，测试校验注册表与 app.js 同步；③ **自动鼠标寻址**：剧本省略 `cursor` → `autoCursor=true` + `clickTargets`；`app.js` 的 `autoMouseAt` 按 `click.target` → `CLICK_POINTS` 自动走位（起点 `cursorStart`，提前 0.5–0.9s easeInOut 到位）；④ GPT 流式稍快（reply1 16.70–20.30、reply2 23.93–30.28、think 26.13–27.58）；打字再放慢（iv .085，8.95→15.60，后续顺延；回复段压缩保持 60s）。
+- **引擎 v1.14（A1 续）**：`world_switch` 数组化 —— `TL.worldSwitches` 每条 `{at, to, fx}`，`to` 可为 `xp`（切到 XP）或 `w11`（切回现代），可多次来回切换（不再限制 1 次）；`app.js` 按数组逐条渲染故障抖动 / 闪白 / 黑场 / 淡出，当前世界取最后一条 `at ≤ t` 的切换；旧 `T.glitch/flashWhite/black/xpOn/xpFull` 只保留第一次切换的值作兼容。测试 24 项。
 - **2026-12-18 样片 v2 修订（按主人反馈）**：放慢打字（长句 8.95→11.45、搜狗字母 ×0.085/×0.11、老输入法 ×0.16）→ 后续时间整体重排；字幕 15→4 条；取消 AI 流式轻响；占位符「询问任何问题」只在未聚焦时显示、聚焦/有字后消失；QQ toast 重做为现代 QQ 提示框 · 浅色主题（左上小 logo+QQ、右上 … ✕、下方圆头像+昵称+内容）；XP 任务栏按钮顶部不再悬空、颜色变浅。回归测试 10 项全过。
 - **2026-12-19 引擎 v0.3（props 化）**：`story.props`（13 个键）→ `TL.props`；模板里 18 个文本节点加了 `data-prop="key"`，`app.js` 启动时 `applyProps()` 用 props 覆盖文字（`window.__applyProps()` 可手动重绑）。实测把 `props["toast.title"]` 改成「测试·陈屿」、`props["qq.contact"]` 改成「测试联系人」后，通知标题与现代 QQ 联系人名同步变化（见 `out/previews/props测试_改toast标题.png`）。另外：`subtitle` 的 `until` 现在可省略 → 编译器按字数自动估时长（每字 0.17s，夹在 1.4–4.2s；`dur` 优先）。测试 13 项全过。
 - **引擎 v1.4–v1.6（Max 轮）**：C1 锚点启动时实测 DOM（ANCHOR_POINTS / REG.clickAnchors）；gptSends/gptReplies/gptThinks/userTexts/typingIndicators 通用数组；meta.theme 切 dark/light；windows + window_drag；模板必需 props 契约；字幕重叠/阅读速度/事件超 duration lint；TL.selfXpName；可选模板装配；autoSchedule：type.times 相对偏移、beat focus 自动镜头、overlap 重叠；测试 21 项、CI 8/8。
@@ -86,7 +87,7 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 | `typing_indicator` | `at, until` | 「对方正在输入…」→ `TL.typingInd1/2` |
 | `click` | `at, target` | 鼠标点击：`toast`→`toastClick`；`qq.input`（第 1/2 次）→`qqClick/qqClick2`；`gpt.input`→`gptClick`；`taskbar.qq`→`qqBackClick`；`taskbar.gpt` 只出鼠标声。每次点击进 `TL.clicks` + 鼠标点击音效 |
 | `open` | `at, app: qq\|gpt\|qq2009\|qq2009.chat` | 窗口出现 → `T.qqOpen / gptOpen / panelIn / chatIn` |
-| `world_switch` | `at, to: "xp", fx: {glitchAt, whiteAt, blackAt, fullAt}` | 现代 → XP 的故障转场 → `T.xpOn/glitch/flashWhite/black/xpFull`；配 glitch + 开机和弦 |
+| `world_switch` | `at, to: "xp"\|"w11", fx: {glitchAt, whiteAt, blackAt, fullAt}` | 世界切换（可多次）：`to: xp` 切到 XP，`to: w11` 切回现代 → `TL.worldSwitches` 数组每条 `{at, to, fx}`；每次配 glitch + 开机和弦。旧 `T.xpOn/glitch/flashWhite/black/xpFull` 仅保留第一次切换的值作兼容 |
 | `fade` | `at, until` | 结尾淡黑 → `T.fadeOut` / `T.fadeUntil` |
 | `heartbeat` | `at, gain?` | 心跳音效事件（默认 gain 0.30） |
 
@@ -159,7 +160,7 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 2. **模板还是固定的**：`site/index.html` 的**结构**（窗口、布局、控件）仍是手写单页，只把 13 个文字键 props 化了；ChatGPT 侧栏其余条目、现代 QQ 其他会话、XP 好友列表其余名字、UI 工具条等仍写死。没有模板注册表，也不是新故事自动可用；`cast` / `title` 仍只登记。
 3. **鼠标坐标仍是手写像素**（`cursor` 关键帧）；`click.target` 只决定 T 字段与音效，不负责把光标移过去。→ 下一步做 **锚点寻址**。
 4. **动作只覆盖已拍 60 秒**：新界面（XP 图片查看器、浏览器网页、QQ 群聊、记事本、视频播放器、相册网页…）还没有模板和动作；ToDesk 嵌套、KOOK 更没做。
-5. **单实例假设**：`gpt_reply` ≤ 2 段、`typing_indicator` ≤ 2、`world_switch` ≤ 1、`toast` ≤ 1、`online` ≤ 1、gpt 发送 ≤ 2 次；超过会被校验拦截（app.js 目前就这么写）。
+5. **部分固定槽位**：`gpt_reply` ≤ 2 段、`typing_indicator` ≤ 2 段；超过会被校验拦截（旧字段 `reply1/reply2`、`typingInd1/typingInd2` 只保留前两段）。`toast` / `online` / `world_switch` 已数组化（`TL.toasts` / `TL.onlineEvents` / `TL.worldSwitches`），可写多条。
 6. **音效合成器还带写死形状**：`make_glitch()` 按 34.5s 硬写 1.9 秒；`make_boot()`、`make_heartbeat()` 同理（时间从事件表来，波形本身与时间无关）。
 7. **没做给豆包的自动修复回路**：`make.mjs` 会把中文错误打在控制台，可以把它原样回传给模型让它改；自动循环/重试还没包起来。
 8. **镜头只会“整屏缩放+平移”**：没有景深/模糊、没有多镜头叠化；`focus` 只能选内置锚点（不能写任意选择器/像素坐标）；焦点被夹边后不保证居中。

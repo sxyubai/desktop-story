@@ -133,7 +133,7 @@ export function validateStory(story) {
         break;
       }
       case 'world_switch': {
-        if (b.to !== 'xp') errors.push(tag + '：目前 world_switch 只支持 to: xp');
+        if (!['xp', 'w11'].includes(b.to)) errors.push(tag + '：world_switch.to 只能是 xp（切到 XP）或 w11（切回现代）');
         const fx = b.fx || {};
         if (!['glitchAt', 'whiteAt', 'blackAt', 'fullAt'].every((k) => isNum(fx[k]))) errors.push(tag + '：fx 需要 glitchAt / whiteAt / blackAt / fullAt');
         else if (!(fx.glitchAt < fx.whiteAt && fx.whiteAt < fx.blackAt && fx.blackAt <= b.at && b.at < fx.fullAt)) errors.push(tag + '：fx 时间顺序应为 glitchAt < whiteAt < blackAt ≤ at < fullAt');
@@ -155,7 +155,6 @@ export function validateStory(story) {
 
   if ((counts.gpt_reply || 0) > 2) errors.push('gpt_reply 最多 2 段（当前渲染器限制）');
   if ((counts.typing_indicator || 0) > 2) errors.push('typing_indicator 最多 2 段（当前渲染器限制）');
-  if ((counts.world_switch || 0) > 1) errors.push('world_switch 最多 1 次');
 
   if (story.cursor != null && story.cursor.length) story.cursor.forEach((k, i) => {
     if (!Array.isArray(k) || k.length !== 3 || !k.every(isNum)) errors.push(`cursor[${i}] 必须是 [时间, x, y] 三个数字`);

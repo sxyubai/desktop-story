@@ -170,4 +170,39 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   ok('autoSchedule C2：type.times 相对偏移 / beat.focus 自动镜头 / overlap 重叠');
 }
 
+// 10) A1：world_switch 数组化（可多次切换；旧 T.* 字段只反映第一次切换）
+{
+  assert.ok(Array.isArray(timeline.worldSwitches));
+  assert.deepEqual(timeline.worldSwitches, [{ at: 36.5, to: 'xp', fx: { glitchAt: 35, whiteAt: 35.85, blackAt: 36.22, fullAt: 37 } }]);
+  assert.equal(timeline.T.xpOn, timeline.worldSwitches[0].at);
+  ok('world_switch 数组化：ep01 编译出 1 条切换（{at,to,fx}），旧 T.* 字段同步保留');
+
+  const multi = {
+    meta: { fps: 25, duration: 20 },
+    beats: [
+      { act: 'world_switch', at: 6, to: 'xp', fx: { glitchAt: 4.5, whiteAt: 5.35, blackAt: 5.72, fullAt: 6.5 } },
+      { act: 'world_switch', at: 12, to: 'w11', fx: { glitchAt: 10.5, whiteAt: 11.35, blackAt: 11.72, fullAt: 12.5 } },
+    ],
+  };
+  const vm = validateStory(multi);
+  assert.equal(vm.ok, true, vm.errors.join('\n'));
+  assert.ok(!vm.errors.some(e => e.includes('world_switch')), '不应再限制 world_switch 次数');
+  const cm = compileStory(multi);
+  assert.equal(cm.timeline.worldSwitches.length, 2);
+  assert.deepEqual(cm.timeline.worldSwitches[0], { at: 6, to: 'xp', fx: multi.beats[0].fx });
+  assert.deepEqual(cm.timeline.worldSwitches[1], { at: 12, to: 'w11', fx: multi.beats[1].fx });
+  assert.equal(cm.sfx.events.filter(e => e.kind === 'glitch').length, 2);
+  assert.equal(cm.sfx.events.filter(e => e.kind === 'boot').length, 2);
+  assert.equal(cm.timeline.T.xpOn, 6);
+  assert.equal(cm.timeline.T.glitch, 4.5);
+  assert.equal(cm.timeline.T.xpFull, 6.5);
+  ok('world_switch：允许多次切换（xp → w11），每次进 TL.worldSwitches 并各配 glitch + boot；旧字段只取第一次');
+
+  const badTo = clone(multi); badTo.beats[1].to = 'mac';
+  const vt = validateStory(badTo);
+  assert.equal(vt.ok, false);
+  assert.ok(vt.errors.some(e => e.includes('world_switch.to')));
+  ok('validateStory：world_switch.to 非 xp / w11 被拦截');
+}
+
 console.log(`\n全部通过：${n} 项`);

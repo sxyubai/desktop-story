@@ -92,6 +92,7 @@ export function compileStory(story) {
     gptReplies: [], gptThinks: [], gptSends: [], userTexts: [],
     onlineEvents: [],
     toasts: [],
+    worldSwitches: [],
     theme: (story.meta && story.meta.theme) || 'dark',
     selfXpName,
     windows: story.windows || {},
@@ -244,9 +245,17 @@ export function compileStory(story) {
         break;
       }
       case 'world_switch': {
-        TL.T.xpOn = at;
         const fx = b.fx || {};
-        TL.T.glitch = fx.glitchAt; TL.T.flashWhite = fx.whiteAt; TL.T.black = fx.blackAt; TL.T.xpFull = fx.fullAt;
+        /* world_switch 数组化：每条切换独立 {at, to, fx}；to = 'xp'（切到 XP）或 'w11'（切回现代） */
+        TL.worldSwitches.push({
+          at, to: b.to,
+          fx: { glitchAt: fx.glitchAt, whiteAt: fx.whiteAt, blackAt: fx.blackAt, fullAt: fx.fullAt },
+        });
+        /* 旧 T.* 字段只保留第一次切换的值（兼容 v1.x 的单次写法；渲染器以 TL.worldSwitches 为准） */
+        if (TL.worldSwitches.length === 1) {
+          TL.T.xpOn = at;
+          TL.T.glitch = fx.glitchAt; TL.T.flashWhite = fx.whiteAt; TL.T.black = fx.blackAt; TL.T.xpFull = fx.fullAt;
+        }
         otherEvents.push({ kind: 'glitch', at: fx.glitchAt, gain: 0.85 });
         otherEvents.push({ kind: 'boot', at, gain: 0.42 });
         break;

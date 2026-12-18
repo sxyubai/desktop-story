@@ -49,11 +49,11 @@
 | `typing_indicator` | `at, until` | 「对方正在输入…」（最多 2 段） |
 | `click` | `at, target` | 鼠标点击；target 只能是 `toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt` |
 | `open` | `at, app` | app 只能是 `qq / gpt / qq2009 / qq2009.chat` |
-| `world_switch` | `at, to:"xp", fx:{glitchAt,whiteAt,blackAt,fullAt}` | 现代 → XP 的故障转场（最多 1 次） |
+| `world_switch` | `at, to:"xp"\|"w11", fx:{glitchAt,whiteAt,blackAt,fullAt}` | 世界切换（可多次）：`to:"xp"` 切到 XP，`to:"w11"` 切回现代；`fx` 时间顺序同前，每次切换自带故障/闪白/黑场/淡出与 glitch+boot 音效 |
 | `fade` | `at, until` | 结尾淡出到黑 |
 | `heartbeat` | `at, gain?` | 心跳声 |
 
-**当前 MVP 的体检很严**：`make.mjs` 编译完会检查"渲染器需要的字段齐不齐"。少了诸如 `toast/online/click/open/world_switch/fade/send×3/typing_indicator×2/msg(qq2009 若干)` 等，会报「编译后缺少 T.xxx」。**最稳的办法：从 `ep01_first60.json` 整份复制，只改字面内容和时间，不删动作。**
+**当前 MVP 的体检很严**：`make.mjs` 编译完会检查"渲染器需要的字段齐不齐"。少了诸如 `toast/online/click/open/world_switch/fade/send×3/typing_indicator×2/msg(qq2009 若干)` 等，会报「编译后缺少 T.xxx」。`world_switch` 可写多条（`to` 取 `xp` / `w11`），但至少保留一条。**最稳的办法：从 `ep01_first60.json` 整份复制，只改字面内容和时间，不删动作。**
 
 ## 3.5 镜头 camera（缩放/聚焦，可选）
 

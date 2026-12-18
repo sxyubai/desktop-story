@@ -494,6 +494,18 @@ window.TL = {
       "body": "北哥，在吗。"
     }
   ],
+  "worldSwitches": [
+    {
+      "at": 36.5,
+      "to": "xp",
+      "fx": {
+        "glitchAt": 35,
+        "whiteAt": 35.85,
+        "blackAt": 36.22,
+        "fullAt": 37
+      }
+    }
+  ],
   "theme": "dark",
   "selfXpName": "北",
   "windows": {},

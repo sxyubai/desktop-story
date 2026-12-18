@@ -205,6 +205,11 @@
     }
   }
 
+  /* ---- 世界切换列表：TL.worldSwitches 数组（可多次切换，to = 'xp' | 'w11'）；旧 T.glitch/xpOn/... 仅作单次兼容 ---- */
+  const WORLD_SWITCHES = (Array.isArray(TL.worldSwitches) && TL.worldSwitches.length)
+    ? TL.worldSwitches
+    : (T.xpOn != null ? [{ at: T.xpOn, to: 'xp', fx: { glitchAt: T.glitch, whiteAt: T.flashWhite, blackAt: T.black, fullAt: T.xpFull } }] : []);
+
   function drawNoise(frame) {
     const w = noise.width, h = noise.height;
     const img = nctx.createImageData(w, h);
@@ -278,37 +283,51 @@
   }
 
   let lastThread = null, lastLog = null, lastImeKey = null;
+  let jitterEl = null;   // 上一次被故障抖动写过内联样式的世界元素（切换/结束后要清掉）
 
   function setTime(t) {
     t = clamp(t, 0, TL.duration - 1 / FPS);
     const f = Math.round(t * FPS);
 
-    /* ---- 世界切换 + 故障抖动 ---- */
-    const xpOn = t >= T.xpOn;
+    /* ---- 世界切换 + 故障抖动：取最后一条 at ≤ t 的切换决定当前世界 ---- */
+    let world = 'w11';
+    for (const sw of WORLD_SWITCHES) if (t >= sw.at) world = sw.to || 'xp';
+    const xpOn = world === 'xp';
     w11.style.display = xpOn ? 'none' : 'block';
     xp.style.display = xpOn ? 'block' : 'none';
-    if (!xpOn) {
-      const j = ramp(t, T.glitch, T.flashWhite);
+    const activeWorldEl = xpOn ? xp : w11;
+    let jitterNow = null;
+    for (const sw of WORLD_SWITCHES) {
+      const fx = sw.fx || {};
+      if (t < fx.glitchAt || t >= fx.whiteAt) continue;
+      const j = ramp(t, fx.glitchAt, fx.whiteAt);
       if (j > 0) {
         const rnd = mulberry32(f * 131 + 7);
         const dx = (rnd() * 2 - 1) * j * 18, dy = (rnd() * 2 - 1) * j * 7;
-        w11.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
-        w11.style.filter = 'contrast(' + (1 + j * .15).toFixed(2) + ') saturate(' + (1 + j * .5).toFixed(2) + ')';
-      } else { w11.style.transform = 'none'; w11.style.filter = 'none'; }
-    } else {
-      w11.style.transform = 'none'; w11.style.filter = 'none';
+        activeWorldEl.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+        activeWorldEl.style.filter = 'contrast(' + (1 + j * .15).toFixed(2) + ') saturate(' + (1 + j * .5).toFixed(2) + ')';
+        jitterNow = activeWorldEl;
+        break;
+      }
     }
+    if (jitterEl && jitterEl !== jitterNow) { jitterEl.style.transform = 'none'; jitterEl.style.filter = 'none'; }
+    jitterEl = jitterNow;
 
     /* ---- 闪白 / 黑 / 雪花 / 扫描线 ---- */
     let fc = '#fff', fo = 0;
-    if (t >= T.flashWhite && t < T.black) { fc = '#fff'; fo = 1; }
-    else if (t >= T.black && t < T.xpOn) { fc = '#000'; fo = 1; }
-    else if (t >= T.xpOn && t < T.xpFull) { fc = '#fff'; fo = 1 - easeOut((t - T.xpOn) / (T.xpFull - T.xpOn)); }
+    for (const sw of WORLD_SWITCHES) {
+      const fx = sw.fx || {};
+      if (t >= fx.whiteAt && t < fx.blackAt) { fc = '#fff'; fo = 1; }
+      else if (t >= fx.blackAt && t < sw.at) { fc = '#000'; fo = 1; }
+      else if (t >= sw.at && t < fx.fullAt) { fc = '#fff'; fo = 1 - easeOut((t - sw.at) / ((fx.fullAt - sw.at) || 1)); }
+    }
     flash.style.background = fc; flash.style.opacity = fo.toFixed(3);
 
     let nOp = 0;
-    if (t >= T.glitch && t < T.flashWhite) nOp = 0.42 * ramp(t, T.glitch, T.flashWhite);
-    else if (t >= 35.94 && t < 36.36) nOp = 0.6 * (1 - ramp(t, 35.94, 36.36));
+    for (const sw of WORLD_SWITCHES) {
+      const fx = sw.fx || {};
+      if (t >= fx.glitchAt && t < fx.whiteAt) nOp = Math.max(nOp, 0.42 * ramp(t, fx.glitchAt, fx.whiteAt));
+    }
     noise.style.opacity = nOp.toFixed(3);
     scan.style.opacity = (nOp * 0.9).toFixed(3);
     if (nOp > 0) drawNoise(f);
