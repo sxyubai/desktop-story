@@ -262,7 +262,7 @@
     let h = '';
     for (const m of TL.xpMsgs) {
       if (t < m[0]) continue;
-      h += '<div class="qqc-msg"><div class="qqc-meta ' + (m[1] === '北' ? 'self' : 'other') + '"><span class="who">' + m[1] + '</span><span class="time">' + m[2] + '</span></div><div class="qqc-txt">' + esc(m[3]) + '</div></div>';
+      h += '<div class="qqc-msg"><div class="qqc-meta ' + (m[1] === (TL.selfXpName || '北') ? 'self' : 'other') + '"><span class="who">' + m[1] + '</span><span class="time">' + m[2] + '</span></div><div class="qqc-txt">' + esc(m[3]) + '</div></div>';
     }
     return h;
   }

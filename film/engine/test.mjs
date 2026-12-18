@@ -153,4 +153,21 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   ok('validateStory：lists 非数组被拦截');
 }
 
+// 9) C2：autoSchedule 升级（times 相对偏移 / beat.focus 自动镜头 / overlap）
+{
+  const a2 = { meta: { fps: 25, duration: 'auto' }, autoSchedule: true, beats: [
+    { act: 'subtitle', text: '自动镜头测试字幕', focus: 'gpt.compose', zoom: 1.5 },
+    { act: 'type', target: 'gpt', iv: 0.1, text: '你好', times: [0, 0.12, 0.3] },
+    { act: 'send', target: 'gpt' },
+    { act: 'gpt_reply', segs: ['好。'], overlap: 0.2 },
+  ] };
+  const n2 = autoSchedule(clone(a2));
+  assert.ok(Array.isArray(n2.beats[1].times) && n2.beats[1].times.length === 3);
+  assert.ok(n2.beats[1].times[0] >= n2.beats[1].at - 1e-6, 'times 应转成绝对时间');
+  assert.ok(Array.isArray(n2.camera) && n2.camera.length >= 4, 'beat.focus 应生成 camera 关键帧');
+  assert.ok(n2.camera.some(k => k.focus === 'gpt.compose' && k.zoom === 1.5));
+  assert.ok(n2.beats[3].at <= n2.beats[2].at + 1e-6, 'overlap 应让下一 beat 与前一个重叠');
+  ok('autoSchedule C2：type.times 相对偏移 / beat.focus 自动镜头 / overlap 重叠');
+}
+
 console.log(`\n全部通过：${n} 项`);

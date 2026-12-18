@@ -481,6 +481,7 @@ window.TL = {
     "离线消息？"
   ],
   "theme": "dark",
+  "selfXpName": "北",
   "windows": {},
   "windowMoves": [],
   "think2b": [

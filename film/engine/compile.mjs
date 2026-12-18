@@ -16,9 +16,12 @@ export function autoSchedule(story) {
   const ts = (n) => { const t = s.meta.fps || 25; return Math.round(n * t) / t; };
   let cursor = Number(s.startAt || 0);
   const gapFor = { subtitle: 0.15, type: 0.15, send: 0.18, ime: 0.2, gpt_reply: 0.25, gpt_think: 0.2, typing_indicator: 0.15, toast: 0.2, online: 0.2, msg: 0.45, click: 0.12, open: 0.3, world_switch: 0.6, fade: 0.2, heartbeat: 0 };
+  const camCues = [];
   for (const b of s.beats) {
-    if (b.at != null) cursor = Math.max(cursor, b.at); else b.at = r2(cursor);
+    if (b.at != null) cursor = Math.max(cursor, b.at); else b.at = r2(Math.max(0, cursor - (b.overlap || 0)));
     const at = b.at;
+    /* autoSchedule 下 type.times 是相对 at 的偏移列表（例 [0, 0.12, 0.3]） */
+    if (b.act === 'type' && Array.isArray(b.times)) b.times = b.times.map(x => r2(at + x));
     if (b.act === 'subtitle') {
       if (b.until == null) { const auto = Math.max(1.4, Math.min(4.2, [...b.text.replace(/\s/g, '')].length * 0.17)); b.until = r2(at + (b.dur != null ? b.dur : auto)); }
     } else if (b.act === 'ime') {
@@ -46,11 +49,24 @@ export function autoSchedule(story) {
     }
     let dur = 0;
     if (b.act === 'subtitle' || b.act === 'gpt_think' || b.act === 'typing_indicator' || b.act === 'fade') dur = (b.until || at) - at;
-    else if (b.act === 'type') dur = (b.text.length - 1) * b.iv;
+    else if (b.act === 'type') dur = Array.isArray(b.times) ? Math.max(0, b.times[b.times.length - 1] - at) : (b.text.length - 1) * b.iv;
     else if (b.act === 'ime') dur = (b.end != null ? b.end : (b.tail ? b.tail.at : b.selectAt)) - at;
     else if (b.act === 'gpt_reply') dur = b.segs.length ? b.segs[b.segs.length - 1].t1 - at : 0;
     else if (b.act === 'world_switch') dur = b.fx.fullAt - at;
+    if (b.focus) camCues.push({ at, dur, focus: b.focus, zoom: b.zoom || 1.4 });
     cursor = at + dur + (b.gap != null ? b.gap : (gapFor[b.act] ?? 0.2));
+  }
+  /* camera 自动关键帧：beat 上写 focus（+ zoom，可选）→ 推近 / 停住 / 拉回 三个关键帧 */
+  if (!s.camera && camCues.length) {
+    const kf = [{ at: 0, zoom: 1, focus: 'center' }];
+    for (const c of camCues) {
+      const hold = Math.max(0.3, c.dur);
+      kf.push({ at: r2(c.at + 0.05), zoom: c.zoom, focus: c.focus });
+      kf.push({ at: r2(c.at + hold - 0.05), zoom: c.zoom, focus: c.focus });
+      kf.push({ at: r2(c.at + hold + 0.55), zoom: 1, focus: 'center' });
+    }
+    kf.sort((a, b) => a.at - b.at);
+    s.camera = kf;
   }
   if (s.meta.duration == null || s.meta.duration === 'auto') s.meta.duration = Math.ceil(cursor);
   return s;
@@ -63,6 +79,7 @@ export function compileStory(story) {
   const round = (x, d = 4) => { const p = 10 ** d; return Math.round(x * p) / p; };
   const beats = [...(story.beats || [])].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
 
+  const selfXpName = (story.cast && story.cast.bei && (story.cast.bei.qqName || story.cast.bei.name)) || '北';
   const TL = {
     fps, duration,
     subs: [],
@@ -74,6 +91,7 @@ export function compileStory(story) {
     reply2Start: null, reply2: [],
     gptReplies: [], gptThinks: [], gptSends: [], userTexts: [],
     theme: (story.meta && story.meta.theme) || 'dark',
+    selfXpName,
     windows: story.windows || {},
     windowMoves: [],
     think2b: null,
@@ -188,7 +206,7 @@ export function compileStory(story) {
           otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'qq_msg' });
         } else {
           TL.xpMsgs.push([at, b.from, b.time, b.text]);
-          if (b.from !== '北') otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'xp_msg' });
+          if (b.from !== selfXpName) otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'xp_msg' });
         }
         break;
       }
