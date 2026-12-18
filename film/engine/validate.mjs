@@ -108,7 +108,10 @@ export function validateStory(story) {
         if (!isStr(b.body)) errors.push(tag + '：body 不能为空');
         break;
       }
-      case 'online': if (!isStr(b.who)) errors.push(tag + '：who 不能为空'); break;
+      case 'online':
+        if (!isStr(b.who)) errors.push(tag + '：who 不能为空');
+        if (b.online != null && typeof b.online !== 'boolean') errors.push(tag + '：online 必须是 true/false（默认 true）');
+        break;
       case 'msg': {
         if (!['qq', 'qq2009'].includes(b.chat)) errors.push(tag + '：chat 只能是 qq / qq2009');
         if (!isStr(b.from)) errors.push(tag + '：from 不能为空');
@@ -154,7 +157,6 @@ export function validateStory(story) {
   if ((counts.typing_indicator || 0) > 2) errors.push('typing_indicator 最多 2 段（当前渲染器限制）');
   if ((counts.world_switch || 0) > 1) errors.push('world_switch 最多 1 次');
   if ((counts.toast || 0) > 1) errors.push('toast 最多 1 次');
-  if ((counts.online || 0) > 1) errors.push('online 最多 1 次');
 
   if (story.cursor != null && story.cursor.length) story.cursor.forEach((k, i) => {
     if (!Array.isArray(k) || k.length !== 3 || !k.every(isNum)) errors.push(`cursor[${i}] 必须是 [时间, x, y] 三个数字`);

@@ -349,10 +349,13 @@
       qqm.style.zIndex = (t >= T.qqBackClick) ? 240 : 210;
     } else { qqm.style.display = 'none'; }
 
-    const onP = ramp(t, T.chenOnline - 0.1, T.chenOnline + 0.3);
+    /* online 事件数组（可多次上下线）：找最近一次事件决定当前状态与灰度过渡 */
+    let lastOn = null;
+    for (const e of (TL.onlineEvents || [{ at: T.chenOnline, online: true }])) if (t >= e.at) lastOn = e;
+    const online = lastOn ? !!lastOn.online : false;
+    const onP = online ? ramp(t, lastOn.at - 0.1, lastOn.at + 0.3) : (lastOn ? 1 - ramp(t, lastOn.at, lastOn.at + 0.3) : 0);
     stage.style.setProperty('--chen-filter',
       'grayscale(' + (1 - onP).toFixed(3) + ') brightness(' + (0.82 + 0.18 * onP).toFixed(3) + ') opacity(' + (0.6 + 0.4 * onP).toFixed(3) + ')');
-    const online = t >= T.chenOnline;
     state.classList.toggle('online', online);
     stateTxt.textContent = online ? (PROPS['qq.online'] || '在线') : (PROPS['qq.offline'] || '离线');
 

@@ -90,6 +90,7 @@ export function compileStory(story) {
     reply1Start: null, reply1: [],
     reply2Start: null, reply2: [],
     gptReplies: [], gptThinks: [], gptSends: [], userTexts: [],
+    onlineEvents: [],
     theme: (story.meta && story.meta.theme) || 'dark',
     selfXpName,
     windows: story.windows || {},
@@ -197,7 +198,8 @@ export function compileStory(story) {
         otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'toast' });
         break;
       case 'online':
-        TL.T.chenOnline = at; TL.chenOnline = at;
+        TL.onlineEvents.push({ at, who: b.who, online: b.online !== false });
+        if (TL.chenOnline == null && b.online !== false) { TL.T.chenOnline = at; TL.chenOnline = at; }
         otherEvents.push({ kind: 'qq_online', at, gain: 0.24 });
         break;
       case 'msg': {
