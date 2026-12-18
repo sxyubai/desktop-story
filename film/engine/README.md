@@ -31,6 +31,7 @@ film/stories/ep01_first60.json   （人 / AI 写的动作清单）
 - **引擎 v1.20（S3 现代 QQ 增强）**：`TL.qqMsgs` 条目新增 `chat`（会话）与可选 `kind / src / dur / avatar`：`kind` 支持 `text`（默认）/ `image`（需 `src`，可带图片说明 `text`）/ `voice`（需 `dur` 秒）/ `system`（居中提示，无头像不出声）；`avatar` 可为 `chen`、图片路径（相对 `site`）或文本首字，`from==="陈屿"` 且未指定时沿用旧头像。新增动作 `qq_chat`（`{act:"qq_chat", at, chat}`）切换当前会话 → `TL.qqChatSwitches`；`TL.qqDefaultChat` 默认会话取 `story.qq.activeChat > props["qq.contact"] > cast.chen.qqName > "陈屿"`；各会话草稿分开模拟；`typingIndicators` 条目第三项为会话名（`[at, until, chat]`），只有当前会话匹配时才显示，system/自己消息不出提示音；左侧会话 active 与当前会话预览随切换更新。测试 44 项。
 - **引擎 v1.21（S4 清理与体检补强）**：① **死 props 清理**：`qq.s2..s5.name/time/prev`（12）+ `xp.friend1..9`（9）共 21 个键被 `story.lists`（`qq.sessions` / `xp.friends`）的 `applyData()` innerHTML 覆盖而从不生效，已从 `PROP_DEFAULTS` / `TEMPLATES` / `ep01.props` / 模板片段的 `data-prop` 属性中移除（静态默认文字保留，无 lists 时照常显示）；props 87→66，data-prop 84→63。② **domlint 补强**（`domlint.mjs`，`make.mjs` 传入各模板片段）：模板归属校验（`TEMPLATES[id].props` ↔ `<id>.html` 的 `data-prop`，`JS_PROP_KEYS` 豁免）、重复 `id` 告警、锚点/模板 selector 多命中告警（`countSelector`）。③ **运行时锚点审计** `engine/dom_audit.mjs`（接入 CI）：Edge headless 读 `window.__auditAnchors()`，按 1/fps 采样整个 duration，报告缺失/零尺寸锚点；`app.js` 对启动时隐藏的锚点（IME 候选条等）做懒测量（可见后补进 `ANCHOR_POINTS`）。测试 48 项。CI 现多一步运行时锚点体检。
 - **引擎 v1.22（S5 镜头能力）**：`camera.focus` 不再限于内置锚点：新增 `"px:x,y"` / `{x,y}` 像素坐标（0–1920 × 0–1080）与任意 CSS 选择器（`#id`、`.class`、`[attr]`…，每帧在 `camera.transform='none'` 后实时量、隐藏/0 尺寸退回 center）；camera 关键帧新增可选 `blur`（0–24 像素，景深模糊，easeInOut 插值后作用于 `#camera` 的 CSS `filter: blur()`，不糊字幕/闪白/黑场，0 不写内联 filter）；`world_switch` 新增可选 `crossfade`（秒）：`at → at+crossfade` 内新旧世界叠化（XP 层透明度 0→1 或 1→0，光标随旧世界渐隐），结束后清除内联 opacity。测试 50 项。
+- **引擎 v1.23（S6 新模板 + 通用窗口）**：① **通用窗口机制**：`TL.appEvents`（`{at, app, open}`）驱动任意 `[data-app]` 模板根元素显隐（淡入 0.25s）；新增 `open` 的 7 个 app 与 `close` 动作；`window_drag` 支持 `app.<模板id>`；新模板也注册了 `app.<id>` 相机锚点与 9 个通用点击锚点（`image_viewer.prev/next`、`qq_history.close`、`browser.tab1`、`qq_group.send`、`notepad.close`、`video_player.play`、`gallery.prev/next`，点击只出鼠标声+进 `TL.clicks`）。② **7 个新模板**（`film/templates/*.html` + `film/site/css/apps.css`，共 7+9=16 个模板 / 92 props / 90 data-prop）：`image_viewer`（XP 图片查看器）、`qq_history`（QQ2009 消息管理器）、`browser`（Win11 浏览器）、`qq_group`（QQ2009 群聊天）、`notepad`（XP 记事本）、`video_player`（Win11 播放器）、`gallery`（Win11 相册网页）；前 4 个在 XP 世界、后 3 个在 Win11 世界（需先 `world_switch` 到对应世界才看得到）。模板正文是**程序合成的占位界面/示意图**（没有真实 IMG_0612.JPG 等素材），文字可用 props 覆盖。测试 53 项。
 - **2026-12-18 样片 v2 修订（按主人反馈）**：放慢打字（长句 8.95→11.45、搜狗字母 ×0.085/×0.11、老输入法 ×0.16）→ 后续时间整体重排；字幕 15→4 条；取消 AI 流式轻响；占位符「询问任何问题」只在未聚焦时显示、聚焦/有字后消失；QQ toast 重做为现代 QQ 提示框 · 浅色主题（左上小 logo+QQ、右上 … ✕、下方圆头像+昵称+内容）；XP 任务栏按钮顶部不再悬空、颜色变浅。回归测试 10 项全过。
 - **2026-12-19 引擎 v0.3（props 化）**：`story.props`（13 个键）→ `TL.props`；模板里 18 个文本节点加了 `data-prop="key"`，`app.js` 启动时 `applyProps()` 用 props 覆盖文字（`window.__applyProps()` 可手动重绑）。实测把 `props["toast.title"]` 改成「测试·陈屿」、`props["qq.contact"]` 改成「测试联系人」后，通知标题与现代 QQ 联系人名同步变化（见 `out/previews/props测试_改toast标题.png`）。另外：`subtitle` 的 `until` 现在可省略 → 编译器按字数自动估时长（每字 0.17s，夹在 1.4–4.2s；`dur` 优先）。测试 13 项全过。
 - **引擎 v1.4–v1.6（Max 轮）**：C1 锚点启动时实测 DOM（ANCHOR_POINTS / REG.clickAnchors）；gptSends/gptReplies/gptThinks/userTexts/typingIndicators 通用数组；meta.theme 切 dark/light；windows + window_drag；模板必需 props 契约；字幕重叠/阅读速度/事件超 duration lint；TL.selfXpName；可选模板装配；autoSchedule：type.times 相对偏移、beat focus 自动镜头、overlap 重叠；测试 21 项、CI 8/8。
@@ -94,8 +95,10 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 | `msg` | `chat: qq\|qq2009, at, from, text, time?, kind?, src?, dur?, avatar?, session?` | `chat:"qq"` → `TL.qqMsgs` 一条 `{at, self, from, text, chat}`；可选 `kind: text\|image\|voice\|system`、图片 `src`、语音 `dur`（秒）、`avatar`（`chen`/图片路径/首字文本）、`session`（会话名，缺省=当前会话）；`from` 等于自己名字 → `self:true`；`system` 与自己消息不出提示音，其它对方消息配 QQ 提示音；旧 `TL.msg1` 仍记最后一次来消息时刻。`chat:"qq2009"` → `TL.xpMsgs`（`time` 形如 `19:47:08`） |
 | `typing_indicator` | `at, until, chat?` | 「对方正在输入…」→ `TL.typingIndicators` 每条 `[at, until]` 或 `[at, until, 会话名]`（旧字段 `typingInd1/2` 只留前两段）；现代 QQ 只在当前会话匹配时显示，位置在最近一条对方消息之后（system 之后、自己消息之前；还没有对方消息则排最前） |
 | `qq_chat` | `at, chat` | 现代 QQ 切换当前会话（只影响窗口显示哪个会话的消息与输入框草稿；旧消息保留在各自会话）→ `TL.qqChatSwitches` 每条 `{at, chat}` |
-| `click` | `at, target` | 鼠标点击：`toast`→`toastClick`；`qq.input`（第 1/2 次）→`qqClick/qqClick2`；`gpt.input`→`gptClick`；`taskbar.qq`→`qqBackClick`；`taskbar.gpt` 只出鼠标声。每次点击进 `TL.clicks` + 鼠标点击音效 |
-| `open` | `at, app: qq\|gpt\|qq2009\|qq2009.chat` | 窗口出现 → `T.qqOpen / gptOpen / panelIn / chatIn` |
+| `click` | `at, target` | 鼠标点击：`toast`→`toastClick`；`qq.input`（第 1/2 次）→`qqClick/qqClick2`；`gpt.input`→`gptClick`；`taskbar.qq`→`qqBackClick`；`taskbar.gpt` 只出鼠标声；S6 起还可用 `image_viewer.prev/next`、`qq_history.close`、`browser.tab1`、`qq_group.send`、`notepad.close`、`video_player.play`、`gallery.prev/next`（通用锚点只出鼠标声）。每次点击进 `TL.clicks` + 鼠标点击音效 |
+| `open` | `at, app` | 内置 `qq / gpt / qq2009 / qq2009.chat` → `T.qqOpen / gptOpen / panelIn / chatIn`；S6 新增 `image_viewer / qq_history / browser / qq_group / notepad / video_player / gallery` → `TL.appEvents` 一条 `{at, app, open:true}`（通用窗口显隐，淡入 0.25s） |
+| `close` | `at, app` | 关闭 S6 通用窗口（app 取 7 个新模板 id）→ `TL.appEvents` 一条 `{at, app, open:false}`；内置 QQ/GPT 窗口不支持 close |
+| `window_drag` | `at, until, target, dx, dy` | 拖动窗口位移 → `TL.windowMoves`；target 可取 `gpt.window / qq.window / xp.chat / xp.panel`，S6 起也可取 `app.<模板id>`（如 `app.browser`） |
 | `world_switch` | `at, to: "xp"\|"w11", fx: {glitchAt, whiteAt, blackAt, fullAt}, bootDur?, crossfade?` | 世界切换（可多次）：`to: xp` 切到 XP，`to: w11` 切回现代 → `TL.worldSwitches` 数组每条 `{at, to, fx}`（有 `crossfade` 时带该字段）；`crossfade` 可选（秒）让新旧世界在 `at → at+crossfade` 叠化；每次配 glitch + 开机和弦（`bootDur` 可选，覆盖开机和弦时长，默认 3.6s）。旧 `T.xpOn/glitch/flashWhite/black/xpFull` 仅保留第一次切换的值作兼容 |
 | `fade` | `at, until` | 结尾淡黑 → `T.fadeOut` / `T.fadeUntil` |
 | `heartbeat` | `at, gain?, dur?, beats?, interval?, fadeFrom?` | 心跳音效事件 → sfx `kind: heartbeat`，参数随事件写入：默认 `gain 0.30 / dur 6.0s / beats 6 / interval 0.95s / fadeFrom 0.25`（音量从 fadeFrom 渐入到 1.0） |
@@ -152,7 +155,7 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 
 `story.props` 是 `{ "key": "文字" }` 对象；`HTML` 里写 `<span data-prop="key">默认文字</span>`；`app.js` 启动时对每个 `[data-prop]` 用 `TL.props[key]` 覆盖 `textContent`。
 
-完整名单 / 默认值 / 所属模板见 `engine/templates.mjs` 的 `PROP_DEFAULTS` 与 `TEMPLATES`（当前 **66 个键**，覆盖 9 个模板：桌面图标/天气、现代 QQ 全部会话、ChatGPT 侧栏与输入区、QQ2009 好友/分组/按钮/工具条等）；`make.mjs` 会把它们同步进 `site/js/registry.js`。另有 6 个键由 `app.js` 运行时写入，不要求有静态 `data-prop` 节点：`JS_PROP_KEYS = qq.online / qq.offline / qq.typing / gpt.placeholder / gpt.thinking / gpt.thought`。**会话列表 / 好友列表的名字不归 props 管**：`qq.s2..s5.*`、`xp.friend1..9` 已移除（v1.21），要改这些条目请改 `story.lists["qq.sessions"]` / `story.lists["xp.friends"]`（`applyData()` 会用 lists 重写列表容器，原来同名的静态 props 本就不生效）；不用 lists 时模板里的静态默认文字仍会显示。
+完整名单 / 默认值 / 所属模板见 `engine/templates.mjs` 的 `PROP_DEFAULTS` 与 `TEMPLATES`（当前 **92 个键**，覆盖 16 个模板：桌面图标/天气、现代 QQ 全部会话、ChatGPT 侧栏与输入区、QQ2009 好友/分组/按钮/工具条、7 个 S6 新窗口等）；`make.mjs` 会把它们同步进 `site/js/registry.js`。另有 6 个键由 `app.js` 运行时写入，不要求有静态 `data-prop` 节点：`JS_PROP_KEYS = qq.online / qq.offline / qq.typing / gpt.placeholder / gpt.thinking / gpt.thought`。**会话列表 / 好友列表的名字不归 props 管**：`qq.s2..s5.*`、`xp.friend1..9` 已移除（v1.21），要改这些条目请改 `story.lists["qq.sessions"]` / `story.lists["xp.friends"]`（`applyData()` 会用 lists 重写列表容器，原来同名的静态 props 本就不生效）；不用 lists 时模板里的静态默认文字仍会显示。
 
 已改由剧情数据驱动、不再走 props 的文案：
 
@@ -172,12 +175,26 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 - 兼容：`TL.msg1` / `TL.qqSend2` 仍然输出（各自记录最后一次来消息 / 自己发送的时刻），但渲染器不再读取它们，`validateCompiled` 也不再要求它们非空（v1.18 起按需结构体检）。
 - **S3 增补**：每条 `qqMsgs` 都有 `chat`（会话名）；`TL.qqDefaultChat` 是默认会话，`TL.qqChatSwitches`（`qq_chat` 动作）按时间切换当前会话；`type / ime / send`（target `qq`）的输入框草稿按会话隔离。`kind`：`text` 默认；`image` 需 `src`（相对 `film/site`）、可带 `text` 作说明；`voice` 需 `dur` 秒（可选 `text`）；`system` 居中灰字（无头像、不出声）。其它联系人默认显示首字头像（`avatar` 可给首字文本或图片路径，`chen`/陈屿沿用旧头像）；emoji 表情用 `text` 原样显示。`typingIndicators` 第三项为会话名：只有当前会话匹配时才显示；`system` 与自己消息不出提示音。
 
+## 通用窗口模板（S6）
+
+| app / 模板 id | 世界 | 根元素 | 说明 / 可点锚点 | props 前缀 |
+| --- | --- | --- | --- | --- |
+| `notepad` | xp | `#app-notepad` | XP 记事本（当年留言）；`notepad.close` | `notepad.title/body/status` |
+| `image_viewer` | xp | `#app-image_viewer` | XP 图片查看器（CSS 画的占位照片，无真实 IMG_0612.JPG）；`image_viewer.prev/next` | `img.title/caption/info` |
+| `qq_history` | xp | `#app-qq_history` | QQ2009 消息管理器（占位聊天记录）；`qq_history.close` | `hist.title/search/summary` |
+| `qq_group` | xp | `#app-qq_group` | QQ2009 群聊天窗口（高三 7 班占位消息）；`qq_group.send` | `group.title/topic/members/hint` |
+| `browser` | w11 | `#app-browser` | Win11 浏览器（标签页/地址栏/新闻页示意）；`browser.tab1` | `browser.title/url/pageTitle/lead/body` |
+| `video_player` | w11 | `#app-video_player` | Win11 视频播放器（占位画面）；`video_player.play` | `video.title/name/time/info` |
+| `gallery` | w11 | `#app-gallery` | Win11 相册网页（6 格占位缩略图）；`gallery.prev/next` | `gallery.title/album/caption/note` |
+
+用法：`{"act":"open","at":10,"app":"browser"}` 打开，`{"act":"close","at":18,"app":"browser"}` 关闭；每个 app 维护自己的最近一条事件（`TL.appEvents` 取 `at ≤ t` 的最后一条 `open`）。相机 `focus` 可用 `app.browser` 锚点名或选择器 `#app-browser`；`window_drag` 用 `app.browser`。模板的根元素 CSS 默认可见（方便启动时量锚点），`app.js` 在 `__setTime` 里按 `TL.appEvents` 隐藏/显示；ep01 没有 appEvents，所以 7 个窗口在样片里全部隐藏（8 帧视觉不变）。
+
 ## MVP 边界（还没做 / 已知限制）
 
 1. **仍然要写 `at` 时间**：没有「自动排时间」；`times` 逐键表是唯一的逐字节奏控制。
 2. **模板还是固定的**：`site/index.html` 的**结构**（窗口、布局、控件）仍是手写单页，只把 13 个文字键 props 化了；ChatGPT 侧栏其余条目、现代 QQ 其他会话、XP 好友列表其余名字、UI 工具条等仍写死。没有模板注册表，也不是新故事自动可用；`cast` / `title` 仍只登记。
 3. **鼠标坐标仍是手写像素**（`cursor` 关键帧）；`click.target` 只决定 T 字段与音效，不负责把光标移过去。→ 下一步做 **锚点寻址**。
-4. **动作只覆盖已拍 60 秒**：新界面（XP 图片查看器、浏览器网页、QQ 群聊、记事本、视频播放器、相册网页…）还没有模板和动作；ToDesk 嵌套、KOOK 更没做。
+4. **动作覆盖范围**：S6 已补 7 个新模板 + `open/close` 通用窗口；但界面是**程序合成的占位版式**（没有真实照片/录像/新闻页面/聊天记录素材，`IMG_0612.JPG` 等只是 CSS 示意）；ToDesk 嵌套、KOOK、更多界面与第一集 1:00–7:15 整段戏的剧本/素材仍未做。
 5. **部分固定槽位**：`gpt_reply` ≤ 2 段、`typing_indicator` ≤ 2 段；超过会被校验拦截（旧字段 `reply1/reply2`、`typingInd1/typingInd2` 只保留前两段）。`toast` / `online` / `world_switch` 已数组化（`TL.toasts` / `TL.onlineEvents` / `TL.worldSwitches`），可写多条。
 6. **音轨（S2 后）**：时长/输出/全片淡出由 `sfx.meta` 与 CLI 决定；`ambient` 可合成环境声，`bgm/voice/clip` 可挂外部音频（需自备素材，经 ffmpeg 解码；没有内置 BGM/旁白素材）。基础音色（23Hz 门控、泛音频点、双拍心跳频点）仍是代码里的固定设计；新 kind 还没有对应的 beat 动作。
 7. **没做给豆包的自动修复回路**：`make.mjs` 会把中文错误打在控制台，可以把它原样回传给模型让它改；自动循环/重试还没包起来。

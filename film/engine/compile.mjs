@@ -1,6 +1,7 @@
 // 《离线十年》剧本编译器（引擎 MVP）
 // story JSON（动作清单） → timeline.js（画面时间轴） + sfx_events.json（音效事件表）
 // 只依赖 Node 内置能力，无第三方包。
+import { APP_WINDOWS, CLICK_ANCHORS } from './templates.mjs';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -15,7 +16,7 @@ export function autoSchedule(story) {
   s.meta = s.meta || {};
   const ts = (n) => { const t = s.meta.fps || 25; return Math.round(n * t) / t; };
   let cursor = Number(s.startAt || 0);
-  const gapFor = { subtitle: 0.15, type: 0.15, send: 0.18, ime: 0.2, gpt_reply: 0.25, gpt_think: 0.2, typing_indicator: 0.15, toast: 0.2, online: 0.2, msg: 0.45, click: 0.12, open: 0.3, world_switch: 0.6, fade: 0.2, heartbeat: 0, qq_chat: 0.15 };
+  const gapFor = { subtitle: 0.15, type: 0.15, send: 0.18, ime: 0.2, gpt_reply: 0.25, gpt_think: 0.2, typing_indicator: 0.15, toast: 0.2, online: 0.2, msg: 0.45, click: 0.12, open: 0.3, close: 0.15, world_switch: 0.6, fade: 0.2, heartbeat: 0, qq_chat: 0.15 };
   const camCues = [];
   for (const b of s.beats) {
     if (b.at != null) cursor = Math.max(cursor, b.at); else b.at = r2(Math.max(0, cursor - (b.overlap || 0)));
@@ -136,6 +137,7 @@ export function compileStory(story) {
     qqChatSwitches: [],
     qqDefaultChat: defaultQqChat,
     worldSwitches: [],
+    appEvents: [],
     theme: (story.meta && story.meta.theme) || 'dark',
     selfXpName,
     windows: story.windows || {},
@@ -296,7 +298,7 @@ export function compileStory(story) {
           case 'gpt.input': TL.T.gptClick = at; break;
           case 'taskbar.qq': TL.T.qqBackClick = at; break;
           case 'taskbar.gpt': break;
-          default: throw new Error('未知 click target: ' + b.target);
+          default: if (!(b.target in CLICK_ANCHORS)) throw new Error('未知 click target: ' + b.target);   // S6：模板注册的通用点击锚点只出鼠标声 + 进 TL.clicks
         }
         mouseEvents.push({ kind: 'mouse', at, gain: 0.72, tag: 'click:' + b.target });
         break;
@@ -307,8 +309,16 @@ export function compileStory(story) {
           case 'gpt': TL.T.gptOpen = at; break;
           case 'qq2009': TL.T.panelIn = at; break;
           case 'qq2009.chat': TL.T.chatIn = at; break;
-          default: throw new Error('未知 app: ' + b.app);
+          default:
+            /* S6：通用窗口模板（image_viewer / qq_history / browser / qq_group / notepad / video_player / gallery）→ TL.appEvents */
+            if (!APP_WINDOWS.includes(b.app)) throw new Error('未知 app: ' + b.app);
+            TL.appEvents.push({ at, app: b.app, open: true });
         }
+        break;
+      }
+      case 'close': {
+        if (!APP_WINDOWS.includes(b.app)) throw new Error('未知窗口 app: ' + b.app);
+        TL.appEvents.push({ at, app: b.app, open: false });
         break;
       }
       case 'world_switch': {

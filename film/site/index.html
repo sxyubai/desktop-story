@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/gpt.css">
 <link rel="stylesheet" href="css/xp.css">
 <link rel="stylesheet" href="css/ime.css">
+<link rel="stylesheet" href="css/apps.css">
 <link rel="stylesheet" href="css/dark.css">
 </head>
 <body>
@@ -192,6 +193,40 @@
         </main>
       </div>
     </div>
+  <div id="app-browser" class="app-window app-win app-browser" data-app="browser">
+      <div class="br-tabs"><div class="br-tab" data-anchor="browser.tab1"><span class="br-fav"></span><span data-prop="browser.pageTitle">本地新闻 · 2009 年 7 月 15 日</span><em>✕</em></div><div class="br-plus">＋</div><span class="br-wintitle" data-prop="browser.title">网页浏览器</span><div class="br-winctl">─　▢　✕</div></div>
+      <div class="br-bar"><span class="br-nav">←　→　⟳</span><div class="br-url" data-prop="browser.url">news.example.local/2009</div><span class="br-star">☆</span></div>
+      <div class="br-page">
+        <div class="br-kicker">本地新闻</div>
+        <h1 data-prop="browser.pageTitle">本地新闻 · 2009 年 7 月 15 日</h1>
+        <h2 data-prop="browser.lead">昨夜紫色火流星掠过本市上空</h2>
+        <p data-prop="browser.body">目击者称，那道紫光从水库大坝方向升起，持续了约三秒。</p>
+        <div class="br-photo"><div class="br-sky"></div><div class="br-meteor"></div><div class="br-roof"></div></div>
+        <div class="br-foot">本地新闻 2009 · 本站所有内容仅供剧情演示</div>
+      </div>
+    </div>
+
+  <div id="app-video_player" class="app-window app-win app-video_player" data-app="video_player">
+      <div class="vp-top"><span data-prop="video.title">播放器 - 大坝录像.avi</span><span class="vp-ctl">─　▢　✕</span></div>
+      <div class="vp-stage"><div class="vp-frame"><div class="vp-sky"></div><div class="vp-dam"></div><div class="vp-figure">夜晚 · 大坝</div></div><div class="vp-play" data-anchor="video_player.play">▶</div></div>
+      <div class="vp-bar"><span class="vp-playbtn">▶</span><span class="vp-time" data-prop="video.time">00:00 / 03:42</span><div class="vp-track"><i></i></div><span class="vp-info" data-prop="video.info">640×480 · AVI · 昨晚 22:41</span></div>
+      <div class="vp-name" data-prop="video.name">大坝录像.avi</div>
+    </div>
+
+  <div id="app-gallery" class="app-window app-win app-gallery" data-app="gallery">
+      <div class="gl-top"><span class="gl-dots">● ● ●</span><span data-prop="gallery.title">相册 - 2009 夏天</span><span class="gl-ctl">─　▢　✕</span></div>
+      <div class="gl-head"><span class="gl-album" data-prop="gallery.album">2009 夏天 · 12 张</span><span class="gl-note" data-prop="gallery.note">按 ← → 翻页</span></div>
+      <div class="gl-grid">
+        <div class="gl-item sel"><div class="gl-thumb g1"></div></div>
+        <div class="gl-item"><div class="gl-thumb g2"></div></div>
+        <div class="gl-item"><div class="gl-thumb g3"></div></div>
+        <div class="gl-item"><div class="gl-thumb g4"></div></div>
+        <div class="gl-item"><div class="gl-thumb g5"></div></div>
+        <div class="gl-item"><div class="gl-thumb g6"></div></div>
+      </div>
+      <div class="gl-bar"><span class="gl-btn" data-anchor="gallery.prev">← 上一张</span><span data-prop="gallery.caption">水库大坝合影（1/12）</span><span class="gl-btn" data-anchor="gallery.next">下一张 →</span></div>
+    </div>
+
   <div id="ime-modern" class="ime-modern">
       <div class="sg-line1"><span id="sogou-pinyin" class="sg-pinyin"></span></div>
       <div class="sg-line2"><span class="sg-cands" id="sogou-cands"></span><span class="sg-page">‹ ›</span></div>
@@ -261,6 +296,52 @@
       <div class="qqc-input" id="qqc-input"></div>
       <div class="qqc-bottom"><span class="qqc-hint" data-prop="xp.hint">按Ctrl+Enter键发送消息</span><span class="qqc-btn-close" data-prop="xp.btn.close">关闭(C)</span><span class="qqc-btn-send"><span data-prop="xp.btn.send">发送(S)</span> <i>▾</i></span></div>
     </div>
+  <div id="app-image_viewer" class="app-window app-xp app-image_viewer" data-app="image_viewer">
+      <div class="axp-title"><span data-prop="img.title">IMG_0612.JPG</span><span class="axp-btns"><i>─</i><i>▢</i><i>✕</i></span></div>
+      <div class="axp-menu">文件(F)　编辑(E)　查看(V)　工具(T)　帮助(H)</div>
+      <div class="iv-stage">
+        <div class="iv-photo"><div class="iv-sun"></div><div class="iv-hill h1"></div><div class="iv-hill h2"></div><div class="iv-water"></div><div class="iv-figure">陈屿</div></div>
+      </div>
+      <div class="iv-caption"><span data-prop="img.caption">2009 年 7 月 · 水库大坝</span><span class="iv-info" data-prop="img.info">3024 × 4032 · JPEG 照片</span></div>
+      <div class="iv-bar"><span class="iv-btn" data-anchor="image_viewer.prev">◀ 上一张</span><span class="iv-zoom">100%</span><span class="iv-btn" data-anchor="image_viewer.next">下一张 ▶</span></div>
+    </div>
+
+  <div id="app-qq_history" class="app-window app-xp app-qq_history" data-app="qq_history">
+      <div class="axp-title"><span data-prop="hist.title">消息管理器</span><span class="axp-btns"><i>─</i><i>▢</i><i class="axp-close" data-anchor="qq_history.close">✕</i></span></div>
+      <div class="axp-menu">文件(F)　编辑(E)　查看(V)　工具(T)　帮助(H)</div>
+      <div class="qh-search" data-prop="hist.search">搜索联系人 / 群</div>
+      <div class="qh-body">
+        <div class="qh-tree">
+          <div class="qh-row">▾ 陈屿 <span>(12)</span></div>
+          <div class="qh-msg">我：陈屿？<i>19:47:02</i></div>
+          <div class="qh-row">▾ 高三(7)班 <span>(116)</span></div>
+          <div class="qh-msg">陈屿：北哥？？你终于上线了！！<i>19:47:08</i></div>
+          <div class="qh-msg">陈屿：今晚八点，水库大坝！！<i>19:47:44</i></div>
+        </div>
+        <div class="qh-side">聊天记录<b>导出…</b><b>清空…</b></div>
+      </div>
+      <div class="axp-status" data-prop="hist.summary">共 128 条消息 · 陈屿（12）· 高三(7)班（116）</div>
+    </div>
+
+  <div id="app-qq_group" class="app-window app-xp app-qq_group" data-app="qq_group">
+      <div class="axp-title"><span data-prop="group.title">高三(7)班 — 群聊天</span><span class="axp-btns"><i>─</i><i>▢</i><i>✕</i></span></div>
+      <div class="qg-topic" data-prop="group.topic">群公告：今晚八点，水库大坝，不见不散！</div>
+      <div class="qg-members" data-prop="group.members">在线成员 7 · 陈屿、王胖子、阿翔、老李……</div>
+      <div class="qg-log">
+        <div class="qg-m"><span class="who">陈屿</span><span class="tm">19:47:08</span><div class="qg-b">北哥？？你终于上线了！！</div></div>
+        <div class="qg-m"><span class="who">王胖子</span><span class="tm">19:47:12</span><div class="qg-b">来了来了</div></div>
+        <div class="qg-m self"><span class="who">北</span><span class="tm">19:47:20</span><div class="qg-b">发生什么了？</div></div>
+      </div>
+      <div class="qg-input"><span data-prop="group.hint">按 Ctrl+Enter 发送</span><button data-anchor="qq_group.send">发送</button></div>
+    </div>
+
+  <div id="app-notepad" class="app-window app-xp app-notepad" data-app="notepad">
+      <div class="axp-title"><span data-prop="notepad.title">留言.txt - 记事本</span><span class="axp-btns"><i>─</i><i>▢</i><i class="axp-close" data-anchor="notepad.close">✕</i></span></div>
+      <div class="axp-menu">文件(F)　编辑(E)　格式(O)　查看(V)　帮助(H)</div>
+      <div class="np-body" data-prop="notepad.body">陈屿：看到这行字，说明十年后的你还在用这台旧电脑。别去水库大坝。—— 2009.7.15</div>
+      <div class="axp-status" data-prop="notepad.status">第 1 行，第 1 列</div>
+    </div>
+
   <div id="ime-legacy-state" class="ime-lstate">
       <span class="lg-on">中</span><span>半</span><span class="lg-dot">。</span><span class="lg-soft">⌨</span>
     </div>

@@ -228,6 +228,10 @@
 
   /* ---- 窗口位置：TL.windows 基础偏移 + window_drag 动画（CSS translate 属性，与 transform 缩放互不干扰） ---- */
   const WINDOW_ELS = { 'gpt.window': gptw, 'qq.window': qqm, 'xp.chat': qqChat, 'xp.panel': qqPanel };
+  /* S6：通用窗口模板（data-app）——每个模板根一个元素，open/close 走 TL.appEvents，也可作为 window_drag 的 app.<name> 目标 */
+  const APP_ELS = {};
+  document.querySelectorAll('[data-app]').forEach((el) => { APP_ELS[el.getAttribute('data-app')] = el; });
+  for (const appName of Object.keys(APP_ELS)) WINDOW_ELS['app.' + appName] = APP_ELS[appName];
   function applyWindows(t) {
     for (const key of Object.keys(WINDOW_ELS)) {
       const base = (TL.windows && TL.windows[key]) || {};
@@ -485,6 +489,19 @@
       qqm.style.transform = 'scale(' + (0.965 + 0.035 * p).toFixed(4) + ')';
       qqm.style.zIndex = (t >= T.qqBackClick) ? 240 : 210;
     } else { qqm.style.display = 'none'; }
+
+    /* ---- 通用窗口模板（S6）：TL.appEvents = [{at, app, open}]（open / close 动作）；每个 [data-app] 独立显隐，淡入 0.25s ---- */
+    for (const appName of Object.keys(APP_ELS)) {
+      let ev = null;
+      for (const e of (TL.appEvents || [])) if (e.app === appName && t >= e.at) ev = e;
+      const el = APP_ELS[appName];
+      if (ev && ev.open) {
+        const p = easeOut(ramp(t, ev.at, ev.at + 0.25));
+        el.style.display = 'flex';
+        el.style.opacity = p.toFixed(3);
+        el.style.transform = 'scale(' + (0.965 + 0.035 * p).toFixed(4) + ')';
+      } else { el.style.display = 'none'; }
+    }
 
     /* online 事件数组（可多次上下线）：找最近一次事件决定当前状态与灰度过渡 */
     let lastOn = null;

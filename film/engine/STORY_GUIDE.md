@@ -48,8 +48,10 @@
 | `msg` | `chat(qq/qq2009), at, from, text`；qq2009 还要 `time`；现代 qq 可选 `kind / src / dur / avatar / session` | 一条聊天消息；`from` 写 "北" 表示自己发的（不出提示音）。现代 QQ：`kind:"image"` 需 `src` 图片路径（可带 `text` 说明）；`kind:"voice"` 需 `dur` 秒（可带 `text`）；`kind:"system"` 居中提示（可省 `from`、不出声）；`avatar` 给联系人首字或图片路径（`chen` 或叫「陈屿」沿用旧头像）；`session` 指定会话（缺省=当前会话） |
 | `typing_indicator` | `at, until, chat?` | 「对方正在输入…」（可写多段；`chat` 给所属会话名——现代 QQ 只在当前会话匹配时显示） |
 | `qq_chat` | `at, chat` | 切换现代 QQ 当前会话（例 `"chat":"高三(7)班"`）；只显示该会话消息与草稿，左侧 active 与当前会话预览跟着变 |
-| `click` | `at, target` | 鼠标点击；target 只能是 `toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt` |
-| `open` | `at, app` | app 只能是 `qq / gpt / qq2009 / qq2009.chat` |
+| `click` | `at, target` | 鼠标点击；内置 target：`toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt`；S6 新增：`image_viewer.prev/next`、`qq_history.close`、`browser.tab1`、`qq_group.send`、`notepad.close`、`video_player.play`、`gallery.prev/next` |
+| `open` | `at, app` | app：内置 `qq / gpt / qq2009 / qq2009.chat`；S6 窗口模板 `image_viewer / qq_history / browser / qq_group / notepad / video_player / gallery`（→ `TL.appEvents`） |
+| `close` | `at, app` | 关闭 S6 通用窗口（app 取 7 个新模板 id 之一）；内置 QQ/GPT 窗口不能 close |
+| `window_drag` | `at, until, target, dx, dy` | 拖动窗口平移；target：`gpt.window / qq.window / xp.chat / xp.panel`，S6 起还有 `app.<模板id>`（如 `app.browser`） |
 | `world_switch` | `at, to:"xp"\|"w11", fx:{glitchAt,whiteAt,blackAt,fullAt}, bootDur?, crossfade?` | 世界切换（可多次）：`to:"xp"` 切到 XP，`to:"w11"` 切回现代；`fx` 时间顺序同前，每次切换自带故障/闪白/黑场/淡出与 glitch+boot 音效（glitch 音的形状跟随 `fx`；`bootDur` 可选，覆盖开机和弦时长，默认 3.6s；`crossfade` 可选秒数：`at → at+crossfade` 新旧世界叠化） |
 | `fade` | `at, until` | 结尾淡出到黑 |
 | `heartbeat` | `at, gain?, dur?, beats?, interval?, fadeFrom?` | 心跳声；可选总时长 `dur`（默认 6.0s）/ 次数 `beats`（默认 6）/ 间隔 `interval`（默认 0.95s）/ 起始音量比例 `fadeFrom`（默认 0.25，渐入到 1.0） |
@@ -101,7 +103,7 @@
 ## 3.7 鼠标与注册表（v0.4）
 
 - **`cursor` 可以整个删掉**：不写 `cursor` 数组时自动进入「锚点寻址」模式——编译器把每个 `click` 的 `target` 收集成 `TL.clickTargets`，`app.js` 按注册表里的 `CLICK_POINTS`（`toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt`）自动走位；可选 `"cursorStart": [x, y]` 设起点（默认 `[1240,600]`）。
-- `props` 可用键的名单/默认值在 `film/engine/templates.mjs` → `PROP_DEFAULTS`（9 个模板组件、**66 个键**）；写了未登记的键会在校验里得到警告。**会话 / 好友条目用 `lists` 而不是 props**：`qq.s2..s5.*`、`xp.friend1..9` 已在 v1.21 移除（原来会被 `applyData()` 的 lists 渲染覆盖）；要改会话名/时间/预览或好友名请改 `story.lists["qq.sessions"]` / `story.lists["xp.friends"]`。
+- `props` 可用键的名单/默认值在 `film/engine/templates.mjs` → `PROP_DEFAULTS`（16 个模板组件、**92 个键**：原 66 + S6 新窗口 26）；写了未登记的键会在校验里得到警告。**会话 / 好友条目用 `lists` 而不是 props**：`qq.s2..s5.*`、`xp.friend1..9` 已在 v1.21 移除（原来会被 `applyData()` 的 lists 渲染覆盖）；要改会话名/时间/预览或好友名请改 `story.lists["qq.sessions"]` / `story.lists["xp.friends"]`。
 - 例：`"props": { "toast.title": "陈屿", "qq.contact": "陈屿", "gpt.placeholder": "询问任何问题", "xp.group.friends": "我的好友 (9/12)" … }`
 
 ## 3.8 自动排时间（可选）与 lists/images
@@ -109,6 +111,15 @@
 - 顶层写 `"autoSchedule": true`，beats 可以**不写 `at`**：按顺序自动排（上一 beat 结束 + gap；`gap` 可在 beat 上覆盖）。可省略：`subtitle.until`、`ime.showAt/selectAt/tail.at/end`、`gpt_reply.segs` 可写 `["一句话", {"text":"两句话","dur":1.2}]`、`gpt_think/typing_indicator.until`、`world_switch.fx`、`fade.until`；`meta.duration` 可写 `"auto"`。当前 ep01 样片仍是显式时间轴。
 - `"lists": { "qq.sessions": [{name,time,preview,avClass,avText}], "xp.friends": [{name,initial,avClass,active}] }` —— 会话列表/好友列表由数据渲染（可增删改）。
 - `"images": { "toast.avatar": "assets/avatars/chenyu.svg", "win11.wall": "assets/w11_wallpaper.jpg", "xp.wall": "assets/xp_bliss.png" }` —— 换头像/壁纸只改路径。
+
+## 3.9 S6 通用窗口模板（新：图片查看器 / 消息管理器 / 浏览器 / 群聊 / 记事本 / 播放器 / 相册）
+
+- 打开：`{"act":"open","at":10,"app":"browser"}`；关闭：`{"act":"close","at":18,"app":"browser"}`。
+- 世界归属：**XP 世界**有 `image_viewer`（XP 图片查看器，占位照片）、`qq_history`（消息管理器）、`qq_group`（高三 7 班群聊天，占位消息）、`notepad`（记事本）；**Win11 世界**有 `browser`（浏览器新闻页）、`video_player`（播放器占位画面）、`gallery`（相册网页，6 格占位缩略图）。要看到 XP 世界里的窗口，剧本得先 `world_switch` 到 `xp`。
+- 可点的部件（`click.target`）：`image_viewer.prev/next`、`qq_history.close`、`browser.tab1`、`qq_group.send`、`notepad.close`、`video_player.play`、`gallery.prev/next`（只出鼠标点击声）。
+- 文案用 props 改：`img.*`（图片标题/说明/信息）、`hist.*`（消息管理器）、`browser.*`（网页）、`group.*`（群）、`notepad.*`、`video.*`、`gallery.*`（默认值见 `templates.mjs`）。
+- 镜头可以 `"focus":"app.browser"` 或 `"focus":"#app-browser"`；`window_drag` 用 `"target":"app.browser"`。
+- 这些模板的正文是**程序合成的占位版式**（没有真实照片/视频/新闻素材）；换真实素材要等素材到位后替换模板/CSS 或图片路径。
 
 ## 4. 常见改法## 4. 常见改法
 

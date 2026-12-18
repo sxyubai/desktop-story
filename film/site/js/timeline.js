@@ -524,6 +524,7 @@ window.TL = {
       }
     }
   ],
+  "appEvents": [],
   "theme": "dark",
   "selfXpName": "北",
   "windows": {},
@@ -819,7 +820,33 @@ window.TL = {
     "xp.tool2.history": "聊天记录 ▾",
     "xp.hint": "按Ctrl+Enter键发送消息",
     "xp.btn.close": "关闭(C)",
-    "xp.btn.send": "发送(S)"
+    "xp.btn.send": "发送(S)",
+    "img.title": "IMG_0612.JPG",
+    "img.caption": "2009 年 7 月 · 水库大坝",
+    "img.info": "3024 × 4032 · JPEG 照片",
+    "hist.title": "消息管理器",
+    "hist.search": "搜索联系人 / 群",
+    "hist.summary": "共 128 条消息 · 陈屿（12）· 高三(7)班（116）",
+    "browser.title": "网页浏览器",
+    "browser.url": "news.example.local/2009",
+    "browser.pageTitle": "本地新闻 · 2009 年 7 月 15 日",
+    "browser.lead": "昨夜紫色火流星掠过本市上空",
+    "browser.body": "目击者称，那道紫光从水库大坝方向升起，持续了约三秒。",
+    "group.title": "高三(7)班 — 群聊天",
+    "group.topic": "群公告：今晚八点，水库大坝，不见不散！",
+    "group.members": "在线成员 7 · 陈屿、王胖子、阿翔、老李……",
+    "group.hint": "按 Ctrl+Enter 发送",
+    "notepad.title": "留言.txt - 记事本",
+    "notepad.body": "陈屿：看到这行字，说明十年后的你还在用这台旧电脑。别去水库大坝。—— 2009.7.15",
+    "notepad.status": "第 1 行，第 1 列",
+    "video.title": "播放器 - 大坝录像.avi",
+    "video.name": "大坝录像.avi",
+    "video.time": "00:00 / 03:42",
+    "video.info": "640×480 · AVI · 昨晚 22:41",
+    "gallery.title": "相册 - 2009 夏天",
+    "gallery.album": "2009 夏天 · 12 张",
+    "gallery.caption": "水库大坝合影（1/12）",
+    "gallery.note": "按 ← → 翻页"
   },
   "lists": {
     "qq.sessions": [

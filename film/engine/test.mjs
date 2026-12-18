@@ -91,9 +91,9 @@ ok('validateStory：坏镜头（zoom/focus 越界）被拦截');
 
 // 6) props（模板文字数据化）与字幕自动时长
 assert.equal(timeline.props['toast.title'], '陈屿');
-assert.equal(Object.keys(timeline.props).length, 66);
+assert.equal(Object.keys(timeline.props).length, 92);
 assert.ok(!('qq.firstMsg' in timeline.props) && !('qq.reply' in timeline.props));
-ok('compileStory：66 个 props 进入 TL.props（已移除 qq.firstMsg / qq.reply 及被 lists 覆盖的 21 个静态键）');
+ok('compileStory：92 个 props 进入 TL.props（清理 21 个死键后 66 个 + S6 新模板 26 个）');
 
 const reg = await import('./templates.mjs');
 {
@@ -508,10 +508,10 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
 // 18) S4：props/lists 清理 + domlint 新体检（模板归属 / 重复 id / selector 多命中）
 {
   assert.ok(!('qq.s2.name' in timeline.props) && !('xp.friend1' in timeline.props));
-  assert.equal(Object.keys(timeline.props).length, 66);
+  assert.equal(Object.keys(timeline.props).length, 92);
   assert.equal(timeline.lists['qq.sessions'].length, 4);
   assert.equal(timeline.lists['xp.friends'].length, 9);
-  ok('S4 props/lists 清理：被 lists 覆盖的 qq.s2..s5.* / xp.friend1..9 共 21 个死 props 移除后剩 66 个；lists 数据仍在（4 会话 / 9 好友）');
+  ok('S4 props/lists 清理：被 lists 覆盖的 qq.s2..s5.* / xp.friend1..9 共 21 个死 props 已移除（原 87 → 66；再加 S6 新模板 26 个现为 92）；lists 数据仍在（4 会话 / 9 好友）');
 
   const s4Html = fs.readFileSync(path.join(d, '..', 'site', 'index.html'), 'utf8');
   const fragments = {};
@@ -571,6 +571,55 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   const epCopy = clone(story);
   assert.equal(typeof epCopy.camera[0].blur, 'undefined');
   ok('S5 校验：blur 越界 / px 越界 / 未知 focus / 负 crossfade 被拦截');
+}
+
+// 20) S6：通用窗口机制（open/close） + 7 个新模板
+{
+  const s6 = { meta: { fps: 25, duration: 20 }, beats: [
+    { act: 'open', at: 1, app: 'notepad' },
+    { act: 'click', at: 2, target: 'notepad.close' },
+    { act: 'close', at: 2.5, app: 'notepad' },
+    { act: 'open', at: 3, app: 'browser' },
+    { act: 'window_drag', at: 3.5, until: 4, target: 'app.browser', dx: 20, dy: 10 },
+    { act: 'click', at: 5, target: 'browser.tab1' },
+    { act: 'open', at: 6, app: 'image_viewer' },
+    { act: 'close', at: 7, app: 'image_viewer' },
+    { act: 'open', at: 8, app: 'qq_group' },
+    { act: 'open', at: 8.2, app: 'gallery' },
+    { act: 'open', at: 8.4, app: 'video_player' },
+    { act: 'open', at: 8.6, app: 'qq_history' },
+  ], camera: [
+    { at: 0, zoom: 1, focus: 'center' },
+    { at: 3.2, zoom: 1.2, focus: 'app.browser' },
+    { at: 4.5, zoom: 1, focus: '#app-browser' },
+  ] };
+  const v6 = validateStory(s6);
+  assert.equal(v6.ok, true, v6.errors.join('\n'));
+  const c6 = compileStory(s6);
+  assert.deepEqual(c6.timeline.appEvents, [
+    { at: 1, app: 'notepad', open: true }, { at: 2.5, app: 'notepad', open: false },
+    { at: 3, app: 'browser', open: true }, { at: 6, app: 'image_viewer', open: true },
+    { at: 7, app: 'image_viewer', open: false }, { at: 8, app: 'qq_group', open: true },
+    { at: 8.2, app: 'gallery', open: true }, { at: 8.4, app: 'video_player', open: true },
+    { at: 8.6, app: 'qq_history', open: true },
+  ]);
+  assert.equal(c6.timeline.windowMoves.length, 1);
+  assert.deepEqual(c6.timeline.windowMoves[0], { target: 'app.browser', at: 3.5, until: 4, dx: 20, dy: 10 });
+  assert.equal(c6.sfx.events.filter(e => e.kind === 'mouse').length, 2);
+  for (const a of reg.APP_WINDOWS) assert.ok(c6.timeline.appEvents.some(e => e.app === a), '缺 app: ' + a);
+  const vc6 = validateCompiled(c6.timeline);
+  assert.equal(vc6.ok, true, vc6.errors.join('\n'));
+  ok('S6 通用窗口：7 个新 app 均可 open/close（→ TL.appEvents）、通用点击锚点出鼠标声、window_drag 支持 app.browser、camera 用 app.browser / #app-browser 焦点，校验+体检通过');
+
+  const bad6 = clone(s6); bad6.beats.push({ act: 'open', at: 9, app: 'explorer' });
+  const bad6b = clone(s6); bad6b.beats.push({ act: 'close', at: 9, app: 'qq' });
+  const bad6c = clone(s6); bad6c.beats.push({ act: 'window_drag', at: 9, until: 10, target: 'app.nope', dx: 1, dy: 1 });
+  for (const [name, st] of [['未知窗口 app', bad6], ['close 内置 app', bad6b], ['window_drag 未知窗口', bad6c]]) assert.equal(validateStory(st).ok, false, name + ' 应被拦截');
+  ok('S6 校验：未知窗口 app / close 内置 app / window_drag 未知窗口都被拦截');
+
+  assert.equal(Object.keys(reg.TEMPLATES).length, 16);
+  assert.deepEqual([...reg.APP_WINDOWS].sort(), ['browser', 'gallery', 'image_viewer', 'notepad', 'qq_group', 'qq_history', 'video_player']);
+  ok('S6 模板注册表：TEMPLATES 共 16 个（原 9 + 7 新模板），APP_WINDOWS 含全部 7 个');
 }
 
 console.log(`\n全部通过：${n} 项`);

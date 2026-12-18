@@ -2,12 +2,12 @@
 // 给 AI 写的故事做"写前检查"：动作白名单、字段、时间范围、引用、长度估算。
 // 返回 { ok, errors, warnings }，错误文案尽量写成人话。
 
-import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_ANCHORS, TEMPLATES } from './templates.mjs';
+import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_ANCHORS, TEMPLATES, APP_WINDOWS } from './templates.mjs';
 
-export const ACTS = ['subtitle', 'type', 'send', 'ime', 'gpt_reply', 'gpt_think', 'toast', 'online', 'msg', 'typing_indicator', 'qq_chat', 'click', 'open', 'world_switch', 'fade', 'heartbeat', 'window_drag'];
-export const WINDOW_KEYS = ['gpt.window', 'qq.window', 'xp.chat', 'xp.panel'];
+export const ACTS = ['subtitle', 'type', 'send', 'ime', 'gpt_reply', 'gpt_think', 'toast', 'online', 'msg', 'typing_indicator', 'qq_chat', 'click', 'open', 'close', 'world_switch', 'fade', 'heartbeat', 'window_drag'];
+export const WINDOW_KEYS = ['gpt.window', 'qq.window', 'xp.chat', 'xp.panel', ...APP_WINDOWS.map(a => 'app.' + a)];
 export const CLICK_TARGETS = Object.keys(CLICK_ANCHORS);
-export const OPEN_APPS = ['qq', 'gpt', 'qq2009', 'qq2009.chat'];
+export const OPEN_APPS = ['qq', 'gpt', 'qq2009', 'qq2009.chat', ...APP_WINDOWS];
 export const CAMERA_FOCUS = Object.keys(ANCHOR_SELECTORS);
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -172,6 +172,10 @@ export function validateStory(story) {
         if (!OPEN_APPS.includes(b.app)) errors.push(tag + `：未知 app「${b.app}」；可用：` + OPEN_APPS.join(' / '));
         break;
       }
+      case 'close': {
+        if (!APP_WINDOWS.includes(b.app)) errors.push(tag + `：close.app 只能是窗口模板：` + APP_WINDOWS.join(' / '));
+        break;
+      }
       case 'world_switch': {
         if (!['xp', 'w11'].includes(b.to)) errors.push(tag + '：world_switch.to 只能是 xp（切到 XP）或 w11（切回现代）');
         const fx = b.fx || {};
@@ -309,7 +313,7 @@ export function validateCompiled(tl) {
   if (!tl || typeof tl !== 'object') return { ok: false, errors: ['编译产物不是对象'], warnings };
   const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
   const g = (k) => (Array.isArray(tl[k]) ? tl[k] : []);
-  for (const k of ['subs', 'typing', 'ime', 'gptReplies', 'gptThinks', 'gptSends', 'userTexts', 'onlineEvents', 'toasts', 'worldSwitches', 'qqMsgs', 'xpMsgs', 'typingIndicators', 'clicks', 'camera', 'mouse', 'clickTargets']) {
+  for (const k of ['subs', 'typing', 'ime', 'gptReplies', 'gptThinks', 'gptSends', 'userTexts', 'onlineEvents', 'toasts', 'worldSwitches', 'appEvents', 'qqMsgs', 'xpMsgs', 'typingIndicators', 'clicks', 'camera', 'mouse', 'clickTargets']) {
     if (!Array.isArray(tl[k])) errors.push(`编译产物缺少数组 ${k}`);
   }
   if (!(isNum(tl.fps) && tl.fps > 0)) errors.push('编译产物缺少数值 fps');
@@ -329,6 +333,7 @@ export function validateCompiled(tl) {
   g('qqMsgs').forEach((m, i) => {
     if (!m || typeof m !== 'object' || !isNum(m.at) || typeof m.self !== 'boolean' || typeof m.from !== 'string' || typeof m.text !== 'string') errors.push(`qqMsgs[${i}] 需要 {at, self, from, text}`);
   });
+  g('appEvents').forEach((e, i) => { if (!e || !isNum(e.at) || typeof e.app !== 'string' || typeof e.open !== 'boolean') errors.push(`appEvents[${i}] 需要 {at, app, open}`); });
   g('gptReplies').forEach((r, i) => {
     if (!r || !isNum(r.at) || !Array.isArray(r.segs) || !r.segs.length) { errors.push(`gptReplies[${i}] 需要 {at, segs:[…]}`); return; }
     r.segs.forEach((s, j) => { if (!s || !isNum(s.t0) || !isNum(s.t1) || s.t1 <= s.t0 || typeof s.text !== 'string') errors.push(`gptReplies[${i}].segs[${j}] 需要 {t0<t1, text}`); });

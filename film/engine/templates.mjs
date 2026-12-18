@@ -65,14 +65,40 @@ export const PROP_DEFAULTS = {
   "xp.tool2.history": "聊天记录 ▾",
   "xp.hint": "按Ctrl+Enter键发送消息",
   "xp.btn.close": "关闭(C)",
-  "xp.btn.send": "发送(S)"
+  "xp.btn.send": "发送(S)",
+  "img.title": "IMG_0612.JPG",
+  "img.caption": "2009 年 7 月 · 水库大坝",
+  "img.info": "3024 × 4032 · JPEG 照片",
+  "hist.title": "消息管理器",
+  "hist.search": "搜索联系人 / 群",
+  "hist.summary": "共 128 条消息 · 陈屿（12）· 高三(7)班（116）",
+  "browser.title": "网页浏览器",
+  "browser.url": "news.example.local/2009",
+  "browser.pageTitle": "本地新闻 · 2009 年 7 月 15 日",
+  "browser.lead": "昨夜紫色火流星掠过本市上空",
+  "browser.body": "目击者称，那道紫光从水库大坝方向升起，持续了约三秒。",
+  "group.title": "高三(7)班 — 群聊天",
+  "group.topic": "群公告：今晚八点，水库大坝，不见不散！",
+  "group.members": "在线成员 7 · 陈屿、王胖子、阿翔、老李……",
+  "group.hint": "按 Ctrl+Enter 发送",
+  "notepad.title": "留言.txt - 记事本",
+  "notepad.body": "陈屿：看到这行字，说明十年后的你还在用这台旧电脑。别去水库大坝。—— 2009.7.15",
+  "notepad.status": "第 1 行，第 1 列",
+  "video.title": "播放器 - 大坝录像.avi",
+  "video.name": "大坝录像.avi",
+  "video.time": "00:00 / 03:42",
+  "video.info": "640×480 · AVI · 昨晚 22:41",
+  "gallery.title": "相册 - 2009 夏天",
+  "gallery.album": "2009 夏天 · 12 张",
+  "gallery.caption": "水库大坝合影（1/12）",
+  "gallery.note": "按 ← → 翻页"
 };
 
-export const ANCHOR_SELECTORS = {"center": null, "toast": "#w11-toast", "gpt.window": "#gpt-window", "gpt.compose": ".gpt-compose", "gpt.input": ".gpt-input", "gpt.thread": ".gpt-thread", "qq.window": "#qq-modern", "qq.compose": ".qqm-compose", "qq.input": ".qqm-input", "qq.messages": ".qqm-msgs", "xp.chat": "#qq-chat", "xp.chatlog": ".qqc-log", "xp.chatinput": ".qqc-input", "xp.panel": "#qq-panel", "ime.modern": "#ime-modern", "ime.legacy": "#ime-legacy-cand"};
+export const ANCHOR_SELECTORS = {"center": null, "toast": "#w11-toast", "gpt.window": "#gpt-window", "gpt.compose": ".gpt-compose", "gpt.input": ".gpt-input", "gpt.thread": ".gpt-thread", "qq.window": "#qq-modern", "qq.compose": ".qqm-compose", "qq.input": ".qqm-input", "qq.messages": ".qqm-msgs", "xp.chat": "#qq-chat", "xp.chatlog": ".qqc-log", "xp.chatinput": ".qqc-input", "xp.panel": "#qq-panel", "ime.modern": "#ime-modern", "ime.legacy": "#ime-legacy-cand", "app.image_viewer": "#app-image_viewer", "app.qq_history": "#app-qq_history", "app.browser": "#app-browser", "app.qq_group": "#app-qq_group", "app.notepad": "#app-notepad", "app.video_player": "#app-video_player", "app.gallery": "#app-gallery"};
 export const ANCHOR_NAMES = Object.keys(ANCHOR_SELECTORS);
 
-export const CLICK_ANCHORS = {"toast": "toast", "qq.input": "qq.input", "gpt.input": "gpt.input", "taskbar.qq": "taskbar.qq", "taskbar.gpt": "taskbar.gpt"};
-export const CLICK_ANCHOR_SELECTORS = {"taskbar.gpt": "[data-anchor=\"taskbar.gpt\"]", "taskbar.qq": "[data-anchor=\"taskbar.qq\"]"};
+export const CLICK_ANCHORS = {"toast": "toast", "qq.input": "qq.input", "gpt.input": "gpt.input", "taskbar.qq": "taskbar.qq", "taskbar.gpt": "taskbar.gpt", "image_viewer.prev": "image_viewer.prev", "image_viewer.next": "image_viewer.next", "qq_history.close": "qq_history.close", "browser.tab1": "browser.tab1", "qq_group.send": "qq_group.send", "notepad.close": "notepad.close", "video_player.play": "video_player.play", "gallery.prev": "gallery.prev", "gallery.next": "gallery.next"};
+export const CLICK_ANCHOR_SELECTORS = {"taskbar.gpt": "[data-anchor=\"taskbar.gpt\"]", "taskbar.qq": "[data-anchor=\"taskbar.qq\"]", "image_viewer.prev": "[data-anchor=\"image_viewer.prev\"]", "image_viewer.next": "[data-anchor=\"image_viewer.next\"]", "qq_history.close": "[data-anchor=\"qq_history.close\"]", "browser.tab1": "[data-anchor=\"browser.tab1\"]", "qq_group.send": "[data-anchor=\"qq_group.send\"]", "notepad.close": "[data-anchor=\"notepad.close\"]", "video_player.play": "[data-anchor=\"video_player.play\"]", "gallery.prev": "[data-anchor=\"gallery.prev\"]", "gallery.next": "[data-anchor=\"gallery.next\"]"};
 
 export const TEMPLATES = {
   "win11.desktop": { name: "Win11 桌面 + 任务栏", selector: "#world-w11", props: ["w11.icon.pc", "w11.icon.recycle", "w11.icon.backup", "w11.weather.temp", "w11.weather.cond", "w11.search"] },
@@ -84,9 +110,17 @@ export const TEMPLATES = {
   "xp.qq-chat": { name: "QQ2009 聊天窗口", selector: "#qq-chat", props: ["xp.chatTitle", "xp.infoLine", "xp.tab.chat", "xp.tab.fun", "xp.tab.apps", "xp.tab.tools", "xp.tool.voice", "xp.tool.file", "xp.tool.sms", "xp.tool.invite", "xp.tool2.history", "xp.hint", "xp.btn.close", "xp.btn.send"] },
   "ime.modern": { name: "现代搜狗候选框", selector: "#ime-modern", props: [] },
   "ime.legacy": { name: "XP 老式输入法", selector: "#ime-legacy-cand", props: [] },
+  "image_viewer": { name: "XP 图片查看器", selector: "#app-image_viewer", props: ["img.title", "img.caption", "img.info"] },
+  "qq_history": { name: "QQ2009 消息管理器", selector: "#app-qq_history", props: ["hist.title", "hist.search", "hist.summary"] },
+  "browser": { name: "网页浏览器", selector: "#app-browser", props: ["browser.title", "browser.url", "browser.pageTitle", "browser.lead", "browser.body"] },
+  "qq_group": { name: "QQ2009 群聊天", selector: "#app-qq_group", props: ["group.title", "group.topic", "group.members", "group.hint"] },
+  "notepad": { name: "XP 记事本", selector: "#app-notepad", props: ["notepad.title", "notepad.body", "notepad.status"] },
+  "video_player": { name: "视频播放器", selector: "#app-video_player", props: ["video.title", "video.name", "video.time", "video.info"] },
+  "gallery": { name: "相册网页", selector: "#app-gallery", props: ["gallery.title", "gallery.album", "gallery.caption", "gallery.note"] },
 };
 
 export const JS_PROP_KEYS = ["qq.online", "qq.offline", "qq.typing", "gpt.placeholder", "gpt.thinking", "gpt.thought"];
+export const APP_WINDOWS = ["image_viewer", "qq_history", "browser", "qq_group", "notepad", "video_player", "gallery"];
 
 export const LIST_KEYS = ["qq.sessions", "xp.friends"];
 export const IMAGE_KEYS = ["toast.avatar", "win11.wall", "xp.wall"];
