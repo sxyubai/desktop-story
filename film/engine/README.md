@@ -30,6 +30,7 @@ film/stories/ep01_first60.json   （人 / AI 写的动作清单）
 - **引擎 v1.19（S2 音轨通用化）**：`sfx.meta` 新增 `fadeOut / fadeUntil`；`audio.py` 的 WAV 长度由 `meta.duration` 决定（不再写死 60s），`fadeOut→fadeUntil` 做全片主音量淡出。支持 `--events <json> --out <wav>` 自定义输入/输出；新增事件 `ambient`（程序合成 `wind / rain / hiss` 环境声，`dur/flavor/fadeIn/fadeOut/gain`）与 `bgm / voice / clip`（外部音频，`src` 相对 `film/`，用 `film/tools/bin/ffmpeg.exe` 解码任意格式；`fadeIn/fadeOut/loop/dur/gain`）。`test.mjs` 增加 ep01 音频 golden：重合成 `sfx.wav` 的 sha256 对照 `engine/tests/expected_sfx_sha256.txt`。测试 42 项。
 - **引擎 v1.20（S3 现代 QQ 增强）**：`TL.qqMsgs` 条目新增 `chat`（会话）与可选 `kind / src / dur / avatar`：`kind` 支持 `text`（默认）/ `image`（需 `src`，可带图片说明 `text`）/ `voice`（需 `dur` 秒）/ `system`（居中提示，无头像不出声）；`avatar` 可为 `chen`、图片路径（相对 `site`）或文本首字，`from==="陈屿"` 且未指定时沿用旧头像。新增动作 `qq_chat`（`{act:"qq_chat", at, chat}`）切换当前会话 → `TL.qqChatSwitches`；`TL.qqDefaultChat` 默认会话取 `story.qq.activeChat > props["qq.contact"] > cast.chen.qqName > "陈屿"`；各会话草稿分开模拟；`typingIndicators` 条目第三项为会话名（`[at, until, chat]`），只有当前会话匹配时才显示，system/自己消息不出提示音；左侧会话 active 与当前会话预览随切换更新。测试 44 项。
 - **引擎 v1.21（S4 清理与体检补强）**：① **死 props 清理**：`qq.s2..s5.name/time/prev`（12）+ `xp.friend1..9`（9）共 21 个键被 `story.lists`（`qq.sessions` / `xp.friends`）的 `applyData()` innerHTML 覆盖而从不生效，已从 `PROP_DEFAULTS` / `TEMPLATES` / `ep01.props` / 模板片段的 `data-prop` 属性中移除（静态默认文字保留，无 lists 时照常显示）；props 87→66，data-prop 84→63。② **domlint 补强**（`domlint.mjs`，`make.mjs` 传入各模板片段）：模板归属校验（`TEMPLATES[id].props` ↔ `<id>.html` 的 `data-prop`，`JS_PROP_KEYS` 豁免）、重复 `id` 告警、锚点/模板 selector 多命中告警（`countSelector`）。③ **运行时锚点审计** `engine/dom_audit.mjs`（接入 CI）：Edge headless 读 `window.__auditAnchors()`，按 1/fps 采样整个 duration，报告缺失/零尺寸锚点；`app.js` 对启动时隐藏的锚点（IME 候选条等）做懒测量（可见后补进 `ANCHOR_POINTS`）。测试 48 项。CI 现多一步运行时锚点体检。
+- **引擎 v1.22（S5 镜头能力）**：`camera.focus` 不再限于内置锚点：新增 `"px:x,y"` / `{x,y}` 像素坐标（0–1920 × 0–1080）与任意 CSS 选择器（`#id`、`.class`、`[attr]`…，每帧在 `camera.transform='none'` 后实时量、隐藏/0 尺寸退回 center）；camera 关键帧新增可选 `blur`（0–24 像素，景深模糊，easeInOut 插值后作用于 `#camera` 的 CSS `filter: blur()`，不糊字幕/闪白/黑场，0 不写内联 filter）；`world_switch` 新增可选 `crossfade`（秒）：`at → at+crossfade` 内新旧世界叠化（XP 层透明度 0→1 或 1→0，光标随旧世界渐隐），结束后清除内联 opacity。测试 50 项。
 - **2026-12-18 样片 v2 修订（按主人反馈）**：放慢打字（长句 8.95→11.45、搜狗字母 ×0.085/×0.11、老输入法 ×0.16）→ 后续时间整体重排；字幕 15→4 条；取消 AI 流式轻响；占位符「询问任何问题」只在未聚焦时显示、聚焦/有字后消失；QQ toast 重做为现代 QQ 提示框 · 浅色主题（左上小 logo+QQ、右上 … ✕、下方圆头像+昵称+内容）；XP 任务栏按钮顶部不再悬空、颜色变浅。回归测试 10 项全过。
 - **2026-12-19 引擎 v0.3（props 化）**：`story.props`（13 个键）→ `TL.props`；模板里 18 个文本节点加了 `data-prop="key"`，`app.js` 启动时 `applyProps()` 用 props 覆盖文字（`window.__applyProps()` 可手动重绑）。实测把 `props["toast.title"]` 改成「测试·陈屿」、`props["qq.contact"]` 改成「测试联系人」后，通知标题与现代 QQ 联系人名同步变化（见 `out/previews/props测试_改toast标题.png`）。另外：`subtitle` 的 `until` 现在可省略 → 编译器按字数自动估时长（每字 0.17s，夹在 1.4–4.2s；`dur` 优先）。测试 13 项全过。
 - **引擎 v1.4–v1.6（Max 轮）**：C1 锚点启动时实测 DOM（ANCHOR_POINTS / REG.clickAnchors）；gptSends/gptReplies/gptThinks/userTexts/typingIndicators 通用数组；meta.theme 切 dark/light；windows + window_drag；模板必需 props 契约；字幕重叠/阅读速度/事件超 duration lint；TL.selfXpName；可选模板装配；autoSchedule：type.times 相对偏移、beat focus 自动镜头、overlap 重叠；测试 21 项、CI 8/8。
@@ -95,7 +96,7 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 | `qq_chat` | `at, chat` | 现代 QQ 切换当前会话（只影响窗口显示哪个会话的消息与输入框草稿；旧消息保留在各自会话）→ `TL.qqChatSwitches` 每条 `{at, chat}` |
 | `click` | `at, target` | 鼠标点击：`toast`→`toastClick`；`qq.input`（第 1/2 次）→`qqClick/qqClick2`；`gpt.input`→`gptClick`；`taskbar.qq`→`qqBackClick`；`taskbar.gpt` 只出鼠标声。每次点击进 `TL.clicks` + 鼠标点击音效 |
 | `open` | `at, app: qq\|gpt\|qq2009\|qq2009.chat` | 窗口出现 → `T.qqOpen / gptOpen / panelIn / chatIn` |
-| `world_switch` | `at, to: "xp"\|"w11", fx: {glitchAt, whiteAt, blackAt, fullAt}, bootDur?` | 世界切换（可多次）：`to: xp` 切到 XP，`to: w11` 切回现代 → `TL.worldSwitches` 数组每条 `{at, to, fx}`；每次配 glitch + 开机和弦（`bootDur` 可选，覆盖开机和弦时长，默认 3.6s）。旧 `T.xpOn/glitch/flashWhite/black/xpFull` 仅保留第一次切换的值作兼容 |
+| `world_switch` | `at, to: "xp"\|"w11", fx: {glitchAt, whiteAt, blackAt, fullAt}, bootDur?, crossfade?` | 世界切换（可多次）：`to: xp` 切到 XP，`to: w11` 切回现代 → `TL.worldSwitches` 数组每条 `{at, to, fx}`（有 `crossfade` 时带该字段）；`crossfade` 可选（秒）让新旧世界在 `at → at+crossfade` 叠化；每次配 glitch + 开机和弦（`bootDur` 可选，覆盖开机和弦时长，默认 3.6s）。旧 `T.xpOn/glitch/flashWhite/black/xpFull` 仅保留第一次切换的值作兼容 |
 | `fade` | `at, until` | 结尾淡黑 → `T.fadeOut` / `T.fadeUntil` |
 | `heartbeat` | `at, gain?, dur?, beats?, interval?, fadeFrom?` | 心跳音效事件 → sfx `kind: heartbeat`，参数随事件写入：默认 `gain 0.30 / dur 6.0s / beats 6 / interval 0.95s / fadeFrom 0.25`（音量从 fadeFrom 渐入到 1.0） |
 
@@ -121,7 +122,7 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 - `python film/tools/audio.py [--events <sfx_events.json>] [--out <wav>]`；默认读 `film/out/compiled/sfx_events.json`、写 `film/out/sfx.wav`。
 - 改画面时间后 `audio.py` 跑一遍；只改音效可用 ffmpeg `-c:v copy` 换音轨（见 `film/README.md`）。
 
-## 镜头 camera（缩放 / 平移 / 聚焦）
+## 镜头 camera（缩放 / 平移 / 聚焦 / 景深 / 叠化）
 
 `story.camera` 是顶层数组（和 `cursor` 平级），元素 `{at, zoom, focus}`：
 
@@ -138,8 +139,11 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 - 关键帧之间用 easeInOut 插值：`zoom` 在 0.8–3 之间（建议 1–2），`focus` 的**位置也参与插值**（从上一个锚点的位置平滑滑到下一个）。想“到点后停住”，就连续写两个一样的 `{zoom, focus}`（见样例）。
 - `focus` 可用锚点（`app.js` 的 `CAM_ANCHORS`，校验器同步白名单）：
   `center`(960,540) / `toast` / `gpt.window` / `gpt.compose` / `gpt.input` / `gpt.thread` / `qq.window` / `qq.compose` / `qq.input` / `qq.messages` / `xp.chat` / `xp.chatlog` / `xp.chatinput` / `xp.panel` / `ime.modern` / `ime.legacy`。
+  - **S5**：也可以写像素坐标 `"px:960,540"` 或对象 `{"x":960,"y":540}`（0–1920 / 0–1080），或任意 CSS 选择器字符串（`"#qq-modern"`、`".gpt-thread"`、`"[data-anchor=\"taskbar.qq\"]"`）。选择器焦点在每次 `__setTime` 里 `camera.style.transform='none'` 之后实时 `querySelector` 量取（含窗口显隐变化）；元素不存在/隐藏（0 尺寸）时退回 `center`。注册锚点名仍走启动时测量缓存（隐藏的 IME 锚点在可见后懒测量补入）。
+- **blur（景深模糊，S5，可选 0–24 像素）**：关键帧 `{at, zoom, focus, blur}`，`blur` 与 zoom/focus 一起 easeInOut 插值；应用到 `#camera` 的 `filter: blur(Xpx)`（只糊世界+光标，字幕、闪白、黑场不受影响）。`blur` 为 0 或不写时不写内联 filter（样片像素不变）。
+- **叠化（`world_switch.crossfade`，S5，可选秒数）**：在切换的 `at → at+crossfade` 期间，新世界淡入旧世界之上/之下：`#world-xp` 是上层——`w11→xp` 时 xp 的 opacity 0→1（w11 保持 1），`xp→w11` 时 xp 的 opacity 1→0（w11 垫底 1）；叠化期间光标随旧世界渐隐（w11→xp 时 1→0）；结束时清掉内联 opacity。`fx` 的抖动/闪白/黑场/淡出照常按时间走。
 - 计算：`screen = translate(tx,ty) scale(z)`，让焦点 `(fx,fy)` 落向画面中心 `(960,540)`：`tx=960−z·fx`，`ty=540−z·fy`，并夹到画面边界 `tx∈[1920−1920z, 0]`、`ty∈[1080−1080z, 0]`（焦点靠边时优先不出黑边，焦点会被夹到可视范围边缘而不是居中）。
-- 每次 `__setTime(t)` 最后一步：先 `camera.style.transform='none'` → 量锚点（窗口显隐已更新，才量得准）→ 计算 → 设 transform。锚点隐藏/宽度为 0 时退回 `center`。
+- 每次 `__setTime(t)` 最后一步：先 `camera.style.transform='none'` → 懒量隐藏锚点（IME 候选条等可见后补测）→ 计算 → 设 transform 与 filter。锚点找不到/宽度为 0 时退回 `center`。
 - `#camera` 包着 `#world-w11`、`#world-xp` 和 `#cursor`；字幕 `#subtitle`、闪白 `#fx-flash`、黑场 `#blackout`、噪声 `#fx-scan/#fx-noise` 在镜头外，保持全屏不动。光标随镜头一起放大。
 - 没有 `camera` 字段 → `TL.camera=[]` → 默认 1 倍广角（等价旧行为）。
 - 样例镜头表（60s 样片，v2 修订后）：8.25→8.85 推近到 GPT 输入框 1.5×（8.95 开始打字）→ 11.75→12.55 拉回；18.35→18.85 推近 1.6×（18.80 搜狗拼音「离线消息」）→ 20.35→20.95 拉回；32.35→32.90 推近 QQ 输入区 1.5×（33.0 打字）→ 34.15→34.75 拉回（35.0 故障转场保持广角）；40.1→40.8 轻推 1.22× 到 QQ2009 聊天记录 → 52.4→53.0 推近到输入区 1.6×（53.0 老输入法）→ 54.6→55.35 拉回 → 广角收尾。

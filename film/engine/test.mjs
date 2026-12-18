@@ -536,4 +536,41 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   ok('S4 domlint：重复 id / selector 多命中告警');
 }
 
+// 19) S5：镜头能力（任意选择器 / 像素坐标焦点、blur 景深、world_switch.crossfade 叠化）
+{
+  const camStory = { meta: { fps: 25, duration: 20 }, beats: [
+    { act: 'open', at: 0.2, app: 'qq' },
+    { act: 'world_switch', at: 8, to: 'xp', crossfade: 1.2, fx: { glitchAt: 6.5, whiteAt: 7.2, blackAt: 7.6, fullAt: 8.8 } },
+  ], camera: [
+    { at: 0, zoom: 1, focus: 'center' },
+    { at: 1, zoom: 1.4, focus: '#qq-modern', blur: 4 },
+    { at: 3, zoom: 1.6, focus: 'px:960,540', blur: 0 },
+    { at: 5, zoom: 1.2, focus: { x: 100, y: 200 } },
+    { at: 6, zoom: 1, focus: 'center' },
+  ] };
+  const v5 = validateStory(camStory);
+  assert.equal(v5.ok, true, v5.errors.join('\n'));
+  const c5 = compileStory(camStory);
+  assert.deepEqual(c5.timeline.camera[1], { at: 1, zoom: 1.4, focus: '#qq-modern', blur: 4 });
+  assert.ok(!('blur' in c5.timeline.camera[0]));
+  assert.deepEqual(c5.timeline.camera[3].focus, { x: 100, y: 200 });
+  assert.equal(c5.timeline.worldSwitches[0].crossfade, 1.2);
+  const vc5 = validateCompiled(c5.timeline);
+  assert.equal(vc5.ok, true, vc5.errors.join('\n'));
+  ok('S5 镜头：camera 支持 CSS 选择器 / px:x,y / {x,y} 焦点、blur 景深、world_switch.crossfade 叠化，编译进 TL 并过体检');
+
+  const badCam = clone(camStory);
+  badCam.camera[1].blur = 40;
+  badCam.camera[2].focus = 'px:2000,100';
+  badCam.camera[3].focus = 'nonsense-name';
+  const vb = validateStory(badCam);
+  assert.equal(vb.ok, false);
+  assert.ok(vb.errors.some(e => e.includes('blur')) && vb.errors.some(e => e.includes('focus')));
+  const badCf = clone(camStory); badCf.beats[1].crossfade = -1;
+  assert.equal(validateStory(badCf).ok, false);
+  const epCopy = clone(story);
+  assert.equal(typeof epCopy.camera[0].blur, 'undefined');
+  ok('S5 校验：blur 越界 / px 越界 / 未知 focus / 负 crossfade 被拦截');
+}
+
 console.log(`\n全部通过：${n} 项`);

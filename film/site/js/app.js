@@ -157,9 +157,27 @@
   const REG = window.REG || {};
   const CAM_ANCHORS = Object.assign({ center: null }, REG.anchors || {});
 
+  /* S5：camera.focus —— 内置锚点名 / px:x,y / {x,y} 像素 / 任意 CSS 选择器（实时量，camera transform 已先置 none） */
   function anchorPoint(name) {
     if (!name || name === 'center') return [960, 540];
-    return ANCHOR_POINTS[name] || [960, 540];
+    if (typeof name === 'object') return [clamp(Number(name.x) || 0, 0, 1920), clamp(Number(name.y) || 0, 0, 1080)];
+    if (typeof name === 'string') {
+      if (name.startsWith('px:')) {
+        const m = name.slice(3).split(',').map(s => Number(s.trim()));
+        if (m.length === 2 && Number.isFinite(m[0]) && Number.isFinite(m[1])) return [clamp(m[0], 0, 1920), clamp(m[1], 0, 1080)];
+      }
+      if (ANCHOR_POINTS[name]) return ANCHOR_POINTS[name];
+      if (CAM_ANCHORS && Object.prototype.hasOwnProperty.call(CAM_ANCHORS, name)) return ANCHOR_POINTS[name] || [960, 540];
+      try {
+        const el = document.querySelector(name);
+        if (el) {
+          const sr = stage.getBoundingClientRect(), k = sr.width / 1920 || 1;
+          const r = el.getBoundingClientRect();
+          if (r.width >= 1 && r.height >= 1) return [((r.left + r.width / 2) - sr.left) / k, ((r.top + r.height / 2) - sr.top) / k];
+        }
+      } catch (e) { /* 非法选择器 → center */ }
+    }
+    return [960, 540];
   }
 
   /* 启动时量一次全部锚点（还没调 setTime，窗口处于默认显示状态；之后完全用缓存，不再每帧量 DOM） */
@@ -195,16 +213,17 @@
 
   function cameraAt(t) {
     const ks = (TL.camera && TL.camera.length) ? TL.camera : [{ at: 0, zoom: 1, focus: 'center' }];
-    if (t <= ks[0].at) return { zoom: ks[0].zoom ?? 1, fa: anchorPoint(ks[0].focus), fb: anchorPoint(ks[0].focus), p: 0 };
+    const blurOf = (k) => (k && typeof k.blur === 'number' ? k.blur : 0);
+    if (t <= ks[0].at) return { zoom: ks[0].zoom ?? 1, blur: blurOf(ks[0]), fa: anchorPoint(ks[0].focus), fb: anchorPoint(ks[0].focus), p: 0 };
     for (let i = 1; i < ks.length; i++) {
       if (t <= ks[i].at) {
         const a = ks[i - 1], b = ks[i];
         const p = easeInOut((t - a.at) / ((b.at - a.at) || 1));
-        return { zoom: lerp(a.zoom ?? 1, b.zoom ?? 1, p), fa: anchorPoint(a.focus), fb: anchorPoint(b.focus), p };
+        return { zoom: lerp(a.zoom ?? 1, b.zoom ?? 1, p), blur: lerp(blurOf(a), blurOf(b), p), fa: anchorPoint(a.focus), fb: anchorPoint(b.focus), p };
       }
     }
     const l = ks[ks.length - 1];
-    return { zoom: l.zoom ?? 1, fa: anchorPoint(l.focus), fb: anchorPoint(l.focus), p: 0 };
+    return { zoom: l.zoom ?? 1, blur: blurOf(l), fa: anchorPoint(l.focus), fb: anchorPoint(l.focus), p: 0 };
   }
 
   /* ---- 窗口位置：TL.windows 基础偏移 + window_drag 动画（CSS translate 属性，与 transform 缩放互不干扰） ---- */
@@ -355,17 +374,29 @@
 
   let lastThread = null, lastLog = null, lastImeKey = null, lastQqThread = null;
   let jitterEl = null;   // 上一次被故障抖动写过内联样式的世界元素（切换/结束后要清掉）
+  let mixWasActive = false;   // 是否处于 crossfade 世界叠化期间
 
   function setTime(t) {
     t = clamp(t, 0, TL.duration - 1 / FPS);
     const f = Math.round(t * FPS);
 
     /* ---- 世界切换 + 故障抖动：取最后一条 at ≤ t 的切换决定当前世界 ---- */
-    let world = 'w11';
-    for (const sw of WORLD_SWITCHES) if (t >= sw.at) world = sw.to || 'xp';
+    let world = 'w11', fromWorld = null, worldMix = 0;
+    for (const sw of WORLD_SWITCHES) {
+      if (t < sw.at) continue;
+      const cf = Number(sw.crossfade) || 0;
+      if (cf > 0 && t < sw.at + cf) { fromWorld = world; world = sw.to || 'xp'; worldMix = ramp(t, sw.at, sw.at + cf); }
+      else { world = sw.to || 'xp'; fromWorld = null; worldMix = 0; }
+    }
     const xpOn = world === 'xp';
-    w11.style.display = xpOn ? 'none' : 'block';
-    xp.style.display = xpOn ? 'block' : 'none';
+    w11.style.display = (world === 'w11' || fromWorld === 'w11') ? 'block' : 'none';
+    xp.style.display = (world === 'xp' || fromWorld === 'xp') ? 'block' : 'none';
+    if (fromWorld) {
+      /* 叠化：旧世界保持不透明垫底，新世界（若为 XP 即 DOM 在上的那层）做透明度淡入/淡出 */
+      w11.style.opacity = '1';
+      xp.style.opacity = (world === 'xp' ? worldMix : (fromWorld === 'xp' ? 1 - worldMix : 1)).toFixed(3);
+    } else if (mixWasActive) { w11.style.opacity = ''; xp.style.opacity = ''; }
+    mixWasActive = !!fromWorld;
     const activeWorldEl = xpOn ? xp : w11;
     let jitterNow = null;
     for (const sw of WORLD_SWITCHES) {
@@ -407,7 +438,7 @@
     /* ---- 光标 ---- */
     const mm = mouseAt(t);
     cursor.style.transform = 'translate(' + mm[0].toFixed(1) + 'px,' + mm[1].toFixed(1) + 'px)';
-    cursor.style.opacity = xpOn ? '0' : '1';
+    cursor.style.opacity = xpOn ? (fromWorld ? (1 - worldMix).toFixed(3) : '0') : '1';
 
     /* ---- 字幕 ---- */
     const sub = subAt(t);
@@ -555,6 +586,8 @@
       tx = Math.min(0, Math.max(1920 - 1920 * z, tx));
       ty = Math.min(0, Math.max(1080 - 1080 * z, ty));
       camera.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + z.toFixed(4) + ')';
+      /* S5：景深模糊（只作用于 #camera 层：世界+光标；字幕/闪白/黑场不受影响）。blur=0 时不写内联 filter，保持样片逐像素一致 */
+      camera.style.filter = c.blur > 0.01 ? 'blur(' + c.blur.toFixed(2) + 'px)' : '';
     }
   }
 

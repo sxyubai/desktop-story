@@ -12,6 +12,18 @@ export const CAMERA_FOCUS = Object.keys(ANCHOR_SELECTORS);
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
+/* S5：camera.focus 除了内置锚点名，还接受 px:x,y、{x,y} 像素坐标与任意 CSS 选择器（#id / .class / [attr]…） */
+export function isValidCameraFocus(f) {
+  if (typeof f === 'string') {
+    if (f === 'center' || CAMERA_FOCUS.includes(f)) return true;
+    if (f.startsWith('px:')) {
+      const m = f.slice(3).split(',').map(s => Number(s.trim()));
+      return m.length === 2 && m.every(isNum) && m[0] >= 0 && m[0] <= 1920 && m[1] >= 0 && m[1] <= 1080;
+    }
+    return /^[#.\[].+/.test(f);
+  }
+  return !!f && typeof f === 'object' && isNum(f.x) && isNum(f.y) && f.x >= 0 && f.x <= 1920 && f.y >= 0 && f.y <= 1080;
+}
 
 export function validateStory(story) {
   const errors = [], warnings = [];
@@ -166,6 +178,7 @@ export function validateStory(story) {
         if (!['glitchAt', 'whiteAt', 'blackAt', 'fullAt'].every((k) => isNum(fx[k]))) errors.push(tag + '：fx 需要 glitchAt / whiteAt / blackAt / fullAt');
         else if (!(fx.glitchAt < fx.whiteAt && fx.whiteAt < fx.blackAt && fx.blackAt <= b.at && b.at < fx.fullAt)) errors.push(tag + '：fx 时间顺序应为 glitchAt < whiteAt < blackAt ≤ at < fullAt');
         if (b.bootDur != null && !(isNum(b.bootDur) && b.bootDur > 0)) errors.push(tag + '：bootDur（开机和弦时长）必须是正数（秒）');
+        if (b.crossfade != null && !(isNum(b.crossfade) && b.crossfade >= 0)) errors.push(tag + '：crossfade（世界叠化秒数）必须是非负数字');
         break;
       }
       case 'fade': {
@@ -215,7 +228,8 @@ export function validateStory(story) {
       if (!k || typeof k !== 'object') { errors.push(tag + ' 必须是 {at, zoom, focus} 对象'); return; }
       if (!isNum(k.at) || k.at < 0 || k.at > duration) errors.push(tag + ` 的 at 必须在 0–${duration}`);
       if (!isNum(k.zoom) || k.zoom < 0.8 || k.zoom > 3) errors.push(tag + ' 的 zoom 必须在 0.8–3 之间（建议 1–2）');
-      if (typeof k.focus !== 'string' || !CAMERA_FOCUS.includes(k.focus)) errors.push(tag + ` 的 focus「${k.focus}」不认识；可用：` + CAMERA_FOCUS.join(' / '));
+      if (!isValidCameraFocus(k.focus)) errors.push(tag + ` 的 focus「${typeof k.focus === 'object' ? JSON.stringify(k.focus) : k.focus}」不认识；可用：` + CAMERA_FOCUS.join(' / ') + ' / px:x,y / {x,y}（0–1920, 0–1080）/ CSS 选择器（#id、.class、[attr]…）');
+      if (k.blur != null && !(isNum(k.blur) && k.blur >= 0 && k.blur <= 24)) errors.push(tag + ' 的 blur 必须是 0–24（模糊像素）');
       if (i > 0 && isNum(k.at) && isNum(story.camera[i - 1].at) && k.at < story.camera[i - 1].at) errors.push('camera 的 at 必须递增');
     });
     if (story.camera.length && story.camera[0].at > 0) warnings.push('camera 第一帧不在 0 秒：开头会直接切到第一个镜头');

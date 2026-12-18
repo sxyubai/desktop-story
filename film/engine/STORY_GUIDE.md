@@ -50,7 +50,7 @@
 | `qq_chat` | `at, chat` | 切换现代 QQ 当前会话（例 `"chat":"高三(7)班"`）；只显示该会话消息与草稿，左侧 active 与当前会话预览跟着变 |
 | `click` | `at, target` | 鼠标点击；target 只能是 `toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt` |
 | `open` | `at, app` | app 只能是 `qq / gpt / qq2009 / qq2009.chat` |
-| `world_switch` | `at, to:"xp"\|"w11", fx:{glitchAt,whiteAt,blackAt,fullAt}, bootDur?` | 世界切换（可多次）：`to:"xp"` 切到 XP，`to:"w11"` 切回现代；`fx` 时间顺序同前，每次切换自带故障/闪白/黑场/淡出与 glitch+boot 音效（glitch 音的形状跟随 `fx`；`bootDur` 可选，覆盖开机和弦时长，默认 3.6s） |
+| `world_switch` | `at, to:"xp"\|"w11", fx:{glitchAt,whiteAt,blackAt,fullAt}, bootDur?, crossfade?` | 世界切换（可多次）：`to:"xp"` 切到 XP，`to:"w11"` 切回现代；`fx` 时间顺序同前，每次切换自带故障/闪白/黑场/淡出与 glitch+boot 音效（glitch 音的形状跟随 `fx`；`bootDur` 可选，覆盖开机和弦时长，默认 3.6s；`crossfade` 可选秒数：`at → at+crossfade` 新旧世界叠化） |
 | `fade` | `at, until` | 结尾淡出到黑 |
 | `heartbeat` | `at, gain?, dur?, beats?, interval?, fadeFrom?` | 心跳声；可选总时长 `dur`（默认 6.0s）/ 次数 `beats`（默认 6）/ 间隔 `interval`（默认 0.95s）/ 起始音量比例 `fadeFrom`（默认 0.25，渐入到 1.0） |
 
@@ -72,7 +72,9 @@
 
 - 想「到某处停住看一会儿」：在开始时间与结束时间各写一条同样 `zoom/focus` 的关键帧（上面 8.85 与 11.75 就是停在 GPT 输入区）。
 - `zoom`：0.8–3（常用 1–2；1 = 原广角）。
-- `focus`（只能填这些名字）：`center`、`toast`、`gpt.window`、`gpt.compose`、`gpt.input`、`gpt.thread`、`qq.window`、`qq.compose`、`qq.input`、`qq.messages`、`xp.chat`、`xp.chatlog`、`xp.chatinput`、`xp.panel`、`ime.modern`、`ime.legacy`。
+- `focus`（S5 起更宽松）：可填内置锚点名（下列）或 `"px:960,540"` / `{"x":960,"y":540}` / CSS 选择器（如 `"#qq-modern"`、`".gpt-thread"`）——选择器焦点实时量，节点隐藏时退回 center。内置：`center`、`toast`、`gpt.window`、`gpt.compose`、`gpt.input`、`gpt.thread`、`qq.window`、`qq.compose`、`qq.input`、`qq.messages`、`xp.chat`、`xp.chatlog`、`xp.chatinput`、`xp.panel`、`ime.modern`、`ime.legacy`。
+- `blur`（可选，0–24 像素）：景深模糊，随关键帧一起缓动；只糊世界+光标，字幕/闪白/黑场不受影响。
+- 世界叠化：给 `world_switch` 加 `"crossfade": 1.2`（秒），切换后 1.2s 内新世界淡入/旧世界淡出，光标随之渐隐；`fx` 仍照常走。
 - 规则：`at` 递增；第一条最好 `at:0, zoom:1, focus:"center"`；想让「打字时放大到打字的地方」，就在打字开始前推近到 `gpt.compose` / `qq.compose` / `xp.chatinput`，打完拉回 `center`。
 - 不写 `camera` = 全程 1 倍广角。
 - 字幕、闪白、黑场不受镜头影响（始终全屏居中）；光标会跟着镜头放大。

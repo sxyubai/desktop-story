@@ -156,7 +156,11 @@ export function compileStory(story) {
     autoCursor: false,
     cursorStart: story.cursorStart || [1240, 600],
     clickTargets: [],
-    camera: (story.camera || []).map(k => ({ at: k.at, zoom: k.zoom ?? 1, focus: k.focus ?? 'center' })),
+    camera: (story.camera || []).map(k => {
+      const c = { at: k.at, zoom: k.zoom ?? 1, focus: k.focus ?? 'center' };
+      if (k.blur != null) c.blur = k.blur;
+      return c;
+    }),
     props: story.props || {},
     lists: story.lists || {},
     images: story.images || {},
@@ -310,10 +314,12 @@ export function compileStory(story) {
       case 'world_switch': {
         const fx = b.fx || {};
         /* world_switch 数组化：每条切换独立 {at, to, fx}；to = 'xp'（切到 XP）或 'w11'（切回现代） */
-        TL.worldSwitches.push({
+        const sw = {
           at, to: b.to,
           fx: { glitchAt: fx.glitchAt, whiteAt: fx.whiteAt, blackAt: fx.blackAt, fullAt: fx.fullAt },
-        });
+        };
+        if (b.crossfade != null) sw.crossfade = b.crossfade;
+        TL.worldSwitches.push(sw);
         /* 旧 T.* 字段只保留第一次切换的值（兼容 v1.x 的单次写法；渲染器以 TL.worldSwitches 为准） */
         if (TL.worldSwitches.length === 1) {
           TL.T.xpOn = at;
