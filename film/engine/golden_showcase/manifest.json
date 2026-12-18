@@ -1,0 +1,62 @@
+{
+  "tool": "film/engine/ci_showcase.mjs --update",
+  "updatedAt": "2026-12-18T14:19:25.995Z",
+  "story": "film/stories/showcase_engine.json",
+  "frames": [
+    {
+      "time": 1.5,
+      "file": "shot_1_5.png",
+      "note": "QQ 私聊消息"
+    },
+    {
+      "time": 4,
+      "file": "shot_4.png",
+      "note": "QQ 群聊：多发送者 + 图片/语音"
+    },
+    {
+      "time": 6.8,
+      "file": "shot_6_8.png",
+      "note": "camera blur 景深模糊"
+    },
+    {
+      "time": 8.2,
+      "file": "shot_8_2.png",
+      "note": "Win11 浏览器（app.browser 焦点）"
+    },
+    {
+      "time": 10,
+      "file": "shot_10.png",
+      "note": "Win11 视频播放器"
+    },
+    {
+      "time": 11.8,
+      "file": "shot_11_8.png",
+      "note": "Win11 相册网页"
+    },
+    {
+      "time": 15.5,
+      "file": "shot_15_5.png",
+      "note": "world_switch.crossfade 叠化中途"
+    },
+    {
+      "time": 17,
+      "file": "shot_17.png",
+      "note": "XP 图片查看器"
+    },
+    {
+      "time": 18.3,
+      "file": "shot_18_3.png",
+      "note": "XP 记事本"
+    },
+    {
+      "time": 19.8,
+      "file": "shot_19_8.png",
+      "note": "QQ2009 消息管理器"
+    },
+    {
+      "time": 21.2,
+      "file": "shot_21_2.png",
+      "note": "QQ2009 群聊天"
+    }
+  ]
+}

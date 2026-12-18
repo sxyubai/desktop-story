@@ -437,7 +437,7 @@
     noise.style.opacity = nOp.toFixed(3);
     scan.style.opacity = (nOp * 0.9).toFixed(3);
     if (nOp > 0) drawNoise(f);
-    blackout.style.opacity = ramp(t, T.fadeOut, T.fadeUntil != null ? T.fadeUntil : 59.85).toFixed(3);
+    blackout.style.opacity = (T.fadeOut != null ? ramp(t, T.fadeOut, T.fadeUntil != null ? T.fadeUntil : 59.85) : 0).toFixed(3);
 
     /* ---- 光标 ---- */
     const mm = mouseAt(t);
@@ -475,19 +475,19 @@
       } else { toast.style.display = 'none'; }
     }
 
-    if (t >= T.gptOpen) {
+    if (T.gptOpen != null && t >= T.gptOpen) {
       const p = easeOut(ramp(t, T.gptOpen, T.gptOpen + 0.25));
       gptw.style.display = 'flex';
       gptw.style.opacity = p.toFixed(3);
       gptw.style.transform = 'scale(' + (0.965 + 0.035 * p).toFixed(4) + ')';
     } else { gptw.style.display = 'none'; }
 
-    if (t >= T.qqOpen) {
+    if (T.qqOpen != null && t >= T.qqOpen) {
       const p = easeOut(ramp(t, T.qqOpen, T.qqOpen + 0.22));
       qqm.style.display = 'flex';
       qqm.style.opacity = p.toFixed(3);
       qqm.style.transform = 'scale(' + (0.965 + 0.035 * p).toFixed(4) + ')';
-      qqm.style.zIndex = (t >= T.qqBackClick) ? 240 : 210;
+      qqm.style.zIndex = (T.qqBackClick != null && t >= T.qqBackClick) ? 240 : 210;
     } else { qqm.style.display = 'none'; }
 
     /* ---- 通用窗口模板（S6）：TL.appEvents = [{at, app, open}]（open / close 动作）；每个 [data-app] 独立显隐，淡入 0.25s ---- */
@@ -535,7 +535,7 @@
     qqCaret.style.opacity = blink ? '1' : '0';
 
     const gText = typingText('gpt', t);
-    const gFocus = (t >= T.gptClick && t < T.qqBackClick);
+    const gFocus = (T.gptClick != null && t >= T.gptClick && (T.qqBackClick == null || t < T.qqBackClick));
     if (gText.length > 0) { gptInput.classList.remove('placeholder'); gptInputTxt.textContent = gText; }
     else if (!gFocus) { gptInput.classList.add('placeholder'); gptInputTxt.textContent = (PROPS['gpt.placeholder'] || '询问任何问题'); }
     else { gptInput.classList.remove('placeholder'); gptInputTxt.textContent = ''; }
@@ -571,13 +571,13 @@
     imeLegacyState.style.display = (t >= TL.imeLegacyStateOn) ? 'flex' : 'none';
 
     /* ============ 旧线 ============ */
-    if (t >= T.panelIn) {
+    if (T.panelIn != null && t >= T.panelIn) {
       const p = easeOut(ramp(t, T.panelIn, T.panelIn + 0.32));
       qqPanel.style.display = 'flex';
       qqPanel.style.opacity = p.toFixed(3);
       qqPanel.style.transform = 'translateX(' + ((1 - p) * 26).toFixed(1) + 'px)';
     } else { qqPanel.style.display = 'none'; }
-    if (t >= T.chatIn) {
+    if (T.chatIn != null && t >= T.chatIn) {
       const p = easeOut(ramp(t, T.chatIn, T.chatIn + 0.32));
       qqChat.style.display = 'flex';
       qqChat.style.opacity = p.toFixed(3);

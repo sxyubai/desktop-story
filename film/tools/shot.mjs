@@ -51,6 +51,11 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: pathToFileURL(SITE).href + '?still=1' });
   await sleep(900);
+  /* S7：等所有 <img> 加载/解码完成再开始截帧（避免大图/壁纸在负载高时只加载一半导致像素抖动） */
+  await send('Runtime.evaluate', {
+    expression: 'Promise.all(Array.from(document.images).map(im => im.complete ? (im.decode ? im.decode().catch(() => 0) : 0) : new Promise(r => { im.addEventListener("load", () => (im.decode ? im.decode().catch(() => 0).then(r) : r()), { once: true }); im.addEventListener("error", r, { once: true }); }))).then(() => 1)',
+    awaitPromise: true,
+  });
   for (const t of times) {
     await send('Runtime.evaluate', { expression: `window.__setTime(${t})` });
     await send('Runtime.evaluate', { expression: 'new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))', awaitPromise: true });

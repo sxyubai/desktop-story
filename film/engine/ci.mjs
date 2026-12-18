@@ -29,6 +29,7 @@ const TEST_SCRIPT = path.join(ENGINE_DIR, 'test.mjs');
 const SHOT_SCRIPT = path.join(FILM_DIR, 'tools', 'shot.mjs');
 const DIFF_SCRIPT = path.join(ENGINE_DIR, 'visual_diff.py');
 const AUDIT_SCRIPT = path.join(ENGINE_DIR, 'dom_audit.mjs');
+const SHOWCASE_SCRIPT = path.join(ENGINE_DIR, 'ci_showcase.mjs');
 const GOLDEN_DIR = path.join(ENGINE_DIR, 'golden');
 const OUT_DIR = path.join(FILM_DIR, 'out');
 const SHOTS_DIR = path.join(OUT_DIR, 'ci_shots');
@@ -343,7 +344,7 @@ function main(argv) {
   console.log(`项目根：${ROOT_DIR}`);
   console.log(`取景：${FRAMES.length} 个固定时刻 → ${FRAMES.map((f) => f.t + 's').join(', ')}`);
 
-  for (const [name, file] of [['make.mjs', MAKE_SCRIPT], ['test.mjs', TEST_SCRIPT], ['shot.mjs', SHOT_SCRIPT], ['visual_diff.py', DIFF_SCRIPT], ['dom_audit.mjs', AUDIT_SCRIPT]]) {
+  for (const [name, file] of [['make.mjs', MAKE_SCRIPT], ['test.mjs', TEST_SCRIPT], ['shot.mjs', SHOT_SCRIPT], ['visual_diff.py', DIFF_SCRIPT], ['dom_audit.mjs', AUDIT_SCRIPT], ['ci_showcase.mjs', SHOWCASE_SCRIPT]]) {
     if (!fs.existsSync(file)) {
       console.error(`✗ 找不到依赖脚本：${file}（${name}）`);
       return 1;
@@ -389,7 +390,17 @@ function main(argv) {
   if (cfg.update) return updateGolden();
 
   console.log('\n【4/4】逐帧视觉对比');
-  return compareAll(cfg);
+  const rc = compareAll(cfg);
+  if (rc !== 0) return rc;
+  if (!cfg.shotsOnly) {
+    console.log('\n【5/5】展示故事视觉回归（S7：多会话 QQ / 新模板 / blur / 叠化）');
+    const sr = spawnSync(process.execPath, [SHOWCASE_SCRIPT], { cwd: ROOT_DIR, stdio: 'inherit', windowsHide: true, timeout: STEP_TIMEOUT_MS });
+    if (sr.error || sr.status !== 0) {
+      console.error('✗ 展示故事视觉回归失败（' + (sr.error ? sr.error.message : '退出码 ' + sr.status) + '）。');
+      return 1;
+    }
+  }
+  return 0;
 }
 
 process.exitCode = main(process.argv.slice(2));

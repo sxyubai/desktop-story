@@ -32,6 +32,7 @@ film/stories/ep01_first60.json   （人 / AI 写的动作清单）
 - **引擎 v1.21（S4 清理与体检补强）**：① **死 props 清理**：`qq.s2..s5.name/time/prev`（12）+ `xp.friend1..9`（9）共 21 个键被 `story.lists`（`qq.sessions` / `xp.friends`）的 `applyData()` innerHTML 覆盖而从不生效，已从 `PROP_DEFAULTS` / `TEMPLATES` / `ep01.props` / 模板片段的 `data-prop` 属性中移除（静态默认文字保留，无 lists 时照常显示）；props 87→66，data-prop 84→63。② **domlint 补强**（`domlint.mjs`，`make.mjs` 传入各模板片段）：模板归属校验（`TEMPLATES[id].props` ↔ `<id>.html` 的 `data-prop`，`JS_PROP_KEYS` 豁免）、重复 `id` 告警、锚点/模板 selector 多命中告警（`countSelector`）。③ **运行时锚点审计** `engine/dom_audit.mjs`（接入 CI）：Edge headless 读 `window.__auditAnchors()`，按 1/fps 采样整个 duration，报告缺失/零尺寸锚点；`app.js` 对启动时隐藏的锚点（IME 候选条等）做懒测量（可见后补进 `ANCHOR_POINTS`）。测试 48 项。CI 现多一步运行时锚点体检。
 - **引擎 v1.22（S5 镜头能力）**：`camera.focus` 不再限于内置锚点：新增 `"px:x,y"` / `{x,y}` 像素坐标（0–1920 × 0–1080）与任意 CSS 选择器（`#id`、`.class`、`[attr]`…，每帧在 `camera.transform='none'` 后实时量、隐藏/0 尺寸退回 center）；camera 关键帧新增可选 `blur`（0–24 像素，景深模糊，easeInOut 插值后作用于 `#camera` 的 CSS `filter: blur()`，不糊字幕/闪白/黑场，0 不写内联 filter）；`world_switch` 新增可选 `crossfade`（秒）：`at → at+crossfade` 内新旧世界叠化（XP 层透明度 0→1 或 1→0，光标随旧世界渐隐），结束后清除内联 opacity。测试 50 项。
 - **引擎 v1.23（S6 新模板 + 通用窗口）**：① **通用窗口机制**：`TL.appEvents`（`{at, app, open}`）驱动任意 `[data-app]` 模板根元素显隐（淡入 0.25s）；新增 `open` 的 7 个 app 与 `close` 动作；`window_drag` 支持 `app.<模板id>`；新模板也注册了 `app.<id>` 相机锚点与 9 个通用点击锚点（`image_viewer.prev/next`、`qq_history.close`、`browser.tab1`、`qq_group.send`、`notepad.close`、`video_player.play`、`gallery.prev/next`，点击只出鼠标声+进 `TL.clicks`）。② **7 个新模板**（`film/templates/*.html` + `film/site/css/apps.css`，共 7+9=16 个模板 / 92 props / 90 data-prop）：`image_viewer`（XP 图片查看器）、`qq_history`（QQ2009 消息管理器）、`browser`（Win11 浏览器）、`qq_group`（QQ2009 群聊天）、`notepad`（XP 记事本）、`video_player`（Win11 播放器）、`gallery`（Win11 相册网页）；前 4 个在 XP 世界、后 3 个在 Win11 世界（需先 `world_switch` 到对应世界才看得到）。模板正文是**程序合成的占位界面/示意图**（没有真实 IMG_0612.JPG 等素材），文字可用 props 覆盖。测试 53 项。
+- **引擎 v1.24（S7 展示故事视觉基准 + null 守卫）**：新增 `film/stories/showcase_engine.json`（33 beats / 26s，演示多会话 QQ、群聊、图片/语音/system 消息、blur、选择器焦点、crossfade、7 个新模板的 open/close）与 `engine/ci_showcase.mjs`：临时把 showcase 编译成 `site/js/timeline.js`（finally 恢复 ep01 timeline），用 shot 截 11 帧对照 `engine/golden_showcase/`，接入 `ci.mjs` 作为第 5 步。顺手修了 app.js 的 null 守卫：新故事没写 `open gpt/qq2009` 时 `T.gptOpen/T.panelIn/T.chatIn` 为 null，旧代码 `t >= null` 为真会从 0 秒显示 GPT/QQ2009 窗口；`fadeOut` 为 null 时黑场会从 0 渐黑——现在 null 一律视为「从未发生/无淡出」。测试 53 项（CI 现额外跑 11 帧展示故事视觉回归）。
 - **2026-12-18 样片 v2 修订（按主人反馈）**：放慢打字（长句 8.95→11.45、搜狗字母 ×0.085/×0.11、老输入法 ×0.16）→ 后续时间整体重排；字幕 15→4 条；取消 AI 流式轻响；占位符「询问任何问题」只在未聚焦时显示、聚焦/有字后消失；QQ toast 重做为现代 QQ 提示框 · 浅色主题（左上小 logo+QQ、右上 … ✕、下方圆头像+昵称+内容）；XP 任务栏按钮顶部不再悬空、颜色变浅。回归测试 10 项全过。
 - **2026-12-19 引擎 v0.3（props 化）**：`story.props`（13 个键）→ `TL.props`；模板里 18 个文本节点加了 `data-prop="key"`，`app.js` 启动时 `applyProps()` 用 props 覆盖文字（`window.__applyProps()` 可手动重绑）。实测把 `props["toast.title"]` 改成「测试·陈屿」、`props["qq.contact"]` 改成「测试联系人」后，通知标题与现代 QQ 联系人名同步变化（见 `out/previews/props测试_改toast标题.png`）。另外：`subtitle` 的 `until` 现在可省略 → 编译器按字数自动估时长（每字 0.17s，夹在 1.4–4.2s；`dur` 优先）。测试 13 项全过。
 - **引擎 v1.4–v1.6（Max 轮）**：C1 锚点启动时实测 DOM（ANCHOR_POINTS / REG.clickAnchors）；gptSends/gptReplies/gptThinks/userTexts/typingIndicators 通用数组；meta.theme 切 dark/light；windows + window_drag；模板必需 props 契约；字幕重叠/阅读速度/事件超 duration lint；TL.selfXpName；可选模板装配；autoSchedule：type.times 相对偏移、beat focus 自动镜头、overlap 重叠；测试 21 项、CI 8/8。
@@ -189,21 +190,21 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 
 用法：`{"act":"open","at":10,"app":"browser"}` 打开，`{"act":"close","at":18,"app":"browser"}` 关闭；每个 app 维护自己的最近一条事件（`TL.appEvents` 取 `at ≤ t` 的最后一条 `open`）。相机 `focus` 可用 `app.browser` 锚点名或选择器 `#app-browser`；`window_drag` 用 `app.browser`。模板的根元素 CSS 默认可见（方便启动时量锚点），`app.js` 在 `__setTime` 里按 `TL.appEvents` 隐藏/显示；ep01 没有 appEvents，所以 7 个窗口在样片里全部隐藏（8 帧视觉不变）。
 
-## MVP 边界（还没做 / 已知限制）
+## 现状边界 / 已知限制（v1.23 后，已按代码核实）
 
-1. **仍然要写 `at` 时间**：没有「自动排时间」；`times` 逐键表是唯一的逐字节奏控制。
-2. **模板还是固定的**：`site/index.html` 的**结构**（窗口、布局、控件）仍是手写单页，只把 13 个文字键 props 化了；ChatGPT 侧栏其余条目、现代 QQ 其他会话、XP 好友列表其余名字、UI 工具条等仍写死。没有模板注册表，也不是新故事自动可用；`cast` / `title` 仍只登记。
-3. **鼠标坐标仍是手写像素**（`cursor` 关键帧）；`click.target` 只决定 T 字段与音效，不负责把光标移过去。→ 下一步做 **锚点寻址**。
-4. **动作覆盖范围**：S6 已补 7 个新模板 + `open/close` 通用窗口；但界面是**程序合成的占位版式**（没有真实照片/录像/新闻页面/聊天记录素材，`IMG_0612.JPG` 等只是 CSS 示意）；ToDesk 嵌套、KOOK、更多界面与第一集 1:00–7:15 整段戏的剧本/素材仍未做。
-5. **部分固定槽位**：`gpt_reply` ≤ 2 段、`typing_indicator` ≤ 2 段；超过会被校验拦截（旧字段 `reply1/reply2`、`typingInd1/typingInd2` 只保留前两段）。`toast` / `online` / `world_switch` 已数组化（`TL.toasts` / `TL.onlineEvents` / `TL.worldSwitches`），可写多条。
-6. **音轨（S2 后）**：时长/输出/全片淡出由 `sfx.meta` 与 CLI 决定；`ambient` 可合成环境声，`bgm/voice/clip` 可挂外部音频（需自备素材，经 ffmpeg 解码；没有内置 BGM/旁白素材）。基础音色（23Hz 门控、泛音频点、双拍心跳频点）仍是代码里的固定设计；新 kind 还没有对应的 beat 动作。
-7. **没做给豆包的自动修复回路**：`make.mjs` 会把中文错误打在控制台，可以把它原样回传给模型让它改；自动循环/重试还没包起来。
-8. **镜头只会“整屏缩放+平移”**：没有景深/模糊、没有多镜头叠化；`focus` 只能选内置锚点（不能写任意选择器/像素坐标）；焦点被夹边后不保证居中。
+1. **剧本输入**：`at` 仍要写，或顶层 `"autoSchedule": true` 让编译器按顺序自动排（省略 at、自动估 `subtitle/ime/gpt_reply/gpt_think/typing_indicator/fade` 等时长，`meta.duration:"auto"`）；`type` 逐键只认 `iv` 或 `times`（autoSchedule 下 times 写相对偏移）。
+2. **模板**：16 个模板组件（原 9 个样片模板 + S6 的 7 个新窗口），由 `build_stage.mjs` 从 `film/templates/*.html` 装配；文字/文案走 92 个 props（会话/好友条目走 `story.lists`）。**S6 新窗口正文是程序合成的占位版式**：`image_viewer` 的照片、`video_player` 的录像、`browser` 的新闻页、`qq_history/qq_group` 的聊天记录都是示意内容，没有真实素材（`IMG_0612.JPG` 只是 CSS 示意图）。ToDesk 嵌套、KOOK、更多界面与第一集 1:00–7:15 整段戏的剧本/素材仍未做。
+3. **鼠标**：省略 `cursor` 即自动锚点寻址（`autoCursor=true` + `clickTargets`，按 `click.target` → `CLICK_ANCHORS` → 启动量到的 `ANCHOR_POINTS` 走位）；仍可手写 `cursor` 关键帧。点击只出鼠标声 + 进 `TL.clicks`（S6 新模板的「上一张/发送/关闭」按钮只是可点锚点，不会真的切图/关闭，关闭窗口要写 `close` beat）。
+4. **世界与窗口**：世界只有 `w11` / `xp` 两个；S6 通用窗口用 `open/close` + `TL.appEvents`（每个 app 独立显隐、淡入 0.25s），`window_drag` 支持 `app.<模板id>`。没有第三世界、多窗口并排布局或真实多屏。
+5. **现代 QQ**：`TL.qqMsgs` 支持多会话（`qq_chat` 切换、草稿按会话）、群聊多发送者、`kind: text/image/voice/system`（emoji 用 text 原样显示）、自定义头像（`chen`/图片路径/首字）；只有一个现代 QQ 窗口，不能同时并排多个会话窗口。
+6. **镜头**：`{at, zoom, focus, blur?}`；`focus` 支持内置锚点（含 S6 的 `app.<id>`）、`px:x,y` / `{x,y}` 像素、任意 CSS 选择器（实时量）；`blur` 0–24px 作用于 `#camera`（整屏景深模糊，无逐物体景深）；`world_switch.crossfade` 世界叠化；无多镜头并行画面/3D；焦点被夹到画面边界后不保证居中。
+7. **音轨**：`audio.py` 采样率固定 48k/16-bit/stereo；默认输出 `film/out/sfx.wav`，可用 `--events/--out`，长度由 `sfx.meta.duration` 决定，`fadeOut/fadeUntil` 主淡出；`ambient`（wind/rain/hiss 合成）与 `bgm/voice/clip`（外部音频经 ffmpeg 解码）已支持——**没有内置 BGM/旁白素材**，且这些新 kind 还没有对应的 beat 动作（目前直接写进 `sfx_events.json` 或由编译器 `otherEvents` 扩展）。基础音色仍是代码里的固定设计。
+8. **兼容与校验**：`validateCompiled` 只做结构体检（不再要求 ep01 固定动作清单）；`gpt_reply` / `typing_indicator` 已无 ≤2 限制（`TL.gptReplies` / `TL.typingIndicators` 数组；旧 `reply1/reply2`、`typingInd1/2` 只保留前两段）。旧 `T.glitch/flashWhite/black/xpOn/xpFull`、`TL.msg1/qqSend2`、`send1/send2` 等仍输出但仅兼容，不参与体检。自动修复回路为 `loop.mjs` + `fixer_http.mjs`（需自行配置 OpenAI 兼容端点的环境变量，无内置模型 key）。
+9. **体检/CI**：`make.mjs` 模板体检（`domlint.mjs`）报未登记 data-prop（错误）与未使用 props / 模板归属不符 / 重复 id / selector 多命中 / 孤立锚点（警告）；CI 含 `make --check`、单测、运行时锚点审计（`dom_audit.mjs`，按 1/fps 采样整段 duration）、ep01 8 帧 + 展示故事 11 帧视觉回归（`golden/`、`golden_showcase/`）；音频有 ep01 golden sha256（`tests/expected_sfx_sha256.txt`）。CI 不重渲整片。
 
-## 下一步（按优先级）
+## 下一步（建议，按优先级）
 
-1. **模板注册 + props**：把 `site/index.html` 里写死的字变数据（`open` / `msg` / `gpt_reply` 的文本由 story 驱动）→ 才能拍第二集以后的内容。
-2. **锚点寻址**：`click.target` → 自动生成 `cursor` 关键帧（getBoundingClientRect 量锚点）。
-3. **新模板 + 新动作**：`image_viewer`（IMG_0612.JPG）、`qq_history`（消息管理器）、`browser`（新闻/贴吧/校友录页）、`qq_group`（高三(7)班）、`notepad`、`video_player`；以及第一集 1:00–7:15 的剩余戏。
-4. **自动时长**：`subtitle` 缺省时长按字数估；`type` 缺省按字数÷速度排。
-5. **给豆包的手册**：见 `STORY_GUIDE.md`。
+1. **素材与内容**：把 S6 占位窗口换成真实素材/更贴近实际软件的界面；写并拍第一集 1:00–7:15 的剩余戏（需要剧本正文与照片/录像/聊天记录素材）；ToDesk 式远程控制、KOOK 等新界面。
+2. **把新音效接进 beats**：给 `ambient / bgm / voice` 加动作（或让 `autoSchedule` 支持），让剧本直接写环境声/BGM/旁白，而不是手改 `sfx_events.json`。
+3. **进一步通用化**：第三世界、更多窗口并排、逐物体景深/多镜头合成、QQ 多窗口并列；`make --audio` 是否默认跑、`audio.py` 采样率可配。
+4. **给写剧本的 AI**：继续用 `STORY_GUIDE.md`（本版已更新到 S6），新能力示例见 `film/stories/showcase_engine.json`。

@@ -30,8 +30,8 @@
 ```
 
 - `at` = 动作发生的秒数（0 ≤ at ≤ duration）。`beats` 会按 `at` 升序编译。
-- `cast` / `title` 目前只是登记信息，**界面上显示的名字/文字仍是写死的**（MVP 限制）。
-- `cursor` 是鼠标关键帧 `[t, x, y]`，目前是手写的像素坐标，不要乱改（改了鼠标会乱走）。
+- `cast`：`bei` 的 `qqName`/`name` 决定自己的气泡与默认昵称（默认「北」），`chen` 是对方；更多界面文案用 `props`。`meta.title` 只作元数据（不进画面）。
+- **鼠标可以完全不写 `cursor`**：编译器按 `click.target` 对应的锚点自动生成走位（`autoCursor=true`、`cursorStart` 可设起点 `[x,y]`）；也可以继续手写关键帧 `cursor: [[t,x,y],…]`。
 
 ## 3. 动作词表（写 `act` 只能用这些）
 
@@ -121,7 +121,7 @@
 - 镜头可以 `"focus":"app.browser"` 或 `"focus":"#app-browser"`；`window_drag` 用 `"target":"app.browser"`。
 - 这些模板的正文是**程序合成的占位版式**（没有真实照片/视频/新闻素材）；换真实素材要等素材到位后替换模板/CSS 或图片路径。
 
-## 4. 常见改法## 4. 常见改法
+## 4. 常见改法
 
 - **改一句字幕**：找到对应的 `{"act":"subtitle", ...}`，改 `text`（必要时改 `until`）。别让两条字幕时间重叠。
 - **改陈屿的一句话**：找 `chat:"qq2009"` 的 `msg`，改 `text`（短一点，别超过 40 字）；时间戳在 `time`。现代 QQ 的在 `chat:"qq"`，`from` / `text` 直接决定气泡与会话预览；自己发的气泡由 `send(qq)` 时输入框内容决定（例：样片的 `ime` 上屏「陈屿？」后 `send`）。
@@ -141,10 +141,11 @@
 | until 必须大于 at | 结束时间没晚于开始 |
 | times 的个数必须等于 text 的字数 | `type.times` 数组长度不对 |
 | groups 拼起来必须等于 pinyin | `ime.groups` 连起来要和 `pinyin` 一模一样 |
-| 未知 click target「x」 | `click.target` 只能用那 5 个 |
-| 未知 app「x」 | `open.app` 只能用那 4 个 |
+| 未知 click target「x」 | `click.target` 只能用 `CLICK_TARGETS` 里的：内置 5 个 + S6 新模板的 9 个（见动作表） |
+| 未知 app「x」 / close.app | `open.app` 取内置 4 个或 7 个窗口模板 id；`close.app` 只能是 7 个窗口模板 id |
 | fx 时间顺序应为 glitchAt < whiteAt < blackAt ≤ at < fullAt | `world_switch` 的 fx 时间顺序错了 |
-| 编译后缺少 T.xxx | 缺了某个动作（例如少了 toast / online / fade…）；从模板里把它补回来 |
+| 编译产物缺少数组 / worldSwitches[i].fx 无效 / qqMsgs[i] 需要 … | `validateCompiled` 的结构体检报错（v1.18 起按需，不再要求固定动作清单） |
+| 未使用 props / 模板归属不符 / 孤立锚点 / 重复 id | `domlint` 警告（不拦截编译）：按提示修 `props`、模板 `data-prop` 或锚点；整段采样都量不到的锚点会让 `dom_audit` 在 CI 里失败 |
 | 字幕时间重叠 | 两条字幕的时间重合了 |
 
 ## 6. 一条完整的小路子（不要省）
