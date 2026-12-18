@@ -1,4 +1,9 @@
 
-# CI 临时截图/差异图
-film/out/ci_shots/
-film/out/ci_diff_*.png
+# CI / 展示回归 / 审计的临时截图与差异图（相对 film/.gitignore 所在目录；旧写法 film/out/... 在 film 目录内不生效，已修正）
+out/ci_shots/
+out/ci_diff_*.png
+out/showcase_shots/
+out/showcase_diff_*.png
+out/verify/
+out/test-*/
+.edge-profile/
