@@ -28,6 +28,7 @@ const MAKE_SCRIPT = path.join(ENGINE_DIR, 'make.mjs');
 const TEST_SCRIPT = path.join(ENGINE_DIR, 'test.mjs');
 const SHOT_SCRIPT = path.join(FILM_DIR, 'tools', 'shot.mjs');
 const DIFF_SCRIPT = path.join(ENGINE_DIR, 'visual_diff.py');
+const AUDIT_SCRIPT = path.join(ENGINE_DIR, 'dom_audit.mjs');
 const GOLDEN_DIR = path.join(ENGINE_DIR, 'golden');
 const OUT_DIR = path.join(FILM_DIR, 'out');
 const SHOTS_DIR = path.join(OUT_DIR, 'ci_shots');
@@ -342,7 +343,7 @@ function main(argv) {
   console.log(`项目根：${ROOT_DIR}`);
   console.log(`取景：${FRAMES.length} 个固定时刻 → ${FRAMES.map((f) => f.t + 's').join(', ')}`);
 
-  for (const [name, file] of [['make.mjs', MAKE_SCRIPT], ['test.mjs', TEST_SCRIPT], ['shot.mjs', SHOT_SCRIPT], ['visual_diff.py', DIFF_SCRIPT]]) {
+  for (const [name, file] of [['make.mjs', MAKE_SCRIPT], ['test.mjs', TEST_SCRIPT], ['shot.mjs', SHOT_SCRIPT], ['visual_diff.py', DIFF_SCRIPT], ['dom_audit.mjs', AUDIT_SCRIPT]]) {
     if (!fs.existsSync(file)) {
       console.error(`✗ 找不到依赖脚本：${file}（${name}）`);
       return 1;
@@ -374,6 +375,14 @@ function main(argv) {
     }
   } else {
     console.log('\n[shots-only] 跳过 make.mjs --check 与 test.mjs。');
+  }
+
+  if (!cfg.shotsOnly) {
+    console.log('\n【2.5/4】运行时锚点体检（dom_audit.mjs：缺失 / 零尺寸锚点）');
+    if (!runNodeStep('dom_audit.mjs', AUDIT_SCRIPT, [])) {
+      console.error('  有锚点在整段采样里都量不到（缺失或尺寸为 0）；自动鼠标与镜头焦点会回退到 center，请先修模板 / 注册表。');
+      return 1;
+    }
   }
 
   if (!takeShots()) return 1;

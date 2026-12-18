@@ -91,9 +91,9 @@ ok('validateStory：坏镜头（zoom/focus 越界）被拦截');
 
 // 6) props（模板文字数据化）与字幕自动时长
 assert.equal(timeline.props['toast.title'], '陈屿');
-assert.equal(Object.keys(timeline.props).length, 87);
+assert.equal(Object.keys(timeline.props).length, 66);
 assert.ok(!('qq.firstMsg' in timeline.props) && !('qq.reply' in timeline.props));
-ok('compileStory：87 个 props 进入 TL.props（已移除被通用消息流取代的 qq.firstMsg / qq.reply）');
+ok('compileStory：66 个 props 进入 TL.props（已移除 qq.firstMsg / qq.reply 及被 lists 覆盖的 21 个静态键）');
 
 const reg = await import('./templates.mjs');
 {
@@ -503,6 +503,37 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
     assert.equal(validateStory(st).ok, false, name + ' 应被拦截');
   }
   ok('S3 校验：voice 缺 dur / image 缺 src / qq_chat 缺 chat / 未知 kind 都被拦截');
+}
+
+// 18) S4：props/lists 清理 + domlint 新体检（模板归属 / 重复 id / selector 多命中）
+{
+  assert.ok(!('qq.s2.name' in timeline.props) && !('xp.friend1' in timeline.props));
+  assert.equal(Object.keys(timeline.props).length, 66);
+  assert.equal(timeline.lists['qq.sessions'].length, 4);
+  assert.equal(timeline.lists['xp.friends'].length, 9);
+  ok('S4 props/lists 清理：被 lists 覆盖的 qq.s2..s5.* / xp.friend1..9 共 21 个死 props 移除后剩 66 个；lists 数据仍在（4 会话 / 9 好友）');
+
+  const s4Html = fs.readFileSync(path.join(d, '..', 'site', 'index.html'), 'utf8');
+  const fragments = {};
+  for (const id of Object.keys(reg.TEMPLATES)) fragments[id] = fs.readFileSync(path.join(d, '..', 'templates', id + '.html'), 'utf8');
+  const cf = lintTemplateDom(story, s4Html, fragments);
+  assert.deepEqual(cf.errors, []);
+  assert.deepEqual(cf.warnings, []);
+  ok('S4 domlint：ep01 模板片段 props 归属一致（TEMPLATES.props ↔ 片段 data-prop，JS 动态键豁免），0 告警');
+
+  const fragMissing = { ...fragments, 'win11.qq': fragments['win11.qq'].replace(' data-prop="qq.search"', '') };
+  const l1 = lintTemplateDom(story, s4Html, fragMissing);
+  assert.ok(l1.warnings.some(w => w.includes('模板 win11.qq') && w.includes('qq.search') && w.includes('模板归属不符')));
+  const fragExtra = { ...fragments, 'win11.gpt': fragments['win11.gpt'] + '<span data-prop="toast.title"></span>' };
+  const l2 = lintTemplateDom(story, s4Html, fragExtra);
+  assert.ok(l2.warnings.some(w => w.includes('模板片段 win11.gpt.html') && w.includes('toast.title') && w.includes('模板归属不符')));
+  ok('S4 domlint：片段缺声明节点 / 片段用了未声明 data-prop → 模板归属不符告警');
+
+  const dupId = lintTemplateDom({ beats: [] }, s4Html + '<div id="qq-modern"></div>');
+  assert.ok(dupId.warnings.some(w => w.includes('id="qq-modern"') && w.includes('重复出现 2 次')));
+  const multi = lintTemplateDom({ beats: [] }, s4Html + '<div class="qqm-msgs"></div>');
+  assert.ok(multi.warnings.some(w => w.includes('qq.messages') && w.includes('命中 2 个元素') && w.includes('应唯一')));
+  ok('S4 domlint：重复 id / selector 多命中告警');
 }
 
 console.log(`\n全部通过：${n} 项`);

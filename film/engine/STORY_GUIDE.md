@@ -86,20 +86,20 @@
   "toast.title": "陈屿", "toast.body": "北哥，在吗。",
   "qq.meName": "小北", "qq.contact": "陈屿",
   "gpt.title": "旧硬盘恢复", "gpt.project": "小北的资料", "gpt.userName": "小北",
-  "xp.chatTitle": "与 陈屿 聊天中", "xp.sign": "离高考，还有 361 天", "xp.friend1": "陈屿", "xp.infoLine": "陈屿：暑假还剩好多天 ^_^"
+  "xp.chatTitle": "与 陈屿 聊天中", "xp.sign": "离高考，还有 361 天", "xp.infoLine": "陈屿：暑假还剩好多天 ^_^"
 }
 ```
 
 - 值必须是字符串；改这些键，通知标题/现代 QQ 联系人名/ChatGPT 标题/QQ 签名等会跟着变（不用改 HTML）。
 - 没列在表里的文字（其他会话、其他好友、侧栏其他条目…）仍是写死的，改了也不会变。
 - **现代 QQ 的消息气泡与会话预览不走 props**：来消息的 `from` / `text` 取自 `msg(chat:"qq", …)`；自己发的气泡取自 `send(qq)` 时输入框里已上屏的内容（`type` 或 `ime` 的 `commit`+`tail`）。原来的 `qq.firstMsg` / `qq.reply` 两个 props 已移除；要改聊天内容就改对应的 `msg` / `type` / `ime` 文本。
-- 体检告警：`props` 里写了已登记、但装配后的模板 HTML 里没有对应 `data-prop` 节点（且 JS 也不消费）的键 → 「未使用 props」警告；`camera.focus` / `click.target` 指向的锚点在模板 HTML 里没有节点、或注册表里的锚点 / `data-anchor` 找不到对应元素 → 「孤立锚点」警告。都只是警告，不拦截编译。
+- 体检告警：`props` 里写了已登记、但装配后的模板 HTML 里没有对应 `data-prop` 节点（且 JS 也不消费）的键 → 「未使用 props」警告；`camera.focus` / `click.target` 指向的锚点在模板 HTML 里没有节点、或注册表里的锚点 / `data-anchor` 找不到对应元素 → 「孤立锚点」警告；模板片段的 `data-prop` 与 `TEMPLATES.props` 声明不一致 → 「模板归属不符」警告；重复 `id` / selector 命中多个元素 → 应唯一告警。运行时 `dom_audit.mjs` 还会按帧采样整段 duration：整段都量不到（隐藏/零尺寸）的锚点会失败退出（CI 会跑）。体检告警只是警告，不拦截编译；运行时审计失败会拦 CI。
 - 另外：`subtitle` 的 `until` 可以省略，编译器按时长自动算（每字 0.17 秒，1.4–4.2 秒之间；写了 `until` 就用你的）。
 
 ## 3.7 鼠标与注册表（v0.4）
 
 - **`cursor` 可以整个删掉**：不写 `cursor` 数组时自动进入「锚点寻址」模式——编译器把每个 `click` 的 `target` 收集成 `TL.clickTargets`，`app.js` 按注册表里的 `CLICK_POINTS`（`toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt`）自动走位；可选 `"cursorStart": [x, y]` 设起点（默认 `[1240,600]`）。
-- `props` 可用键的名单/默认值在 `film/engine/templates.mjs` → `PROP_DEFAULTS`（9 个模板组件、87 个键）；写了未登记的键会在校验里得到警告。
+- `props` 可用键的名单/默认值在 `film/engine/templates.mjs` → `PROP_DEFAULTS`（9 个模板组件、**66 个键**）；写了未登记的键会在校验里得到警告。**会话 / 好友条目用 `lists` 而不是 props**：`qq.s2..s5.*`、`xp.friend1..9` 已在 v1.21 移除（原来会被 `applyData()` 的 lists 渲染覆盖）；要改会话名/时间/预览或好友名请改 `story.lists["qq.sessions"]` / `story.lists["xp.friends"]`。
 - 例：`"props": { "toast.title": "陈屿", "qq.contact": "陈屿", "gpt.placeholder": "询问任何问题", "xp.group.friends": "我的好友 (9/12)" … }`
 
 ## 3.8 自动排时间（可选）与 lists/images

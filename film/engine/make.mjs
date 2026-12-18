@@ -69,7 +69,12 @@ try { buildStage(true); } catch (e) { addErrors(['模板装配失败: ' + e.mess
 const htmlPath = path.join(filmDir, 'site', 'index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
 const htmlProps = [...html.matchAll(/data-prop="([^"]+)"/g)].map(m => m[1]);
-const domLint = lintTemplateDom(story, html);
+const fragments = {};
+for (const id of Object.keys(TEMPLATES)) {
+  const fp = path.join(filmDir, 'templates', id + '.html');
+  if (fs.existsSync(fp)) fragments[id] = fs.readFileSync(fp, 'utf8');
+}
+const domLint = lintTemplateDom(story, html, fragments);
 addWarnings(domLint.warnings); addErrors(domLint.errors);
 if (!report.ok) finish();
 /* B2：story.images 指向的文件必须存在（相对 film/site） */

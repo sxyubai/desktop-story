@@ -163,17 +163,33 @@
   }
 
   /* 启动时量一次全部锚点（还没调 setTime，窗口处于默认显示状态；之后完全用缓存，不再每帧量 DOM） */
-  function measureAnchors() {
+  const ANCHOR_AUDIT = { missing: [], zero: [] };
+  const ALL_ANCHOR_SELECTORS = Object.assign({}, CAM_ANCHORS, CLICK_ANCHOR_SELECTORS);
+  function measureAnchor(name, sel) {
     const sr = stage.getBoundingClientRect();
     const k = sr.width / 1920 || 1;
-    const all = Object.assign({}, CAM_ANCHORS, CLICK_ANCHOR_SELECTORS);
-    for (const [name, sel] of Object.entries(all)) {
+    const el = document.querySelector(sel);
+    if (!el) return { ok: false, missing: true, selector: sel };
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return { ok: false, zero: true, selector: sel, width: Math.round(r.width), height: Math.round(r.height) };
+    ANCHOR_POINTS[name] = [((r.left + r.width / 2) - sr.left) / k, ((r.top + r.height / 2) - sr.top) / k];
+    return { ok: true };
+  }
+  function measureAnchors() {
+    ANCHOR_AUDIT.missing.length = 0; ANCHOR_AUDIT.zero.length = 0;
+    for (const [name, sel] of Object.entries(ALL_ANCHOR_SELECTORS)) {
       if (!sel) continue;
-      const el = document.querySelector(sel);
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < 1 || r.height < 1) continue;
-      ANCHOR_POINTS[name] = [((r.left + r.width / 2) - sr.left) / k, ((r.top + r.height / 2) - sr.top) / k];
+      const m = measureAnchor(name, sel);
+      if (m.missing) ANCHOR_AUDIT.missing.push({ name, selector: sel });
+      else if (m.zero) ANCHOR_AUDIT.zero.push({ name, selector: sel, width: m.width, height: m.height });
+    }
+  }
+  /* 隐藏锚点懒测量：IME 候选条等启动时 display:none 的节点，在 __setTime 里可见之后现场量并补进 ANCHOR_POINTS */
+  function refreshHiddenAnchors() {
+    if (!ANCHOR_AUDIT.zero.length) return;
+    for (const z of ANCHOR_AUDIT.zero.slice()) {
+      const m = measureAnchor(z.name, z.selector);
+      if (m.ok) ANCHOR_AUDIT.zero = ANCHOR_AUDIT.zero.filter(x => x.name !== z.name);
     }
   }
 
@@ -529,6 +545,7 @@
 
     /* ---- 镜头：缩放/平移（放在最后：窗口显隐已更新，锚点才量得准） ---- */
     camera.style.transform = 'none';
+    refreshHiddenAnchors();
     {
       const c = cameraAt(t);
       const fxp = lerp(c.fa[0], c.fb[0], c.p), fyp = lerp(c.fa[1], c.fb[1], c.p);
@@ -545,6 +562,11 @@
   window.__DURATION = TL.duration;
   window.__applyProps = applyProps;
   window.__applyData = applyData;
+  window.__auditAnchors = () => ({
+    measured: Object.keys(ANCHOR_POINTS),
+    missing: ANCHOR_AUDIT.missing.slice(),
+    zero: ANCHOR_AUDIT.zero.slice(),
+  });
   applyProps();
   applyData();
   measureAnchors();
