@@ -2,9 +2,10 @@
 // 给 AI 写的故事做"写前检查"：动作白名单、字段、时间范围、引用、长度估算。
 // 返回 { ok, errors, warnings }，错误文案尽量写成人话。
 
-import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_POINTS } from './templates.mjs';
+import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_POINTS, TEMPLATES } from './templates.mjs';
 
-export const ACTS = ['subtitle', 'type', 'send', 'ime', 'gpt_reply', 'gpt_think', 'toast', 'online', 'msg', 'typing_indicator', 'click', 'open', 'world_switch', 'fade', 'heartbeat'];
+export const ACTS = ['subtitle', 'type', 'send', 'ime', 'gpt_reply', 'gpt_think', 'toast', 'online', 'msg', 'typing_indicator', 'click', 'open', 'world_switch', 'fade', 'heartbeat', 'window_drag'];
+export const WINDOW_KEYS = ['gpt.window', 'qq.window', 'xp.chat', 'xp.panel'];
 export const CLICK_TARGETS = Object.keys(CLICK_POINTS);
 export const OPEN_APPS = ['qq', 'gpt', 'qq2009', 'qq2009.chat'];
 export const CAMERA_FOCUS = Object.keys(ANCHOR_SELECTORS);
@@ -140,6 +141,12 @@ export function validateStory(story) {
         break;
       }
       case 'heartbeat': break;
+      case 'window_drag': {
+        if (!WINDOW_KEYS.includes(b.target)) errors.push(tag + '：window_drag.target 只能是 ' + WINDOW_KEYS.join(' / '));
+        if (!isNum(b.until) || b.until <= b.at) errors.push(tag + '：until 必须大于 at');
+        if ((b.dx != null && !isNum(b.dx)) || (b.dy != null && !isNum(b.dy))) errors.push(tag + '：dx / dy 必须是数字');
+        break;
+      }
     }
   });
 
@@ -201,6 +208,36 @@ export function validateStory(story) {
     else for (const [k, v] of Object.entries(story.images)) {
       if (!IMAGE_KEYS.includes(k)) warnings.push(`images["${k}"] 未在注册表登记（可用：${IMAGE_KEYS.join(' / ')}）`);
       if (!isStr(v)) errors.push(`images["${k}"] 必须是非空路径字符串`);
+    }
+  }
+
+  /* windows：窗口基础偏移（dx, dy，像素） */
+  if (story.windows != null) {
+    if (typeof story.windows !== 'object' || Array.isArray(story.windows)) errors.push('windows 必须是对象（window key → {dx,dy}）');
+    else for (const [k, v] of Object.entries(story.windows)) {
+      if (!WINDOW_KEYS.includes(k)) { warnings.push(`windows["${k}"] 未登记（可用：${WINDOW_KEYS.join(' / ')}）`); continue; }
+      if (!v || typeof v !== 'object' || (v.dx != null && !isNum(v.dx)) || (v.dy != null && !isNum(v.dy))) errors.push(`windows["${k}"] 需要 {dx, dy} 数字`);
+    }
+  }
+  if (story.meta && story.meta.theme != null && !['dark', 'light'].includes(story.meta.theme)) errors.push('meta.theme 只能是 dark / light');
+
+  /* 模板契约：所有已注册模板的必需 props，剧本都必须提供（有 props 对象时检查） */
+  if (story.props != null) {
+    for (const [tid, t] of Object.entries(TEMPLATES)) {
+      for (const k of (t.props || [])) if (!Object.prototype.hasOwnProperty.call(story.props, k)) errors.push(`模板 ${tid} 缺少必需 props["${k}"]`);
+    }
+  }
+
+  /* 语义 lint：字幕重叠 → 错误；阅读速度 > 9 字/秒 → 警告 */
+  {
+    const subs = story.beats.filter(b => b && b.act === 'subtitle' && isNum(b.at)).map(b => {
+      const auto = Math.max(1.4, Math.min(4.2, [...(b.text || '').replace(/\s/g, '')].length * 0.17));
+      return { at: b.at, until: isNum(b.until) ? b.until : b.at + auto, text: b.text || '' };
+    }).sort((a, b) => a.at - b.at);
+    for (let i = 1; i < subs.length; i++) if (subs[i].at < subs[i - 1].until - 1e-6) errors.push(`字幕时间重叠：「${subs[i - 1].text}」与「${subs[i].text}」`);
+    for (const sb of subs) {
+      const dur = sb.until - sb.at; const n = [...sb.text.replace(/\s/g, '')].length;
+      if (dur > 0 && n / dur > 9) warnings.push(`字幕「${sb.text}」阅读速度 ${(n / dur).toFixed(1)} 字/秒，可能太快`);
     }
   }
 

@@ -1,103 +1,93 @@
-/* ============ Win11 侧深色主题（2026-12-19）——加载在最后覆盖浅色配色 ============ */
-.w11-wall { background-image: url(../assets/w11_wallpaper_dark.jpg); }
-.w11-wall::after { background: linear-gradient(180deg, rgba(6, 8, 12, .10), rgba(6, 8, 12, .05) 55%, rgba(6, 8, 12, .18)); }
-
-/* 任务栏 */
-.w11-taskbar { background: linear-gradient(180deg, rgba(30, 32, 38, .88), rgba(20, 22, 27, .94)); border-top-color: rgba(255, 255, 255, .08); box-shadow: 0 -2px 12px rgba(0, 0, 0, .35); }
-.w11-weather-txt, .w11-tb-right { color: #eceef2; }
-.tb-btn.active { background: rgba(255, 255, 255, .13); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); }
-.tb-btn.active::after { background: #8ab4ff; }
-.tb-search { background: rgba(255, 255, 255, .10); color: #d4d8df; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); }
-.tb-search svg circle, .tb-search svg line { stroke: #cfd4dc; }
-.tb-tray-ic { color: #eceef2; }
-.w11-clock { color: #f2f3f5; }
-.w11-tb-right svg path { fill: #eceef2; }
-
-/* QQ 通知（深色） */
-.qq-toast { background: #212122; border-color: #363637; box-shadow: 0 16px 44px rgba(0, 0, 0, .50), 0 2px 10px rgba(0, 0, 0, .35); color: #f2f2f2; }
-.toast-brand { color: #68a8ff; }
-.toast-ctl { color: #bdbdbd; }
-.toast-title { color: #f5f5f5; }
-.toast-body { color: #a9a9a9; }
-
-/* 现代 QQ */
-.qqm { background: #1e1f22; box-shadow: 0 26px 64px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .07); }
-.qqm-title { background: #18191c; border-bottom-color: #2c2e33; }
-.qqm-me { color: #e6e7ea; }
-.qqm-winbtns span { color: #aeb2b8; }
-.qqm-rail { background: #17181b; }
-.qqm-rail-ic.active { background: #2a3a55; }
-.qqm-sessions { background: #191a1d; border-right-color: #2a2c31; }
-.qqm-search { background: #26272c; color: #8d929b; }
-.sess.active { background: #243247; }
-.sess-name { color: #e9eaed; }
-.sess-time { color: #8b9098; }
-.sess-prev { color: #8d949d; }
-.qqm-main { background: #1f2023; }
-.qqm-head { border-bottom-color: #2c2e33; }
-.qqm-head-name { color: #f0f1f3; }
-.qqm-head-state { color: #8b9098; }
-.qqm-head-state.online { color: #3ecf73; }
-.qqm-bubble { background: #2b2d31; color: #e8e9eb; }
-.qqm-bubble-self { background: #0b84e8; color: #fff; }
-.qqm-daytime { color: #7d838c; }
-.qqm-sender { color: #8b9098; }
-.qqm-typing { color: #8b9098; }
-.qqm-compose { background: #1f2023; border-top-color: #2c2e33; }
-.qqm-tools { color: #8f959e; }
-.qqm-input { color: #e9eaed; }
-.qqm-compose .caret, .qqm-input-row .caret { background: #e8e8ea; }
-.qqm-sendbtn { background: #2b2d31; color: #7b818a; }
-.qqm-sendbtn.ready { background: #0a94ff; color: #fff; }
-.qqm-head-r svg path, .qqm-head-r svg rect { stroke: #9aa0a8; }
-.qqm-rail-ic svg path, .qqm-rail-ic svg circle { stroke: #9aa0a8; }
-.qqm-rail-ic.active svg path { fill: #3f8dff; stroke: none; }
-.qqm-search svg circle, .qqm-search svg line { stroke: #8d929b; }
-
-/* ChatGPT */
-.gptw { background: #212121; box-shadow: 0 26px 70px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08); }
-.gptw-title { background: #212121; border-bottom-color: #2f2f2f; }
-.gptw-title-text { color: #ececec; }
-.gptw-tl { color: #a5a5a5; }
-.gptw-tl .arr { color: #bdbdbd; }
-.gptw-tr { color: #c9c9c9; }
-.gptw-tr .share { color: #e3e3e3; }
-.gptw-tr .winb { color: #d0d0d0; }
-.gpt-side { background: #171717; color: #ececec; }
-.gpt-brand-caret { color: #9a9a9a; }
-.gpt-brand-ic { color: #bdbdbd; }
-.gpt-newchat, .gpt-navitem { color: #e3e3e3; }
-.gpt-newchat svg, .gpt-navitem svg, .gpt-side-item svg { filter: invert(1) brightness(1.15); }
-.gpt-side-sec { color: #9a9a9a; }
-.gpt-side-item { color: #d9d9d9; }
-.gpt-side-item.active { background: #2a2a2a; }
-.side-date { color: #8f8f8f; }
-.side-more { color: #9a9a9a; }
-.gpt-side-folder { color: #d0d0d0; }
-.gpt-me-name { color: #e8e8e8; }
-.gpt-me-q { border-color: #5a5a5a; color: #a0a0a0; }
-.gpt-main { background: #212121; }
-.g-ub { background: #2f2f2f; color: #f0f0f0; }
-.g-meta { color: #9a9a9a; }
-.g-think { color: #a0a0a0; }
-.g-a p { color: #f0f0f0; }
-.g-caret { background: #e8e8e8; }
-.gpt-compose { background: #2b2b2b; border-color: #444444; box-shadow: 0 4px 18px rgba(0, 0, 0, .3); }
-.gpt-input { color: #f0f0f0; }
-.gpt-input.placeholder #gpt-input-text { color: #8f8f8f; }
-.gcaret { background: #f0f0f0; }
-.gpt-plus { color: #cdcdcd; }
-.gpt-tool { color: #cdcdcd; }
-.gpt-model { background: #3a3a3a; color: #e8e8e8; }
-.gpt-model svg { filter: invert(1); }
-.mdl-caret { color: #aaa; }
-.gpt-send { background: #fff; color: #000; }
-
-/* 搜狗候选框（深色皮肤） */
-.ime-modern { background: #2b2b2e; border-color: #4a4b52; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); color: #d7dceb; }
-.sg-line1 { color: #cfd8ee; }
-.sg-item { color: #cdd6ea; }
-.sg-item i { color: #a9b3cc; }
-.sg-item.sel, .sg-item.sel i { color: #ff8a3d; }
-.sg-page { color: #7e8190; }
-.ime-modern::after { opacity: .22; }
+/* Win11 深色（由 <html data-theme="dark"> 控制；app.js 读 TL.theme 写 data-theme） */
+[data-theme="dark"] .w11-wall { background-image: url(../assets/w11_wallpaper_dark.jpg);}
+[data-theme="dark"] .w11-wall::after { background: linear-gradient(180deg, rgba(6, 8, 12, .10), rgba(6, 8, 12, .05) 55%, rgba(6, 8, 12, .18));}
+[data-theme="dark"] .w11-taskbar { background: linear-gradient(180deg, rgba(30, 32, 38, .88), rgba(20, 22, 27, .94)); border-top-color: rgba(255, 255, 255, .08); box-shadow: 0 -2px 12px rgba(0, 0, 0, .35);}
+[data-theme="dark"] .w11-weather-txt, [data-theme="dark"] .w11-tb-right { color: #eceef2;}
+[data-theme="dark"] .tb-btn.active { background: rgba(255, 255, 255, .13); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10);}
+[data-theme="dark"] .tb-btn.active::after { background: #8ab4ff;}
+[data-theme="dark"] .tb-search { background: rgba(255, 255, 255, .10); color: #d4d8df; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10);}
+[data-theme="dark"] .tb-search svg circle, [data-theme="dark"] .tb-search svg line { stroke: #cfd4dc;}
+[data-theme="dark"] .tb-tray-ic { color: #eceef2;}
+[data-theme="dark"] .w11-clock { color: #f2f3f5;}
+[data-theme="dark"] .w11-tb-right svg path { fill: #eceef2;}
+[data-theme="dark"] .qq-toast { background: #212122; border-color: #363637; box-shadow: 0 16px 44px rgba(0, 0, 0, .50), 0 2px 10px rgba(0, 0, 0, .35); color: #f2f2f2;}
+[data-theme="dark"] .toast-brand { color: #68a8ff;}
+[data-theme="dark"] .toast-ctl { color: #bdbdbd;}
+[data-theme="dark"] .toast-title { color: #f5f5f5;}
+[data-theme="dark"] .toast-body { color: #a9a9a9;}
+[data-theme="dark"] .qqm { background: #1e1f22; box-shadow: 0 26px 64px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .07);}
+[data-theme="dark"] .qqm-title { background: #18191c; border-bottom-color: #2c2e33;}
+[data-theme="dark"] .qqm-me { color: #e6e7ea;}
+[data-theme="dark"] .qqm-winbtns span { color: #aeb2b8;}
+[data-theme="dark"] .qqm-rail { background: #17181b;}
+[data-theme="dark"] .qqm-rail-ic.active { background: #2a3a55;}
+[data-theme="dark"] .qqm-sessions { background: #191a1d; border-right-color: #2a2c31;}
+[data-theme="dark"] .qqm-search { background: #26272c; color: #8d929b;}
+[data-theme="dark"] .sess.active { background: #243247;}
+[data-theme="dark"] .sess-name { color: #e9eaed;}
+[data-theme="dark"] .sess-time { color: #8b9098;}
+[data-theme="dark"] .sess-prev { color: #8d949d;}
+[data-theme="dark"] .qqm-main { background: #1f2023;}
+[data-theme="dark"] .qqm-head { border-bottom-color: #2c2e33;}
+[data-theme="dark"] .qqm-head-name { color: #f0f1f3;}
+[data-theme="dark"] .qqm-head-state { color: #8b9098;}
+[data-theme="dark"] .qqm-head-state.online { color: #3ecf73;}
+[data-theme="dark"] .qqm-bubble { background: #2b2d31; color: #e8e9eb;}
+[data-theme="dark"] .qqm-bubble-self { background: #0b84e8; color: #fff;}
+[data-theme="dark"] .qqm-daytime { color: #7d838c;}
+[data-theme="dark"] .qqm-sender { color: #8b9098;}
+[data-theme="dark"] .qqm-typing { color: #8b9098;}
+[data-theme="dark"] .qqm-compose { background: #1f2023; border-top-color: #2c2e33;}
+[data-theme="dark"] .qqm-tools { color: #8f959e;}
+[data-theme="dark"] .qqm-input { color: #e9eaed;}
+[data-theme="dark"] .qqm-compose .caret, [data-theme="dark"] .qqm-input-row .caret { background: #e8e8ea;}
+[data-theme="dark"] .qqm-sendbtn { background: #2b2d31; color: #7b818a;}
+[data-theme="dark"] .qqm-sendbtn.ready { background: #0a94ff; color: #fff;}
+[data-theme="dark"] .qqm-head-r svg path, [data-theme="dark"] .qqm-head-r svg rect { stroke: #9aa0a8;}
+[data-theme="dark"] .qqm-rail-ic svg path, [data-theme="dark"] .qqm-rail-ic svg circle { stroke: #9aa0a8;}
+[data-theme="dark"] .qqm-rail-ic.active svg path { fill: #3f8dff; stroke: none;}
+[data-theme="dark"] .qqm-search svg circle, [data-theme="dark"] .qqm-search svg line { stroke: #8d929b;}
+[data-theme="dark"] .gptw { background: #212121; box-shadow: 0 26px 70px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08);}
+[data-theme="dark"] .gptw-title { background: #212121; border-bottom-color: #2f2f2f;}
+[data-theme="dark"] .gptw-title-text { color: #ececec;}
+[data-theme="dark"] .gptw-tl { color: #a5a5a5;}
+[data-theme="dark"] .gptw-tl .arr { color: #bdbdbd;}
+[data-theme="dark"] .gptw-tr { color: #c9c9c9;}
+[data-theme="dark"] .gptw-tr .share { color: #e3e3e3;}
+[data-theme="dark"] .gptw-tr .winb { color: #d0d0d0;}
+[data-theme="dark"] .gpt-side { background: #171717; color: #ececec;}
+[data-theme="dark"] .gpt-brand-caret { color: #9a9a9a;}
+[data-theme="dark"] .gpt-brand-ic { color: #bdbdbd;}
+[data-theme="dark"] .gpt-newchat, [data-theme="dark"] .gpt-navitem { color: #e3e3e3;}
+[data-theme="dark"] .gpt-newchat svg, [data-theme="dark"] .gpt-navitem svg, [data-theme="dark"] .gpt-side-item svg { filter: invert(1) brightness(1.15);}
+[data-theme="dark"] .gpt-side-sec { color: #9a9a9a;}
+[data-theme="dark"] .gpt-side-item { color: #d9d9d9;}
+[data-theme="dark"] .gpt-side-item.active { background: #2a2a2a;}
+[data-theme="dark"] .side-date { color: #8f8f8f;}
+[data-theme="dark"] .side-more { color: #9a9a9a;}
+[data-theme="dark"] .gpt-side-folder { color: #d0d0d0;}
+[data-theme="dark"] .gpt-me-name { color: #e8e8e8;}
+[data-theme="dark"] .gpt-me-q { border-color: #5a5a5a; color: #a0a0a0;}
+[data-theme="dark"] .gpt-main { background: #212121;}
+[data-theme="dark"] .g-ub { background: #2f2f2f; color: #f0f0f0;}
+[data-theme="dark"] .g-meta { color: #9a9a9a;}
+[data-theme="dark"] .g-think { color: #a0a0a0;}
+[data-theme="dark"] .g-a p { color: #f0f0f0;}
+[data-theme="dark"] .g-caret { background: #e8e8e8;}
+[data-theme="dark"] .gpt-compose { background: #2b2b2b; border-color: #444444; box-shadow: 0 4px 18px rgba(0, 0, 0, .3);}
+[data-theme="dark"] .gpt-input { color: #f0f0f0;}
+[data-theme="dark"] .gpt-input.placeholder #gpt-input-text { color: #8f8f8f;}
+[data-theme="dark"] .gcaret { background: #f0f0f0;}
+[data-theme="dark"] .gpt-plus { color: #cdcdcd;}
+[data-theme="dark"] .gpt-tool { color: #cdcdcd;}
+[data-theme="dark"] .gpt-model { background: #3a3a3a; color: #e8e8e8;}
+[data-theme="dark"] .gpt-model svg { filter: invert(1);}
+[data-theme="dark"] .mdl-caret { color: #aaa;}
+[data-theme="dark"] .gpt-send { background: #fff; color: #000;}
+[data-theme="dark"] .ime-modern { background: #2b2b2e; border-color: #4a4b52; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); color: #d7dceb;}
+[data-theme="dark"] .sg-line1 { color: #cfd8ee;}
+[data-theme="dark"] .sg-item { color: #cdd6ea;}
+[data-theme="dark"] .sg-item i { color: #a9b3cc;}
+[data-theme="dark"] .sg-item.sel, [data-theme="dark"] .sg-item.sel i { color: #ff8a3d;}
+[data-theme="dark"] .sg-page { color: #7e8190;}
+[data-theme="dark"] .ime-modern::after { opacity: .22;}

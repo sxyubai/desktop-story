@@ -480,6 +480,9 @@ window.TL = {
     "一个死了十二年的人，QQ 为什么会显示在线？",
     "离线消息？"
   ],
+  "theme": "dark",
+  "windows": {},
+  "windowMoves": [],
   "think2b": [
     26.13,
     27.58

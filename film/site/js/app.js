@@ -30,6 +30,7 @@
 
   /* ---- 模板 props：HTML 里带 data-prop="key" 的文本节点，加载时用剧本 props 覆盖（props 化） ---- */
   const PROPS = TL.props || {};
+  document.documentElement.setAttribute('data-theme', TL.theme || 'dark');
   function applyProps() {
     document.querySelectorAll('[data-prop]').forEach((el) => {
       const k = el.getAttribute('data-prop');
@@ -178,6 +179,21 @@
     }
     const l = ks[ks.length - 1];
     return { zoom: l.zoom ?? 1, fa: anchorPoint(l.focus), fb: anchorPoint(l.focus), p: 0 };
+  }
+
+  /* ---- 窗口位置：TL.windows 基础偏移 + window_drag 动画（CSS translate 属性，与 transform 缩放互不干扰） ---- */
+  const WINDOW_ELS = { 'gpt.window': gptw, 'qq.window': qqm, 'xp.chat': qqChat, 'xp.panel': qqPanel };
+  function applyWindows(t) {
+    for (const key of Object.keys(WINDOW_ELS)) {
+      const base = (TL.windows && TL.windows[key]) || {};
+      let dx = Number(base.dx ?? base.x ?? 0), dy = Number(base.dy ?? base.y ?? 0);
+      for (const m of (TL.windowMoves || [])) {
+        if (m.target !== key || t < m.at) continue;
+        const p = easeInOut(ramp(t, m.at, m.until || m.at));
+        dx += m.dx * p; dy += m.dy * p;
+      }
+      WINDOW_ELS[key].style.translate = (dx || dy) ? dx.toFixed(1) + 'px ' + dy.toFixed(1) + 'px' : '';
+    }
   }
 
   function drawNoise(frame) {
@@ -396,6 +412,9 @@
     if (lh !== lastLog) { qqcLog.innerHTML = lh; lastLog = lh; }
     qqcLog.scrollTop = qqcLog.scrollHeight;
     qqcInput.textContent = typingText('xpqq', t);
+
+    /* ---- 窗口位置（先于镜头测量） ---- */
+    applyWindows(t);
 
     /* ---- 镜头：缩放/平移（放在最后：窗口显隐已更新，锚点才量得准） ---- */
     camera.style.transform = 'none';

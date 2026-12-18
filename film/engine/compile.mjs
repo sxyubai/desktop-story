@@ -73,6 +73,9 @@ export function compileStory(story) {
     reply1Start: null, reply1: [],
     reply2Start: null, reply2: [],
     gptReplies: [], gptThinks: [], gptSends: [], userTexts: [],
+    theme: (story.meta && story.meta.theme) || 'dark',
+    windows: story.windows || {},
+    windowMoves: [],
     think2b: null,
     chenOnline: null,
     msg1: null,
@@ -231,6 +234,9 @@ export function compileStory(story) {
         break;
       case 'heartbeat':
         otherEvents.push({ kind: 'heartbeat', at, gain: b.gain ?? 0.30 });
+        break;
+      case 'window_drag':
+        TL.windowMoves.push({ target: b.target, at, until: b.until ?? at, dx: b.dx || 0, dy: b.dy || 0 });
         break;
       default:
         throw new Error('未知 act: ' + b.act);
