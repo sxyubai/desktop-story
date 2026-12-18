@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { validateStory, validateCompiled } from './validate.mjs';
 import { compileStory, autoSchedule } from './compile.mjs';
 import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_ANCHORS, CLICK_ANCHOR_SELECTORS, TEMPLATES, JS_PROP_KEYS } from './templates.mjs';
@@ -93,5 +94,12 @@ if (!jsonMode) {
   console.log('→ ' + path.relative(filmDir, outTimeline));
   console.log('→ ' + path.relative(filmDir, outSfx));
   console.log('→ ' + path.relative(filmDir, outRegistry));
+}
+/* C3：--audio → 顺手跑 tools/audio.py 重新合成 out/sfx.wav（可选；默认不跑） */
+if (argv.includes('--audio')) {
+  const py = process.platform === 'win32' ? 'python' : 'python3';
+  const r = spawnSync(py, ['-X', 'utf8', path.join(filmDir, 'tools', 'audio.py')], { stdio: 'inherit' });
+  if (r.status !== 0) { console.error('audio.py 运行失败（exit ' + r.status + '）'); process.exit(1); }
+  if (!jsonMode) console.log('→ out/sfx.wav（audio.py 合成）');
 }
 finish(0);
