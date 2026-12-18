@@ -241,6 +241,16 @@ export function validateStory(story) {
     }
   }
 
+  /* 语义 lint：事件的结束时间不得超过 story duration */
+  story.beats.forEach((b, i) => {
+    if (!b || typeof b !== 'object') return;
+    let end = null;
+    if (b.act === 'subtitle' || b.act === 'gpt_think' || b.act === 'typing_indicator' || b.act === 'fade' || b.act === 'window_drag') end = b.until;
+    else if (b.act === 'gpt_reply' && Array.isArray(b.segs)) end = Math.max(...b.segs.map(s => (s && isNum(s.t1)) ? s.t1 : 0));
+    else if (b.act === 'ime') end = isNum(b.end) ? b.end : (b.tail && isNum(b.tail.at) ? b.tail.at : b.selectAt);
+    if (isNum(end) && isNum(duration) && end > duration + 1e-6) errors.push(`beats[${i}] ${b.act} 的结束时间 ${end}s 超出 duration ${duration}s`);
+  });
+
   return { ok: errors.length === 0, errors, warnings };
 }
 
