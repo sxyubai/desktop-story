@@ -49,9 +49,9 @@
 | `typing_indicator` | `at, until` | 「对方正在输入…」（最多 2 段） |
 | `click` | `at, target` | 鼠标点击；target 只能是 `toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt` |
 | `open` | `at, app` | app 只能是 `qq / gpt / qq2009 / qq2009.chat` |
-| `world_switch` | `at, to:"xp"\|"w11", fx:{glitchAt,whiteAt,blackAt,fullAt}` | 世界切换（可多次）：`to:"xp"` 切到 XP，`to:"w11"` 切回现代；`fx` 时间顺序同前，每次切换自带故障/闪白/黑场/淡出与 glitch+boot 音效 |
+| `world_switch` | `at, to:"xp"\|"w11", fx:{glitchAt,whiteAt,blackAt,fullAt}, bootDur?` | 世界切换（可多次）：`to:"xp"` 切到 XP，`to:"w11"` 切回现代；`fx` 时间顺序同前，每次切换自带故障/闪白/黑场/淡出与 glitch+boot 音效（glitch 音的形状跟随 `fx`；`bootDur` 可选，覆盖开机和弦时长，默认 3.6s） |
 | `fade` | `at, until` | 结尾淡出到黑 |
-| `heartbeat` | `at, gain?` | 心跳声 |
+| `heartbeat` | `at, gain?, dur?, beats?, interval?, fadeFrom?` | 心跳声；可选总时长 `dur`（默认 6.0s）/ 次数 `beats`（默认 6）/ 间隔 `interval`（默认 0.95s）/ 起始音量比例 `fadeFrom`（默认 0.25，渐入到 1.0） |
 
 **当前 MVP 的体检很严**：`make.mjs` 编译完会检查"渲染器需要的字段齐不齐"。少了诸如 `toast/online/click/open/world_switch/fade/send×3/typing_indicator×2/msg(qq2009 若干)` 等，会报「编译后缺少 T.xxx」。`world_switch` 可写多条（`to` 取 `xp` / `w11`），但至少保留一条。**最稳的办法：从 `ep01_first60.json` 整份复制，只改字面内容和时间，不删动作。**
 

@@ -292,15 +292,23 @@ export function compileStory(story) {
           TL.T.xpOn = at;
           TL.T.glitch = fx.glitchAt; TL.T.flashWhite = fx.whiteAt; TL.T.black = fx.blackAt; TL.T.xpFull = fx.fullAt;
         }
-        otherEvents.push({ kind: 'glitch', at: fx.glitchAt, gain: 0.85 });
-        otherEvents.push({ kind: 'boot', at, gain: 0.42 });
+        /* C3：音效参数写进事件表 —— glitch 的形状跟随本段 fx；boot 默认 3.6s，可用 beat.bootDur 覆盖 */
+        otherEvents.push({
+          kind: 'glitch', at: fx.glitchAt, gain: 0.85,
+          dur: round(fx.fullAt - fx.glitchAt), whiteAt: fx.whiteAt, blackAt: fx.blackAt, switchAt: at,
+        });
+        otherEvents.push({ kind: 'boot', at, gain: 0.42, dur: b.bootDur ?? 3.6 });
         break;
       }
       case 'fade':
         TL.T.fadeOut = at; TL.T.fadeUntil = b.until ?? null;
         break;
       case 'heartbeat':
-        otherEvents.push({ kind: 'heartbeat', at, gain: b.gain ?? 0.30 });
+        /* C3：每次心跳可自定义总时长 / 心跳次数 / 间隔 / 渐入起点（fadeFrom → 1.0） */
+        otherEvents.push({
+          kind: 'heartbeat', at, gain: b.gain ?? 0.30,
+          dur: b.dur ?? 6.0, beats: b.beats ?? 6, interval: b.interval ?? 0.95, fadeFrom: b.fadeFrom ?? 0.25,
+        });
         break;
       case 'window_drag':
         TL.windowMoves.push({ target: b.target, at, until: b.until ?? at, dx: b.dx || 0, dy: b.dy || 0 });

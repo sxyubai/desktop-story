@@ -1,5 +1,6 @@
 // 引擎 MVP 回归测试：node film/engine/test.mjs
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -283,6 +284,56 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   assert.ok(lc.warnings.some(w => w.includes('（孤立锚点）') && w.includes('click.target "taskbar.qq"')));
   assert.ok(lc.warnings.some(w => w.includes('（孤立锚点）') && w.includes('taskbar.qq.renamed') && w.includes('未在 CLICK_ANCHOR_SELECTORS 登记')));
   ok('DOM 体检（B2）：点击锚点 data-anchor 缺失/未登记 → 孤立锚点告警（注册表侧 + click.target 引用侧 + DOM 侧）');
+}
+
+// 13) C3：audio.py 参数化（事件表携带 dur/相位；函数按参数合成）
+{
+  const g = sfx.events.find(e => e.kind === 'glitch');
+  assert.deepEqual(g, { kind: 'glitch', at: 35, gain: 0.85, dur: 2, whiteAt: 35.85, blackAt: 36.22, switchAt: 36.5 });
+  const b = sfx.events.find(e => e.kind === 'boot');
+  assert.equal(b.at, 36.5); assert.equal(b.dur, 3.6);
+  const h = sfx.events.find(e => e.kind === 'heartbeat');
+  assert.deepEqual(h, { kind: 'heartbeat', at: 53.3, gain: 0.3, dur: 6, beats: 6, interval: 0.95, fadeFrom: 0.25 });
+  ok('C3 事件表：ep01 的 glitch 带 dur/whiteAt/blackAt/switchAt，boot 带 dur，heartbeat 带 dur/beats/interval/fadeFrom');
+
+  const c3 = { meta: { fps: 25, duration: 30 }, beats: [
+    { act: 'world_switch', at: 6, to: 'xp', fx: { glitchAt: 4.5, whiteAt: 5, blackAt: 5.5, fullAt: 6.5 }, bootDur: 2 },
+    { act: 'world_switch', at: 12, to: 'w11', fx: { glitchAt: 10, whiteAt: 10.5, blackAt: 11, fullAt: 12.5 }, bootDur: 1.2 },
+    { act: 'heartbeat', at: 20, gain: 0.2, dur: 3.8, beats: 4, interval: 0.8, fadeFrom: 0.5 },
+  ] };
+  const vc3 = validateStory(c3);
+  assert.equal(vc3.ok, true, vc3.errors.join('\n'));
+  const cc3 = compileStory(c3);
+  assert.deepEqual(cc3.sfx.events.filter(e => e.kind === 'glitch').map(e => [e.at, e.dur, e.whiteAt, e.blackAt, e.switchAt]), [[4.5, 2, 5, 5.5, 6], [10, 2.5, 10.5, 11, 12]]);
+  assert.deepEqual(cc3.sfx.events.filter(e => e.kind === 'boot').map(e => [e.at, e.dur]), [[6, 2], [12, 1.2]]);
+  assert.deepEqual(cc3.sfx.events.filter(e => e.kind === 'heartbeat'), [{ kind: 'heartbeat', at: 20, gain: 0.2, dur: 3.8, beats: 4, interval: 0.8, fadeFrom: 0.5 }]);
+  ok('C3 参数化：两次 world_switch（不同 fx / bootDur）与自定义 heartbeat 都按 beat 写入事件表');
+
+  const badC3 = clone(c3); badC3.beats[2].beats = 0; badC3.beats[2].fadeFrom = 2; badC3.beats[0].bootDur = -1;
+  const vb = validateStory(badC3);
+  assert.equal(vb.ok, false);
+  assert.ok(vb.errors.some(e => e.includes('bootDur')) && vb.errors.some(e => e.includes('beats')) && vb.errors.some(e => e.includes('fadeFrom')));
+  ok('validateStory：bootDur / heartbeat 参数非法被拦截');
+
+  const py = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  const audioPath = path.join(d, '..', 'tools', 'audio.py').split(path.sep).join('/');
+  const pySrc = [
+    'import importlib.util, numpy as np',
+    'spec = importlib.util.spec_from_file_location("film_audio", ' + JSON.stringify(audioPath) + ')',
+    'm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)',
+    'SR = m.SR',
+    'g = m.make_glitch(34.5, 1.9, 35.35, 35.72, 36.0); g2 = m.make_glitch(35.0, 2.0, 35.85, 36.22, 36.5)',
+    'assert len(g) == int(1.9 * SR) and len(g2) == int(2.0 * SR) and not np.array_equal(g, g2)',
+    'b = m.make_boot(3.6); b2 = m.make_boot(1.2)',
+    'assert len(b) == int(3.6 * SR) and len(b2) == int(1.2 * SR) and not np.array_equal(b, b2)',
+    'h = m.make_heartbeat(6.0, 6, 0.95, 0.25); h2 = m.make_heartbeat(3.8, 4, 0.8, 0.5)',
+    'assert len(h) == int(6.0 * SR) and len(h2) == int(3.8 * SR) and not np.array_equal(h, h2)',
+    'print("AUDIO_PARAM_OK")',
+  ].join('\n');
+  const pr = spawnSync(py, ['-X', 'utf8', '-c', pySrc], { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+  assert.equal(pr.status, 0, 'audio.py 函数检查失败: ' + (pr.error ? pr.error.message : (pr.stderr || pr.stdout)));
+  assert.ok(String(pr.stdout).includes('AUDIO_PARAM_OK'));
+  ok('audio.py 函数：make_glitch / make_boot / make_heartbeat 接受事件参数（长度随 dur/beats 变化、波形随参数变化）');
 }
 
 console.log(`\n全部通过：${n} 项`);

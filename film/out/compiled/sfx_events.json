@@ -740,12 +740,17 @@
     {
       "kind": "glitch",
       "at": 35,
-      "gain": 0.85
+      "gain": 0.85,
+      "dur": 2,
+      "whiteAt": 35.85,
+      "blackAt": 36.22,
+      "switchAt": 36.5
     },
     {
       "kind": "boot",
       "at": 36.5,
-      "gain": 0.42
+      "gain": 0.42,
+      "dur": 3.6
     },
     {
       "kind": "qq_msg",
@@ -786,7 +791,11 @@
     {
       "kind": "heartbeat",
       "at": 53.3,
-      "gain": 0.3
+      "gain": 0.3,
+      "dur": 6,
+      "beats": 6,
+      "interval": 0.95,
+      "fadeFrom": 0.25
     }
   ]
 }

@@ -137,13 +137,21 @@ export function validateStory(story) {
         const fx = b.fx || {};
         if (!['glitchAt', 'whiteAt', 'blackAt', 'fullAt'].every((k) => isNum(fx[k]))) errors.push(tag + '：fx 需要 glitchAt / whiteAt / blackAt / fullAt');
         else if (!(fx.glitchAt < fx.whiteAt && fx.whiteAt < fx.blackAt && fx.blackAt <= b.at && b.at < fx.fullAt)) errors.push(tag + '：fx 时间顺序应为 glitchAt < whiteAt < blackAt ≤ at < fullAt');
+        if (b.bootDur != null && !(isNum(b.bootDur) && b.bootDur > 0)) errors.push(tag + '：bootDur（开机和弦时长）必须是正数（秒）');
         break;
       }
       case 'fade': {
         if (!isNum(b.until) || b.until <= b.at) errors.push(tag + '：until 必须大于 at');
         break;
       }
-      case 'heartbeat': break;
+      case 'heartbeat': {
+        if (b.gain != null && !(isNum(b.gain) && b.gain >= 0)) errors.push(tag + '：gain 必须是非负数字');
+        if (b.dur != null && !(isNum(b.dur) && b.dur > 0)) errors.push(tag + '：dur（心跳总时长）必须是正数（秒）');
+        if (b.beats != null && !(Number.isInteger(b.beats) && b.beats > 0)) errors.push(tag + '：beats（心跳次数）必须是正整数');
+        if (b.interval != null && !(isNum(b.interval) && b.interval > 0)) errors.push(tag + '：interval（心跳间隔）必须是正数（秒）');
+        if (b.fadeFrom != null && !(isNum(b.fadeFrom) && b.fadeFrom >= 0 && b.fadeFrom <= 1)) errors.push(tag + '：fadeFrom（起始音量比例）必须在 0–1 之间');
+        break;
+      }
       case 'window_drag': {
         if (!WINDOW_KEYS.includes(b.target)) errors.push(tag + '：window_drag.target 只能是 ' + WINDOW_KEYS.join(' / '));
         if (!isNum(b.until) || b.until <= b.at) errors.push(tag + '：until 必须大于 at');

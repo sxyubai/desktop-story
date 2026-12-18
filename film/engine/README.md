@@ -25,6 +25,7 @@ film/stories/ep01_first60.json   （人 / AI 写的动作清单）
 - **引擎 v1.14（A1 续）**：`world_switch` 数组化 —— `TL.worldSwitches` 每条 `{at, to, fx}`，`to` 可为 `xp`（切到 XP）或 `w11`（切回现代），可多次来回切换（不再限制 1 次）；`app.js` 按数组逐条渲染故障抖动 / 闪白 / 黑场 / 淡出，当前世界取最后一条 `at ≤ t` 的切换；旧 `T.glitch/flashWhite/black/xpOn/xpFull` 只保留第一次切换的值作兼容。测试 24 项。
 - **引擎 v1.15（A1 续）**：**现代 QQ 通用消息流** —— 编译产出 `TL.qqMsgs`（`{at, self, from, text}`）：`msg(chat:"qq")` 进来一条（`from` 是 `cast.bei.qqName/name` 即自己 → `self:true`、不出提示音，否则配 `qq_msg` 音效）；`send(qq)` 把编译器模拟的输入框草稿（`type` / `ime` 上屏，`eraseAt` / `ime.end` 清空）发成一条 `self:true` 气泡。`app.js` 用这份数据渲染气泡列表与左侧会话预览（`typing_indicator` 插在最近一条对方消息之后），模板删除写死的 `#qqm-msg1` / `#qqm-msg2` 两块；`TL.msg1` / `TL.qqSend2` 仅保留兼容。被数据取代的 `qq.firstMsg` / `qq.reply` 两个 props 移除（89→87）。测试 26 项。
 - **引擎 v1.16（B2 余项）**：新增 `engine/domlint.mjs` 的 `lintTemplateDom(story, html)`（`make.mjs` 模板体检在 `buildStage()` 之后调用；纯函数可单测）：① 未登记 `data-prop` 报错；② **未使用 props 告警** —— 模板侧（`PROP_DEFAULTS` 里有但 HTML 无 `data-prop` 节点且不在 `JS_PROP_KEYS`）、注册表侧（键不属于任何模板也不在 `JS_PROP_KEYS`）、剧本侧（`story.props` 设置了但 HTML 无节点、JS 也不消费）；③ **孤立锚点告警** —— `ANCHOR_SELECTORS` / `CLICK_ANCHOR_SELECTORS` 的节点在装配后 HTML 找不到、`CLICK_ANCHORS` 映射没有 selector、HTML 里 `data-anchor` 未在 `CLICK_ANCHOR_SELECTORS` 登记、`camera.focus` / `click.target` 引用到没有 DOM 节点的锚点；④ 模板 selector 找不到。测试 31 项。
+- **引擎 v1.17（C3 收尾）**：`audio.py` 的 `make_glitch / make_boot / make_heartbeat` 参数化 —— 编译器把参数写进 `sfx_events.json`：`glitch` 带 `dur / whiteAt / blackAt / switchAt`（包络关键点与白闪光「嘣」跟随该段 `world_switch.fx`，`dur = fullAt − glitchAt`）；`boot` 带 `dur`（默认 3.6s，可由 `world_switch.bootDur` 覆盖）；`heartbeat` 带 `dur / beats / interval / fadeFrom`（默认 6.0s / 6 下 / 0.95s / 0.25，可由对应 beat 字段覆盖）。`audio.py` 收进 `main()`（import 不再合成/写盘）；旧参数下三个函数与旧硬写公式逐样本一致。已用 `make --audio` 重合成 `out/sfx.wav`（未重渲画面，diff 只在 36.50–37.00s 的 glitch 尾音）。测试 35 项。
 - **2026-12-18 样片 v2 修订（按主人反馈）**：放慢打字（长句 8.95→11.45、搜狗字母 ×0.085/×0.11、老输入法 ×0.16）→ 后续时间整体重排；字幕 15→4 条；取消 AI 流式轻响；占位符「询问任何问题」只在未聚焦时显示、聚焦/有字后消失；QQ toast 重做为现代 QQ 提示框 · 浅色主题（左上小 logo+QQ、右上 … ✕、下方圆头像+昵称+内容）；XP 任务栏按钮顶部不再悬空、颜色变浅。回归测试 10 项全过。
 - **2026-12-19 引擎 v0.3（props 化）**：`story.props`（13 个键）→ `TL.props`；模板里 18 个文本节点加了 `data-prop="key"`，`app.js` 启动时 `applyProps()` 用 props 覆盖文字（`window.__applyProps()` 可手动重绑）。实测把 `props["toast.title"]` 改成「测试·陈屿」、`props["qq.contact"]` 改成「测试联系人」后，通知标题与现代 QQ 联系人名同步变化（见 `out/previews/props测试_改toast标题.png`）。另外：`subtitle` 的 `until` 现在可省略 → 编译器按字数自动估时长（每字 0.17s，夹在 1.4–4.2s；`dur` 优先）。测试 13 项全过。
 - **引擎 v1.4–v1.6（Max 轮）**：C1 锚点启动时实测 DOM（ANCHOR_POINTS / REG.clickAnchors）；gptSends/gptReplies/gptThinks/userTexts/typingIndicators 通用数组；meta.theme 切 dark/light；windows + window_drag；模板必需 props 契约；字幕重叠/阅读速度/事件超 duration lint；TL.selfXpName；可选模板装配；autoSchedule：type.times 相对偏移、beat focus 自动镜头、overlap 重叠；测试 21 项、CI 8/8。
@@ -89,9 +90,9 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 | `typing_indicator` | `at, until` | 「对方正在输入…」→ `TL.typingIndicators`（旧字段 `typingInd1/2` 保留前两段）；现代 QQ 里渲染在最近一条对方消息之后（还没有对方消息则排最前） |
 | `click` | `at, target` | 鼠标点击：`toast`→`toastClick`；`qq.input`（第 1/2 次）→`qqClick/qqClick2`；`gpt.input`→`gptClick`；`taskbar.qq`→`qqBackClick`；`taskbar.gpt` 只出鼠标声。每次点击进 `TL.clicks` + 鼠标点击音效 |
 | `open` | `at, app: qq\|gpt\|qq2009\|qq2009.chat` | 窗口出现 → `T.qqOpen / gptOpen / panelIn / chatIn` |
-| `world_switch` | `at, to: "xp"\|"w11", fx: {glitchAt, whiteAt, blackAt, fullAt}` | 世界切换（可多次）：`to: xp` 切到 XP，`to: w11` 切回现代 → `TL.worldSwitches` 数组每条 `{at, to, fx}`；每次配 glitch + 开机和弦。旧 `T.xpOn/glitch/flashWhite/black/xpFull` 仅保留第一次切换的值作兼容 |
+| `world_switch` | `at, to: "xp"\|"w11", fx: {glitchAt, whiteAt, blackAt, fullAt}, bootDur?` | 世界切换（可多次）：`to: xp` 切到 XP，`to: w11` 切回现代 → `TL.worldSwitches` 数组每条 `{at, to, fx}`；每次配 glitch + 开机和弦（`bootDur` 可选，覆盖开机和弦时长，默认 3.6s）。旧 `T.xpOn/glitch/flashWhite/black/xpFull` 仅保留第一次切换的值作兼容 |
 | `fade` | `at, until` | 结尾淡黑 → `T.fadeOut` / `T.fadeUntil` |
-| `heartbeat` | `at, gain?` | 心跳音效事件（默认 gain 0.30） |
+| `heartbeat` | `at, gain?, dur?, beats?, interval?, fadeFrom?` | 心跳音效事件 → sfx `kind: heartbeat`，参数随事件写入：默认 `gain 0.30 / dur 6.0s / beats 6 / interval 0.95s / fadeFrom 0.25`（音量从 fadeFrom 渐入到 1.0） |
 
 顶层 `cursor`: 鼠标关键帧 `[t, x, y]`，直接写入 `TL.mouse`；目前**仍是手写像素坐标**。
 
@@ -106,7 +107,7 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
     … ] }
 ```
 
-- `kind`: `key`（`pool`: `letter` 字母键 / `long` 空格·回车·退格）、`mouse`、`qq_msg`、`qq_online`、`ai_tick`（已取消，不再生成）、`glitch`、`boot`、`heartbeat`。
+- `kind`: `key`（`pool`: `letter` 字母键 / `long` 空格·回车·退格）、`mouse`、`qq_msg`、`qq_online`、`ai_tick`（已取消，不再生成）、`glitch`（附 `dur / whiteAt / blackAt / switchAt`）、`boot`（附 `dur`）、`heartbeat`（附 `dur / beats / interval / fadeFrom`）。C3 起这三个音效的时长/相位/次数全部以事件字段为准，`audio.py` 不再写死样片的绝对时间。
 - `audio.py` 只认这张表；随机样本轮换的 RNG 顺序由事件顺序固定（同一剧本 → 同一 `sfx.wav`）。键盘/鼠标的抽样顺序：direct keys → erase → enter → 搜狗 IME → 旧输入法字母 → 旧输入法选词 → 鼠标 → 其它。
 - 改画面时间后 `audio.py` 跑一遍；只改音效可用 ffmpeg `-c:v copy` 换音轨（见 `film/README.md`）。
 
@@ -163,7 +164,7 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 3. **鼠标坐标仍是手写像素**（`cursor` 关键帧）；`click.target` 只决定 T 字段与音效，不负责把光标移过去。→ 下一步做 **锚点寻址**。
 4. **动作只覆盖已拍 60 秒**：新界面（XP 图片查看器、浏览器网页、QQ 群聊、记事本、视频播放器、相册网页…）还没有模板和动作；ToDesk 嵌套、KOOK 更没做。
 5. **部分固定槽位**：`gpt_reply` ≤ 2 段、`typing_indicator` ≤ 2 段；超过会被校验拦截（旧字段 `reply1/reply2`、`typingInd1/typingInd2` 只保留前两段）。`toast` / `online` / `world_switch` 已数组化（`TL.toasts` / `TL.onlineEvents` / `TL.worldSwitches`），可写多条。
-6. **音效合成器还带写死形状**：`make_glitch()` 按 34.5s 硬写 1.9 秒；`make_boot()`、`make_heartbeat()` 同理（时间从事件表来，波形本身与时间无关）。
+6. **音效合成器已参数化（v1.17）**：`glitch / boot / heartbeat` 的时长、相位、心跳次数与渐入由 `sfx_events.json` 事件字段驱动；基础音色（23Hz 门控、泛音频点、双拍心跳频点）仍是代码里的固定设计。
 7. **没做给豆包的自动修复回路**：`make.mjs` 会把中文错误打在控制台，可以把它原样回传给模型让它改；自动循环/重试还没包起来。
 8. **镜头只会“整屏缩放+平移”**：没有景深/模糊、没有多镜头叠化；`focus` 只能选内置锚点（不能写任意选择器/像素坐标）；焦点被夹边后不保证居中。
 

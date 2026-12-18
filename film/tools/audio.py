@@ -3,7 +3,7 @@
 事件时间与 film/site/js/timeline.js 保持一致；BGM 由甲方后期提供（可单独合并）。
 输出：film/out/sfx.wav（44.1kHz / 16-bit / stereo）
 """
-import numpy as np, wave, os, math, re, random
+import json, numpy as np, wave, os, math, re, random
 
 SR = 48000
 DUR = 60.0
@@ -63,7 +63,6 @@ def load_bank(d):
 
 KEY_BANK = load_bank(KEY_DIR)
 MOUSE_BANK = load_bank(MOUSE_DIR)
-print('user key samples:', len(KEY_BANK), ' mouse samples:', len(MOUSE_BANK))
 
 # 重音样本（峰值×时长 前 5 个）留给空格/回车/退格；其余做字母键
 _score = [float(np.abs(s).max()) * len(s) for s in KEY_BANK]
@@ -107,18 +106,28 @@ def make_qq(kind='msg'):
     return np.zeros(1, dtype=np.float32)
 
 
-def make_glitch():
-    """34.50 → 36.40，与画面闪白/黑屏同步。"""
-    start, dur = 34.50, 1.90
-    n = int(dur * SR)
+def make_glitch(start, dur, white_at, black_at, switch_at):
+    """故障转场音（C3 参数化）：start = glitch 起点（秒），dur = 时长（到 fullAt）。
+    white_at / black_at / switch_at 来自同一条 world_switch.fx（绝对时刻）；
+    包络关键点 [0, .42, .36, .20, .46, 0] 对应 [start, white_at 前 0.05s, white_at, black_at, switch_at, start+dur]，
+    「嘣」落在 white_at 闪光瞬间 —— 不再写死 34.50s / 1.90s。"""
+    start, dur = float(start), float(dur)
+    end = start + dur
+    white_at = max(start, min(float(white_at), end))
+    black_at = max(white_at, min(float(black_at), end))
+    switch_at = max(black_at, min(float(switch_at), end))
+    n = max(1, int(dur * SR))
     tt = np.arange(n) / SR
     ta = tt + start
     rng = np.random.default_rng(2024)
     noise = rng.standard_normal(n).astype(np.float32)
     hp = np.diff(noise, prepend=0.0)
-    # 包络关键点（时间 → 强度）
-    xs = [34.50, 35.30, 35.35, 35.72, 36.00, 36.40]
-    ys = [0.00, 0.42, 0.36, 0.20, 0.46, 0.00]
+    # 包络关键点（时间 → 强度）：白闪前 0.05s 抬升（若窗口太窄则按比例收窄），其余对齐到 fx 各相位
+    lead = min(0.05, (white_at - start) * 0.5)
+    xs, ys = [start], [0.00]
+    for x, y in [(white_at - lead, 0.42), (white_at, 0.36), (black_at, 0.20), (switch_at, 0.46), (end, 0.00)]:
+        if x > xs[-1]:
+            xs.append(x); ys.append(y)
     env = np.interp(ta, xs, ys).astype(np.float32)
     gate = (0.65 + 0.35 * np.sin(2 * np.pi * 23 * tt)).astype(np.float32)
     hiss = hp * env * gate * 0.8
@@ -127,17 +136,17 @@ def make_glitch():
     hum = np.sin(ph) * env * 0.5
     # 白闪瞬间的“嘣”
     thump = np.zeros(n, np.float32)
-    i = int((35.35 - start) * SR)
+    i = max(0, min(int((white_at - start) * SR), n - 1))
     tl = np.arange(int(0.28 * SR)) / SR
     thump[i:i + len(tl)] = (np.sin(2 * np.pi * 92 * tl) * np.exp(-tl / 0.06) * 0.9)[:n - i]
     return (hiss + hum + thump).astype(np.float32) * 0.55
 
 
-def make_boot():
-    """类 XP 开机的上行和弦（自合成，非原版音效）。"""
+def make_boot(dur=3.6):
+    """类 XP 开机的上行和弦（自合成，非原版音效）。dur = 总时长（秒，事件字段）；音符起音点/音色是固定形状。"""
     notes = [(261.63, 0.00), (329.63, 0.22), (392.00, 0.44), (523.25, 0.68), (659.25, 0.94)]
-    total = 3.6
-    out = np.zeros(int(total * SR), dtype=np.float32)
+    n_out = max(1, int(float(dur) * SR))
+    out = np.zeros(n_out, dtype=np.float32)
     for f, st in notes:
         n = int(2.4 * SR)
         t = np.arange(n) / SR
@@ -145,73 +154,92 @@ def make_boot():
         a = np.minimum(1.0, t / 0.22)
         d = np.exp(-t / 0.95)
         i = int(st * SR)
-        out[i:i + n] += (s * a * d * 0.5).astype(np.float32)
+        if i >= n_out:
+            continue
+        m = min(n, n_out - i)
+        out[i:i + m] += (s * a * d * 0.5)[:m].astype(np.float32)
     return out
 
 
-def make_heartbeat():
-    """低频心跳，53.3s 渐入到 58.9s。"""
-    out = np.zeros(int(SR * 6.0), dtype=np.float32)
-    for k in range(6):
-        st = k * 0.95
+def make_heartbeat(dur=6.0, beats=6, interval=0.95, fade_from=0.25):
+    """低频心跳（C3 参数化）：dur 总时长（秒）、beats 次数、interval 间隔（秒）、音量从 fade_from 渐入到 1.0。
+    起点由事件 at 决定（add 时放置），不再写死 53.3s → 58.9s。"""
+    n_out = max(1, int(float(dur) * SR))
+    out = np.zeros(n_out, dtype=np.float32)
+    for k in range(int(beats)):
+        st = k * float(interval)
         for j, (f, g) in enumerate([(62, 0.85), (54, 0.6)]):
             t0 = st + j * 0.17
             n = int(0.20 * SR)
             t = np.arange(n) / SR
             s = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.055) * g
             i = int(t0 * SR)
-            if i + n < len(out):
-                out[i:i + n] += s.astype(np.float32)
-    out *= np.linspace(0.25, 1.0, len(out)).astype(np.float32)
+            m = min(n, n_out - i)
+            if i < n_out and m > 0:
+                out[i:i + m] += s[:m].astype(np.float32)
+    out *= np.linspace(float(fade_from), 1.0, n_out).astype(np.float32)
     return out
 
 
 # ---------- 音效事件表：由引擎编译产出（film/engine/make.mjs → film/out/compiled/sfx_events.json） ----------
 # 事件类型：key（键盘，真实样本轮换）/ mouse（真实鼠标样本：按下+回弹）/ qq_msg / qq_online /
-#           ai_tick（GPT 流式轻响）/ glitch（故障转场）/ boot（类 XP 开机）/ heartbeat（心跳）
-import json
+#           ai_tick（旧版 GPT 流式轻响，兼容旧表）/ glitch（故障转场：dur / whiteAt / blackAt / switchAt）/
+#           boot（类 XP 开机：dur）/ heartbeat（心跳：dur / beats / interval / fadeFrom）
 SFX_JSON = os.path.join(FILM, 'out', 'compiled', 'sfx_events.json')
-if not os.path.exists(SFX_JSON):
-    raise SystemExit('缺少 ' + SFX_JSON + '，请先运行：node film/engine/make.mjs')
-SFX_EVENTS = json.load(open(SFX_JSON, encoding='utf-8'))['events']
-krng = random.Random(20261217)
-for ev in SFX_EVENTS:
-    k = ev['kind']; tk = ev['at']; g = ev.get('gain', 1.0)
-    if k == 'key':
-        add_key_sample(tk, g, ev.get('pool', 'letter'), krng)
-    elif k == 'mouse':
-        add_mouse_sample(tk, g, krng)
-    elif k == 'qq_msg':
-        add(make_qq('msg'), tk, g)
-    elif k == 'qq_online':
-        add(make_qq('online'), tk, g)
-    elif k == 'ai_tick':
-        add(tone(2600, 0.018, 0.006, attack=0.001), tk, g)
-    elif k == 'glitch':
-        add(make_glitch(), tk, g)
-    elif k == 'boot':
-        add(make_boot(), tk, g)
-    elif k == 'heartbeat':
-        add(make_heartbeat(), tk, g)
-    else:
-        raise SystemExit('未知音效事件 kind: ' + k)
-print('sfx events:', len(SFX_EVENTS))
 
 
-# ---------- 归一化 + 写 WAV ----------
-peak = float(np.max(np.abs(mix)))
-print('raw peak', peak)
-if peak > 0.9:
-    mix *= 0.90 / peak
-mix = mix[:int(SR * DUR)]
-stereo = np.stack([mix, mix], axis=1)
-pcm = (np.clip(stereo, -1, 1) * 32767).astype(np.int16)
-with wave.open(OUT, 'wb') as w:
-    w.setnchannels(2)
-    w.setsampwidth(2)
-    w.setframerate(SR)
-    w.writeframes(pcm.tobytes())
-print('wrote', OUT, 'dur', DUR, 'events', len(SFX_EVENTS))
-# 前几条事件便于核对
-for e in SFX_EVENTS[:6]:
-    print(e)
+def load_events():
+    if not os.path.exists(SFX_JSON):
+        raise SystemExit('缺少 ' + SFX_JSON + '，请先运行：node film/engine/make.mjs')
+    with open(SFX_JSON, encoding='utf-8') as f:
+        return json.load(f)['events']
+
+
+def main():
+    global mix
+    events = load_events()
+    krng = random.Random(20261217)
+    for ev in events:
+        k = ev['kind']; tk = ev['at']; g = ev.get('gain', 1.0)
+        if k == 'key':
+            add_key_sample(tk, g, ev.get('pool', 'letter'), krng)
+        elif k == 'mouse':
+            add_mouse_sample(tk, g, krng)
+        elif k == 'qq_msg':
+            add(make_qq('msg'), tk, g)
+        elif k == 'qq_online':
+            add(make_qq('online'), tk, g)
+        elif k == 'ai_tick':
+            add(tone(2600, 0.018, 0.006, attack=0.001), tk, g)
+        elif k == 'glitch':
+            # C3 参数化：起止与白闪/黑场/切换点全部来自事件（world_switch.fx）
+            add(make_glitch(tk, ev['dur'], ev['whiteAt'], ev['blackAt'], ev['switchAt']), tk, g)
+        elif k == 'boot':
+            add(make_boot(ev['dur']), tk, g)
+        elif k == 'heartbeat':
+            add(make_heartbeat(ev['dur'], ev['beats'], ev['interval'], ev['fadeFrom']), tk, g)
+        else:
+            raise SystemExit('未知音效事件 kind: ' + k)
+    print('user key samples:', len(KEY_BANK), ' mouse samples:', len(MOUSE_BANK))
+    print('sfx events:', len(events))
+
+    # ---------- 归一化 + 写 WAV ----------
+    peak = float(np.max(np.abs(mix)))
+    print('raw peak', peak)
+    if peak > 0.9:
+        mix *= 0.90 / peak
+    mix = mix[:int(SR * DUR)]
+    stereo = np.stack([mix, mix], axis=1)
+    pcm = (np.clip(stereo, -1, 1) * 32767).astype(np.int16)
+    with wave.open(OUT, 'wb') as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+    print('wrote', OUT, 'dur', DUR, 'events', len(events))
+    for e in events[:6]:
+        print(e)
+
+
+if __name__ == '__main__':
+    main()
