@@ -72,10 +72,12 @@ export function compileStory(story) {
     ime: [], imeLegacyStateOn: null,
     reply1Start: null, reply1: [],
     reply2Start: null, reply2: [],
+    gptReplies: [], gptThinks: [], gptSends: [], userTexts: [],
     think2b: null,
     chenOnline: null,
     msg1: null,
     typingInd1: null, typingInd2: null,
+    typingIndicators: [],
     xpMsgs: [],
     T: {
       toastIn: null, toastClick: null, qqOpen: null, chenOnline: null, qqClick: null,
@@ -126,9 +128,9 @@ export function compileStory(story) {
       case 'send': {
         if (b.target === 'gpt') {
           gptSends += 1;
+          TL.gptSends.push(at);
           if (gptSends === 1) TL.send1 = at;
           else if (gptSends === 2) TL.send2 = at;
-          else throw new Error('gpt 发送超过 2 次（当前渲染器只支持 send1/send2）');
         } else if (b.target === 'qq') {
           TL.qqSend2 = at;
         }
@@ -159,14 +161,15 @@ export function compileStory(story) {
       case 'gpt_reply': {
         gptReplies += 1;
         const segs = b.segs.map(s => ({ t0: s.t0, t1: s.t1, text: s.text }));
+        TL.gptReplies.push({ at, segs });
         if (gptReplies === 1) { TL.reply1Start = at; TL.reply1 = segs; }
         else if (gptReplies === 2) { TL.reply2Start = at; TL.reply2 = segs; }
-        else throw new Error('gpt_reply 超过 2 段（当前渲染器只支持 reply1/reply2）');
         /* 2026-12-18 主人反馈：AI 流式不要有声音 → 不再生成 ai_tick 事件 */
         break;
       }
       case 'gpt_think':
         TL.think2b = [at, b.until];
+        TL.gptThinks.push([at, b.until]);
         break;
       case 'toast':
         TL.T.toastIn = at;
@@ -187,9 +190,9 @@ export function compileStory(story) {
         break;
       }
       case 'typing_indicator': {
+        TL.typingIndicators.push([at, b.until]);
         if (TL.typingInd1 == null) TL.typingInd1 = [at, b.until];
         else if (TL.typingInd2 == null) TL.typingInd2 = [at, b.until];
-        else throw new Error('typing_indicator 超过 2 段（当前渲染器只支持 typingInd1/typingInd2）');
         break;
       }
       case 'click': {
@@ -245,8 +248,14 @@ export function compileStory(story) {
   const gptIme = TL.ime.filter(im => im.target === 'gpt');
   const tailText = (im) => im.commit + (im.tail ? im.tail.text : '');
   const typedGpt = TL.typing.filter(t => t[0] === 'gpt' && (TL.send1 == null || t[1] < TL.send1)).map(t => t[3]).join('');
-  TL.userText1 = typedGpt || gptIme.filter(im => TL.send1 != null && im.selectAt < TL.send1).map(tailText).join('');
-  TL.userText2 = gptIme.filter(im => TL.send1 != null && im.selectAt > TL.send1 && (TL.send2 == null || im.selectAt < TL.send2)).map(tailText).join('');
+  TL.userTexts = TL.gptSends.map((st, i) => {
+    const prev = i > 0 ? TL.gptSends[i - 1] : -Infinity;
+    const typed = TL.typing.filter(t => t[0] === 'gpt' && t[1] > prev && t[1] < st).map(t => t[3]).join('');
+    const imeTxt = gptIme.filter(im => im.selectAt > prev && im.selectAt < st).map(tailText).join('');
+    return typed || imeTxt;
+  });
+  TL.userText1 = TL.userTexts[0] || '';
+  TL.userText2 = TL.userTexts[1] || '';
 
   const sfxEvents = [
     ...directKeys, ...eraseKeys, ...enterKeys, ...sogouKeys,

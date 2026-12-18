@@ -212,7 +212,7 @@ export function validateCompiled(tl) {
   const errors = [], warnings = [];
   const needT = ['toastIn', 'toastClick', 'qqOpen', 'chenOnline', 'qqClick', 'gptOpen', 'gptClick', 'qqBackClick', 'qqClick2', 'glitch', 'flashWhite', 'black', 'xpOn', 'xpFull', 'panelIn', 'chatIn', 'fadeOut'];
   for (const k of needT) if (tl.T[k] == null) errors.push(`编译后缺少 T.${k}（是不是少了对应的动作？）`);
-  for (const k of ['eraseQQ1', 'send1', 'send2', 'qqSend2', 'msg1', 'typingInd1', 'typingInd2', 'reply1Start', 'reply2Start', 'think2b']) {
+  for (const k of ['eraseQQ1', 'send1', 'qqSend2', 'msg1']) {
     if (tl[k] == null) errors.push(`编译后缺少 ${k}（是不是少了对应动作？）`);
   }
   const subs = [...tl.subs].sort((a, b) => a[0] - b[0]);

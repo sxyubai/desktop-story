@@ -211,7 +211,7 @@
       const streaming = t < s.t1;
       h += '<p>' + esc(shown) + (streaming ? '<span class="g-caret"></span>' : '') + '</p>';
     }
-    const mid = TL.think2b && t >= TL.think2b[0] && t < TL.think2b[1];
+    const mid = (TL.gptThinks || (TL.think2b ? [TL.think2b] : [])).some((g) => t >= g[0] && t < g[1]);
     const init = t < segs[0].t0;
     if (init || mid) h += '<div class="g-think">' + (PROPS['gpt.thinking'] || '正在思考…') + '</div>';
     h += '</div>';
@@ -219,11 +219,17 @@
   }
 
   function gptThreadHTML(t) {
+    /* 通用：任意条数的发送（气泡）与回复交错渲染；旧字段 reply1/reply2 仅作兼容 */
     let h = '';
-    if (t >= TL.send1) h += '<div class="g-u"><div class="g-ub">' + esc(TL.userText1 || '') + '</div></div>';
-    h += replyHTML(TL.reply1, TL.reply1Start, PROPS['gpt.thought'] || '已思考 2 秒 ›', t);
-    if (t >= TL.send2) h += '<div class="g-u"><div class="g-ub">' + esc(TL.userText2 || '') + '</div></div>';
-    if (t >= TL.reply2Start) h += replyHTML(TL.reply2, TL.reply2Start, PROPS['gpt.thought'] || '已思考 2 秒 ›', t);
+    const sends = TL.gptSends || [];
+    const texts = TL.userTexts || [];
+    const replies = TL.gptReplies || [];
+    const thought = PROPS['gpt.thought'] || '已思考 2 秒 ›';
+    const n = Math.max(sends.length, replies.length);
+    for (let i = 0; i < n; i++) {
+      if (i < sends.length && t >= sends[i]) h += '<div class="g-u"><div class="g-ub">' + esc(texts[i] || '') + '</div></div>';
+      if (i < replies.length && t >= replies[i].at) h += replyHTML(replies[i].segs, replies[i].at, thought, t);
+    }
     return h;
   }
 
@@ -327,7 +333,7 @@
 
     msg1.style.display = (t >= TL.msg1) ? 'flex' : 'none';
     msg2.style.display = (t >= TL.qqSend2) ? 'flex' : 'none';
-    const typOn = (t >= TL.typingInd1[0] && t < TL.typingInd1[1]) || (t >= TL.typingInd2[0] && t < TL.typingInd2[1]);
+    const typOn = (TL.typingIndicators || []).some((a) => t >= a[0] && t < a[1]);
     typing.style.display = typOn ? 'flex' : 'none';
     sessPrev.textContent = t >= TL.qqSend2 ? (PROPS['qq.reply'] || '陈屿？') : (t >= TL.msg1 ? (PROPS['qq.firstMsg'] || '北哥，在吗。') : '…');
 
