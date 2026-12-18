@@ -197,6 +197,7 @@ export function validateStory(story) {
     else for (const [k, arr] of Object.entries(story.lists)) {
       if (!LIST_KEYS.includes(k)) { warnings.push(`lists["${k}"] 未在注册表登记（可用：${LIST_KEYS.join(' / ')}）`); continue; }
       if (!Array.isArray(arr)) { errors.push(`lists["${k}"] 必须是数组`); continue; }
+      if (!arr.length) { warnings.push(`lists["${k}"] 是空数组（渲染出来是空列表）`); continue; }
       arr.forEach((it, i) => {
         if (!it || typeof it !== 'object') { errors.push(`lists["${k}"][${i}] 必须是对象`); return; }
         if (k === 'qq.sessions' && !isStr(it.name)) errors.push(`lists["${k}"][${i}].name 不能为空`);
