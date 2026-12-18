@@ -1,0 +1,4 @@
+
+# CI 临时截图/差异图
+film/out/ci_shots/
+film/out/ci_diff_*.png
