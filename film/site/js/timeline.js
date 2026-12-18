@@ -499,15 +499,19 @@ window.TL = {
       "at": 6.4,
       "self": false,
       "from": "陈屿",
-      "text": "北哥，在吗。"
+      "text": "北哥，在吗。",
+      "chat": "陈屿"
     },
     {
       "at": 33.95,
       "self": true,
       "from": "北",
-      "text": "陈屿？"
+      "text": "陈屿？",
+      "chat": "陈屿"
     }
   ],
+  "qqChatSwitches": [],
+  "qqDefaultChat": "陈屿",
   "worldSwitches": [
     {
       "at": 36.5,
@@ -541,11 +545,13 @@ window.TL = {
   "typingIndicators": [
     [
       5.9,
-      6.4
+      6.4,
+      "陈屿"
     ],
     [
       34.05,
-      35.35
+      35.35,
+      "陈屿"
     ]
   ],
   "xpMsgs": [

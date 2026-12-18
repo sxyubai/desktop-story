@@ -28,6 +28,7 @@ film/stories/ep01_first60.json   （人 / AI 写的动作清单）
 - **引擎 v1.17（C3 收尾）**：`audio.py` 的 `make_glitch / make_boot / make_heartbeat` 参数化 —— 编译器把参数写进 `sfx_events.json`：`glitch` 带 `dur / whiteAt / blackAt / switchAt`（包络关键点与白闪光「嘣」跟随该段 `world_switch.fx`，`dur = fullAt − glitchAt`）；`boot` 带 `dur`（默认 3.6s，可由 `world_switch.bootDur` 覆盖）；`heartbeat` 带 `dur / beats / interval / fadeFrom`（默认 6.0s / 6 下 / 0.95s / 0.25，可由对应 beat 字段覆盖）。`audio.py` 收进 `main()`（import 不再合成/写盘）；旧参数下三个函数与旧硬写公式逐样本一致。已用 `make --audio` 重合成 `out/sfx.wav`（未重渲画面，diff 只在 36.50–37.00s 的 glitch 尾音）。测试 35 项。
 - **引擎 v1.18（S1 通用化）**：`validateCompiled` 改为**按需结构体检**（检查数组/时间/事件形状自洽，不再要求 ep01 的固定 `T.*` 清单与旧 `eraseQQ1/send1/qqSend2/msg1`）；这样「只有 subtitle + fade」的最小新故事也能过 `make --check`（fixture：`engine/tests/fixtures/minimal_story.json`）。同时解除 `gpt_reply`、`typing_indicator` 的 ≤2 限制：`TL.gptReplies` / `TL.typingIndicators` 可任意条，旧字段 `reply1/reply2`、`typingInd1/typingInd2` 只保留前两段。测试 38 项。
 - **引擎 v1.19（S2 音轨通用化）**：`sfx.meta` 新增 `fadeOut / fadeUntil`；`audio.py` 的 WAV 长度由 `meta.duration` 决定（不再写死 60s），`fadeOut→fadeUntil` 做全片主音量淡出。支持 `--events <json> --out <wav>` 自定义输入/输出；新增事件 `ambient`（程序合成 `wind / rain / hiss` 环境声，`dur/flavor/fadeIn/fadeOut/gain`）与 `bgm / voice / clip`（外部音频，`src` 相对 `film/`，用 `film/tools/bin/ffmpeg.exe` 解码任意格式；`fadeIn/fadeOut/loop/dur/gain`）。`test.mjs` 增加 ep01 音频 golden：重合成 `sfx.wav` 的 sha256 对照 `engine/tests/expected_sfx_sha256.txt`。测试 42 项。
+- **引擎 v1.20（S3 现代 QQ 增强）**：`TL.qqMsgs` 条目新增 `chat`（会话）与可选 `kind / src / dur / avatar`：`kind` 支持 `text`（默认）/ `image`（需 `src`，可带图片说明 `text`）/ `voice`（需 `dur` 秒）/ `system`（居中提示，无头像不出声）；`avatar` 可为 `chen`、图片路径（相对 `site`）或文本首字，`from==="陈屿"` 且未指定时沿用旧头像。新增动作 `qq_chat`（`{act:"qq_chat", at, chat}`）切换当前会话 → `TL.qqChatSwitches`；`TL.qqDefaultChat` 默认会话取 `story.qq.activeChat > props["qq.contact"] > cast.chen.qqName > "陈屿"`；各会话草稿分开模拟；`typingIndicators` 条目第三项为会话名（`[at, until, chat]`），只有当前会话匹配时才显示，system/自己消息不出提示音；左侧会话 active 与当前会话预览随切换更新。测试 44 项。
 - **2026-12-18 样片 v2 修订（按主人反馈）**：放慢打字（长句 8.95→11.45、搜狗字母 ×0.085/×0.11、老输入法 ×0.16）→ 后续时间整体重排；字幕 15→4 条；取消 AI 流式轻响；占位符「询问任何问题」只在未聚焦时显示、聚焦/有字后消失；QQ toast 重做为现代 QQ 提示框 · 浅色主题（左上小 logo+QQ、右上 … ✕、下方圆头像+昵称+内容）；XP 任务栏按钮顶部不再悬空、颜色变浅。回归测试 10 项全过。
 - **2026-12-19 引擎 v0.3（props 化）**：`story.props`（13 个键）→ `TL.props`；模板里 18 个文本节点加了 `data-prop="key"`，`app.js` 启动时 `applyProps()` 用 props 覆盖文字（`window.__applyProps()` 可手动重绑）。实测把 `props["toast.title"]` 改成「测试·陈屿」、`props["qq.contact"]` 改成「测试联系人」后，通知标题与现代 QQ 联系人名同步变化（见 `out/previews/props测试_改toast标题.png`）。另外：`subtitle` 的 `until` 现在可省略 → 编译器按字数自动估时长（每字 0.17s，夹在 1.4–4.2s；`dur` 优先）。测试 13 项全过。
 - **引擎 v1.4–v1.6（Max 轮）**：C1 锚点启动时实测 DOM（ANCHOR_POINTS / REG.clickAnchors）；gptSends/gptReplies/gptThinks/userTexts/typingIndicators 通用数组；meta.theme 切 dark/light；windows + window_drag；模板必需 props 契约；字幕重叠/阅读速度/事件超 duration lint；TL.selfXpName；可选模板装配；autoSchedule：type.times 相对偏移、beat focus 自动镜头、overlap 重叠；测试 21 项、CI 8/8。
@@ -86,10 +87,11 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 | `ime` | `scheme: sogou\|legacy, target: gpt\|qq\|xpqq, at, iv, pinyin, groups, showAt, selectAt, candidates, commit, tail?, end?` | 输入法：拼音 → 候选 → 空格选词上屏 → `TL.ime`；自动出每个字母 + 空格/标点的键声（legacy 的状态条时刻自动取最早 legacy start） |
 | `gpt_reply` | `at, segs: [{t0,t1,text}]` | ChatGPT 流式回复第 1/2 段 → `reply1Start/reply1`、`reply2Start/reply2`；自动生成流式轻响 |
 | `gpt_think` | `at, until` | 中途「正在思考…」停顿 → `TL.think2b` |
-| `toast` | `at, title, body, app?` | QQ 通知 → `T.toastIn` + QQ 提示音（文字目前是装饰，模板里写死） |
-| `online` | `at, who` | 陈屿上线 → `T.chenOnline` / `TL.chenOnline` + 上线提示音 |
-| `msg` | `chat: qq\|qq2009, at, from, text, time?` | `chat:"qq"` → `TL.qqMsgs` 一条 `{at, self, from, text}`（`from` 等于自己名字 → `self:true`，否则配 QQ 提示音；旧 `TL.msg1` 仍记最后一次来消息时刻）；`chat:"qq2009"` → `TL.xpMsgs`（`time` 形如 `19:47:08`）；`from≠北` 时配 QQ 提示音 |
-| `typing_indicator` | `at, until` | 「对方正在输入…」→ `TL.typingIndicators`（旧字段 `typingInd1/2` 保留前两段）；现代 QQ 里渲染在最近一条对方消息之后（还没有对方消息则排最前） |
+| `toast` | `at, title, body` | QQ 通知 → `TL.toasts`（多条按时间逐条显示，每条最多 4s 或点击提前关）+ QQ 提示音；旧 `T.toastIn` 记第一条时刻 |
+| `online` | `at, who, online?` | 好友上线（`online:false` 表示下线）→ `TL.onlineEvents` + 提示音；旧 `T.chenOnline` 记第一次上线 |
+| `msg` | `chat: qq\|qq2009, at, from, text, time?, kind?, src?, dur?, avatar?, session?` | `chat:"qq"` → `TL.qqMsgs` 一条 `{at, self, from, text, chat}`；可选 `kind: text\|image\|voice\|system`、图片 `src`、语音 `dur`（秒）、`avatar`（`chen`/图片路径/首字文本）、`session`（会话名，缺省=当前会话）；`from` 等于自己名字 → `self:true`；`system` 与自己消息不出提示音，其它对方消息配 QQ 提示音；旧 `TL.msg1` 仍记最后一次来消息时刻。`chat:"qq2009"` → `TL.xpMsgs`（`time` 形如 `19:47:08`） |
+| `typing_indicator` | `at, until, chat?` | 「对方正在输入…」→ `TL.typingIndicators` 每条 `[at, until]` 或 `[at, until, 会话名]`（旧字段 `typingInd1/2` 只留前两段）；现代 QQ 只在当前会话匹配时显示，位置在最近一条对方消息之后（system 之后、自己消息之前；还没有对方消息则排最前） |
+| `qq_chat` | `at, chat` | 现代 QQ 切换当前会话（只影响窗口显示哪个会话的消息与输入框草稿；旧消息保留在各自会话）→ `TL.qqChatSwitches` 每条 `{at, chat}` |
 | `click` | `at, target` | 鼠标点击：`toast`→`toastClick`；`qq.input`（第 1/2 次）→`qqClick/qqClick2`；`gpt.input`→`gptClick`；`taskbar.qq`→`qqBackClick`；`taskbar.gpt` 只出鼠标声。每次点击进 `TL.clicks` + 鼠标点击音效 |
 | `open` | `at, app: qq\|gpt\|qq2009\|qq2009.chat` | 窗口出现 → `T.qqOpen / gptOpen / panelIn / chatIn` |
 | `world_switch` | `at, to: "xp"\|"w11", fx: {glitchAt, whiteAt, blackAt, fullAt}, bootDur?` | 世界切换（可多次）：`to: xp` 切到 XP，`to: w11` 切回现代 → `TL.worldSwitches` 数组每条 `{at, to, fx}`；每次配 glitch + 开机和弦（`bootDur` 可选，覆盖开机和弦时长，默认 3.6s）。旧 `T.xpOn/glitch/flashWhite/black/xpFull` 仅保留第一次切换的值作兼容 |
@@ -162,7 +164,8 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 - `msg(chat:"qq")` 进来一条；`from` 等于自己（`cast.bei.qqName || cast.bei.name || '北'`）→ `self:true` 且不出提示音，否则 `self:false` 并出 `qq_msg` 音效。
 - `send(target:"qq")` 把输入框草稿发成一条 `self:true` 气泡。草稿由编译器内的 `qqDraftAtSends()` 按时间模拟：`type(target:"qq")` 的 `text`、`ime(target:"qq")` 的 `commit`（`selectAt` 上屏）与 `tail.text`（`tail.at` 上屏）依次追加；`eraseAt` / `ime.end` 清空；同刻顺序为「上屏 → send 读取 → 清空」（所以 `ime.end == send.at` 也能取到完整文本）。空草稿的 send 不发气泡。
 - `app.js` 的 `qqThreadHTML(t)` 按 `t >= at` 渲染：对方气泡带发送者名与头像，自己气泡右对齐；`typing_indicator` 活跃时插在最近一条对方消息之后（没有对方消息就排最前）。样片的 `msg1 → typing → msg2` 旧 DOM 顺序与视觉逐像素一致。
-- 兼容：`TL.msg1` / `TL.qqSend2` 仍然输出（各自记录最后一次来消息 / 自己发送的时刻），但渲染器不再读取它们；`validateCompiled` 的旧字段体检暂未放宽。
+- 兼容：`TL.msg1` / `TL.qqSend2` 仍然输出（各自记录最后一次来消息 / 自己发送的时刻），但渲染器不再读取它们，`validateCompiled` 也不再要求它们非空（v1.18 起按需结构体检）。
+- **S3 增补**：每条 `qqMsgs` 都有 `chat`（会话名）；`TL.qqDefaultChat` 是默认会话，`TL.qqChatSwitches`（`qq_chat` 动作）按时间切换当前会话；`type / ime / send`（target `qq`）的输入框草稿按会话隔离。`kind`：`text` 默认；`image` 需 `src`（相对 `film/site`）、可带 `text` 作说明；`voice` 需 `dur` 秒（可选 `text`）；`system` 居中灰字（无头像、不出声）。其它联系人默认显示首字头像（`avatar` 可给首字文本或图片路径，`chen`/陈屿沿用旧头像）；emoji 表情用 `text` 原样显示。`typingIndicators` 第三项为会话名：只有当前会话匹配时才显示；`system` 与自己消息不出提示音。
 
 ## MVP 边界（还没做 / 已知限制）
 

@@ -15,7 +15,7 @@ export function autoSchedule(story) {
   s.meta = s.meta || {};
   const ts = (n) => { const t = s.meta.fps || 25; return Math.round(n * t) / t; };
   let cursor = Number(s.startAt || 0);
-  const gapFor = { subtitle: 0.15, type: 0.15, send: 0.18, ime: 0.2, gpt_reply: 0.25, gpt_think: 0.2, typing_indicator: 0.15, toast: 0.2, online: 0.2, msg: 0.45, click: 0.12, open: 0.3, world_switch: 0.6, fade: 0.2, heartbeat: 0 };
+  const gapFor = { subtitle: 0.15, type: 0.15, send: 0.18, ime: 0.2, gpt_reply: 0.25, gpt_think: 0.2, typing_indicator: 0.15, toast: 0.2, online: 0.2, msg: 0.45, click: 0.12, open: 0.3, world_switch: 0.6, fade: 0.2, heartbeat: 0, qq_chat: 0.15 };
   const camCues = [];
   for (const b of s.beats) {
     if (b.at != null) cursor = Math.max(cursor, b.at); else b.at = r2(Math.max(0, cursor - (b.overlap || 0)));
@@ -74,28 +74,38 @@ export function autoSchedule(story) {
 
 /* 现代 QQ 输入框草稿模拟：把 type / ime(qq) 的上屏与 eraseAt / ime.end 清空按时间排序，
  * 每次 send(qq) 时拍下输入框文本 —— 通用消息流据此生成一条「自己发的」气泡。
+ * 草稿按会话隔离（qq_chat 切换当前会话；type/ime/send 归属其发生时刻的当前会话）。
  * 同刻顺序：上屏(append, 0) → send 读取(1) → 清空(clear, 2)，所以 end == send 时刻也能正确取到文本。 */
-function qqDraftAtSends(beats) {
+function qqDraftAtSends(beats, defaultChat) {
+  const chatByBeat = new Map();
+  let live = defaultChat;
+  for (const b of beats) {
+    if (b.act === 'qq_chat' && b.chat) live = b.chat;
+    chatByBeat.set(b, live);
+  }
   const ev = [];
   beats.forEach((b, i) => {
     if (b.act === 'type' && b.target === 'qq') {
-      ev.push({ t: b.at, order: 0, seq: i, op: 'append', text: b.text });
-      if (b.eraseAt != null) ev.push({ t: b.eraseAt, order: 2, seq: i, op: 'clear' });
+      const chat = chatByBeat.get(b);
+      ev.push({ t: b.at, order: 0, seq: i, op: 'append', text: b.text, chat });
+      if (b.eraseAt != null) ev.push({ t: b.eraseAt, order: 2, seq: i, op: 'clear', chat });
     } else if (b.act === 'ime' && b.target === 'qq') {
-      ev.push({ t: b.selectAt, order: 0, seq: i, op: 'append', text: b.commit });
-      if (b.tail) ev.push({ t: b.tail.at, order: 0, seq: i, op: 'append', text: b.tail.text });
-      if (b.end != null) ev.push({ t: b.end, order: 2, seq: i, op: 'clear' });
+      const chat = chatByBeat.get(b);
+      ev.push({ t: b.selectAt, order: 0, seq: i, op: 'append', text: b.commit, chat });
+      if (b.tail) ev.push({ t: b.tail.at, order: 0, seq: i, op: 'append', text: b.tail.text, chat });
+      if (b.end != null) ev.push({ t: b.end, order: 2, seq: i, op: 'clear', chat });
     } else if (b.act === 'send' && b.target === 'qq') {
-      ev.push({ t: b.at, order: 1, seq: i, op: 'send' });
+      ev.push({ t: b.at, order: 1, seq: i, op: 'send', chat: chatByBeat.get(b) });
     }
   });
   ev.sort((a, b) => a.t - b.t || a.order - b.order || a.seq - b.seq);
-  let draft = '';
+  const drafts = {};
   const sends = [];
   for (const e of ev) {
-    if (e.op === 'append') draft += e.text;
-    else if (e.op === 'clear') draft = '';
-    else { sends.push({ at: e.t, text: draft }); draft = ''; }
+    const c = e.chat;
+    if (e.op === 'append') drafts[c] = (drafts[c] || '') + e.text;
+    else if (e.op === 'clear') drafts[c] = '';
+    else { sends.push({ at: e.t, text: drafts[c] || '', chat: c }); drafts[c] = ''; }
   }
   return sends;
 }
@@ -108,6 +118,8 @@ export function compileStory(story) {
   const beats = [...(story.beats || [])].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
 
   const selfXpName = (story.cast && story.cast.bei && (story.cast.bei.qqName || story.cast.bei.name)) || '北';
+  /* 现代 QQ：默认当前会话 = story.qq.activeChat > props["qq.contact"] > cast.chen.qqName > "陈屿" */
+  const defaultQqChat = (story.qq && story.qq.activeChat) || (story.props && story.props['qq.contact']) || (story.cast && story.cast.chen && (story.cast.chen.qqName || story.cast.chen.name)) || '陈屿';
   const TL = {
     fps, duration,
     subs: [],
@@ -121,6 +133,8 @@ export function compileStory(story) {
     onlineEvents: [],
     toasts: [],
     qqMsgs: [],
+    qqChatSwitches: [],
+    qqDefaultChat: defaultQqChat,
     worldSwitches: [],
     theme: (story.meta && story.meta.theme) || 'dark',
     selfXpName,
@@ -153,8 +167,9 @@ export function compileStory(story) {
   const directKeys = [], eraseKeys = [], enterKeys = [], sogouKeys = [];
   const legacyLetterKeys = [], legacySpaceKeys = [], mouseEvents = [], otherEvents = [];
   let gptSends = 0, gptReplies = 0;
-  const qqSent = qqDraftAtSends(beats);
+  const qqSent = qqDraftAtSends(beats, defaultQqChat);
   let qqSentIdx = 0;
+  let currentQqChat = defaultQqChat;
 
   for (const b of beats) {
     const at = b.at;
@@ -190,7 +205,7 @@ export function compileStory(story) {
           TL.qqSend2 = at;
           /* 现代 QQ 通用消息流：send 把输入框里已上屏的内容发成一条 self 气泡（输入为空则不发气泡） */
           const sent = qqSent[qqSentIdx++];
-          if (sent && sent.text) TL.qqMsgs.push({ at, self: true, from: selfXpName, text: sent.text });
+          if (sent && sent.text) TL.qqMsgs.push({ at, self: true, from: selfXpName, text: sent.text, chat: sent.chat });
         }
         enterKeys.push({ kind: 'key', at, gain: 0.86, pool: 'long', tag: 'enter:' + b.target });
         break;
@@ -241,10 +256,16 @@ export function compileStory(story) {
         break;
       case 'msg': {
         if (b.chat === 'qq') {
-          const self = b.from === selfXpName;
+          const kind = b.kind || 'text';
+          const self = kind !== 'system' && b.from === selfXpName;
           TL.msg1 = at;
-          TL.qqMsgs.push({ at, self, from: b.from, text: b.text });
-          if (!self) otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'qq_msg' });
+          const entry = { at, self, from: b.from || '', text: b.text || '', chat: b.session || currentQqChat };
+          if (kind !== 'text') entry.kind = kind;
+          if (b.src != null) entry.src = b.src;
+          if (b.dur != null) entry.dur = b.dur;
+          if (b.avatar != null) entry.avatar = b.avatar;
+          TL.qqMsgs.push(entry);
+          if (!self && kind !== 'system') otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'qq_msg' });
         } else {
           TL.xpMsgs.push([at, b.from, b.time, b.text]);
           if (b.from !== selfXpName) otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'xp_msg' });
@@ -252,9 +273,15 @@ export function compileStory(story) {
         break;
       }
       case 'typing_indicator': {
-        TL.typingIndicators.push([at, b.until]);
+        TL.typingIndicators.push(b.chat ? [at, b.until, b.chat] : [at, b.until]);
         if (TL.typingInd1 == null) TL.typingInd1 = [at, b.until];
         else if (TL.typingInd2 == null) TL.typingInd2 = [at, b.until];
+        break;
+      }
+      case 'qq_chat': {
+        /* 现代 QQ 切换当前会话（只影响当前窗口显示哪个会话的消息；旧消息仍留在各自会话里） */
+        currentQqChat = b.chat;
+        TL.qqChatSwitches.push({ at, chat: b.chat });
         break;
       }
       case 'click': {

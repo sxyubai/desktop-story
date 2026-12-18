@@ -12,11 +12,12 @@
   const easeOut = (p) => 1 - Math.pow(1 - c01(p), 3);
   const easeInOut = (p) => { p = c01(p); return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; };
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escAttr = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   const stage = $('stage'), w11 = $('world-w11'), xp = $('world-xp'), camera = $('camera');
   const toast = $('w11-toast'), qqm = $('qq-modern'), gptw = $('gpt-window');
   const state = $('qqm-state'), stateTxt = $('qqm-state-txt');
-  const qqmList = $('qqm-list'), qqmMsgs = $('qqm-msgs'), sessPrev = $('sess-prev');
+  const qqmList = $('qqm-list'), qqmMsgs = $('qqm-msgs');
   const qqInputTxt = $('qqm-input-text'), qqCaret = $('qqm-caret'), qqSendBtn = $('qqm-sendbtn');
   const gptThread = $('gpt-thread'), gptInput = document.querySelector('.gpt-input');
   const gptInputTxt = $('gpt-input-text'), gptCaret = $('gpt-caret');
@@ -272,24 +273,50 @@
     return h;
   }
 
-  /* ---- 现代 QQ 通用消息流：TL.qqMsgs 数组（self=false 对方气泡、self=true 自己气泡）；画面不再依赖 msg1/qqSend2 静态两块 ---- */
+  /* ---- 现代 QQ 通用消息流（S3 增强）：TL.qqMsgs（多会话 / 群聊 / 图片 / 语音 / system / 自定义头像）+ TL.qqChatSwitches ---- */
+  function qqMsgChat(m) { return m.chat || TL.qqDefaultChat || PROPS['qq.contact'] || '陈屿'; }
+  function qqActiveChat(t) {
+    let cur = TL.qqDefaultChat || PROPS['qq.contact'] || '陈屿';
+    for (const sw of (TL.qqChatSwitches || [])) if (t >= sw.at) cur = sw.chat || cur;
+    return cur;
+  }
+  function qqAvatarHTML(m) {
+    if (m.avatar === 'chen' || (m.avatar == null && m.from === '陈屿')) return '<div class="av-chen av-48"></div>';
+    if (m.avatar && /[./]/.test(m.avatar)) return '<img class="qqm-avatar-img" src="' + escAttr(m.avatar) + '" alt="">';
+    return '<div class="qqm-avatar">' + esc((m.avatar || m.from || '?').slice(0, 1)) + '</div>';
+  }
+  function qqBubbleHTML(m) {
+    const selfCls = m.self ? ' qqm-bubble-self' : '';
+    const k = m.kind || 'text';
+    if (k === 'image') {
+      return '<div class="qqm-bubble qqm-bubble-media' + selfCls + '"><img class="qqm-img" src="' + escAttr(m.src || '') + '" alt="' + escAttr(m.text || '') + '">'
+        + (m.text ? '<div class="qqm-caption">' + esc(m.text) + '</div>' : '') + '</div>';
+    }
+    if (k === 'voice') {
+      return '<div class="qqm-bubble qqm-bubble-voice' + selfCls + '"><span class="qqm-voice-ic">🎤</span><span>' + esc(String(m.dur || 0)) + '″</span>'
+        + (m.text ? '<span class="qqm-voice-tx">' + esc(m.text) + '</span>' : '') + '</div>';
+    }
+    return '<div class="qqm-bubble' + selfCls + '">' + esc(m.text || '') + '</div>';
+  }
   function qqRowHTML(m) {
+    if ((m.kind || 'text') === 'system') return '<div class="qqm-system">' + esc(m.text || '') + '</div>';
     if (m.self) {
-      return '<div class="qqm-row self"><div class="qqm-col"><div class="qqm-bubble qqm-bubble-self">' + esc(m.text || '') + '</div></div>'
+      return '<div class="qqm-row self"><div class="qqm-col">' + qqBubbleHTML(m) + '</div>'
         + '<div class="qqm-self-av">' + esc(TL.selfXpName || '北') + '</div></div>';
     }
-    return '<div class="qqm-row other"><div class="av-chen av-48"></div><div class="qqm-col">'
-      + '<div class="qqm-sender">' + esc(m.from || '') + '</div><div class="qqm-bubble">' + esc(m.text || '') + '</div></div></div>';
+    return '<div class="qqm-row other">' + qqAvatarHTML(m) + '<div class="qqm-col">'
+      + '<div class="qqm-sender">' + esc(m.from || '') + '</div>' + qqBubbleHTML(m) + '</div></div>';
   }
-  function qqThreadHTML(t) {
+  function qqThreadHTML(t, activeChat) {
     const shown = [];
-    for (const m of (TL.qqMsgs || [])) if (t >= m.at) shown.push(m);
-    const typOn = (TL.typingIndicators || []).some((a) => t >= a[0] && t < a[1]);
+    for (const m of (TL.qqMsgs || [])) if (t >= m.at && qqMsgChat(m) === activeChat) shown.push(m);
+    const typOn = (TL.typingIndicators || []).some((a) => t >= a[0] && t < a[1] && (!a[2] || a[2] === activeChat));
     let typPos = -1;
     if (typOn) {
       /* 「对方正在输入…」跟在最近一条对方消息之后（还没有对方消息就排最前）；样片保持 msg1 → typing → msg2 的旧顺序 */
       typPos = 0;
-      for (let i = 0; i < shown.length; i++) if (!shown[i].self) typPos = i + 1;
+      for (let i = 0; i < shown.length; i++) if (!shown[i].self && (shown[i].kind || 'text') !== 'system') typPos = i + 1;
+      while (typPos < shown.length && (shown[typPos].kind || 'text') === 'system') typPos++;
     }
     const typHtml = '<div class="qqm-typing" id="qqm-typing"><span class="dots"><i></i><i></i><i></i></span><span data-prop="qq.typing">' + esc(PROPS['qq.typing'] || '对方正在输入…') + '</span></div>';
     let h = '';
@@ -422,12 +449,20 @@
     state.classList.toggle('online', online);
     stateTxt.textContent = online ? (PROPS['qq.online'] || '在线') : (PROPS['qq.offline'] || '离线');
 
-    const qqh = qqThreadHTML(t);
+    const qqActive = qqActiveChat(t);
+    const qqh = qqThreadHTML(t, qqActive);
     if (qqh !== lastQqThread) { qqmList.innerHTML = qqh; lastQqThread = qqh; }
     qqmMsgs.scrollTop = qqmMsgs.scrollHeight;
     let lastQm = null;
-    for (const m of (TL.qqMsgs || [])) if (t >= m.at) lastQm = m;
-    sessPrev.textContent = lastQm ? (lastQm.text || '') : '…';
+    for (const m of (TL.qqMsgs || [])) if (t >= m.at && qqMsgChat(m) === qqActive) lastQm = m;
+    const headName = document.querySelector('.qqm-head-name');
+    if (headName && headName.textContent !== qqActive) headName.textContent = qqActive;
+    for (const s of document.querySelectorAll('.qqm-sessions .sess')) {
+      const nm = s.querySelector('.sess-name');
+      const on = !!nm && nm.textContent === qqActive;
+      s.classList.toggle('active', on);
+      if (on) { const pv = s.querySelector('.sess-prev'); if (pv) pv.textContent = lastQm ? (lastQm.text || '') : '…'; }
+    }
 
     const qText = typingText('qq', t);
     qqInputTxt.textContent = qText;

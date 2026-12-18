@@ -39,14 +39,15 @@
 | --- | --- | --- |
 | `subtitle` | `at, until, text` | 底部字幕；一条不超过 24 字（30 字硬上限）；至少 0.8 秒 |
 | `type` | `target(qq/gpt), at, iv, text`（可选 `times` 逐键时间数组、`eraseAt` 退格时刻） | 直接打中文（不经过候选）；`times` 的个数必须 = 字数且递增 |
-| `send` | `target(gpt/qq), at` | 回车发送 |
+| `send` | `target(gpt/qq), at` | 回车发送；`target:"qq"` 时把当前会话输入框里的草稿发成自己气泡（草稿按会话隔离） |
 | `ime` | `scheme(sogou/legacy), target(gpt/qq/xpqq), at, iv, pinyin, groups, showAt, selectAt, candidates[], commit, tail?{at,text}, end?` | 输入法：敲拼音（at 起每 iv 一个字母）→ showAt 出候选 → selectAt 选词上屏 → commit；`groups` 拼起来必须等于 `pinyin`；`end` 是发送清空时刻（legacy 可不写，留在输入框） |
 | `gpt_reply` | `at, segs:[{t0,t1,text}]` | ChatGPT 回复（流式）；一条回复里可多段；可写多条（`TL.gptReplies` 数组驱动渲染；旧字段只保留前两条） |
 | `gpt_think` | `at, until` | 「正在思考…」停顿 |
 | `toast` | `at, title, body` | QQ 通知（可写多条：每条显示到下一条通知或最多 4 秒，点 toast 可提前关掉当前这条） |
 | `online` | `at, who` | QQ 好友上线（可写多条；`online:false` 表示下线） |
-| `msg` | `chat(qq/qq2009), at, from, text`；qq2009 还要 `time`（如 "19:47:08"） | 一条聊天消息；`from` 写 "北" 表示自己发的（不出提示音） |
-| `typing_indicator` | `at, until` | 「对方正在输入…」（可写多段；`TL.typingIndicators` 数组） |
+| `msg` | `chat(qq/qq2009), at, from, text`；qq2009 还要 `time`；现代 qq 可选 `kind / src / dur / avatar / session` | 一条聊天消息；`from` 写 "北" 表示自己发的（不出提示音）。现代 QQ：`kind:"image"` 需 `src` 图片路径（可带 `text` 说明）；`kind:"voice"` 需 `dur` 秒（可带 `text`）；`kind:"system"` 居中提示（可省 `from`、不出声）；`avatar` 给联系人首字或图片路径（`chen` 或叫「陈屿」沿用旧头像）；`session` 指定会话（缺省=当前会话） |
+| `typing_indicator` | `at, until, chat?` | 「对方正在输入…」（可写多段；`chat` 给所属会话名——现代 QQ 只在当前会话匹配时显示） |
+| `qq_chat` | `at, chat` | 切换现代 QQ 当前会话（例 `"chat":"高三(7)班"`）；只显示该会话消息与草稿，左侧 active 与当前会话预览跟着变 |
 | `click` | `at, target` | 鼠标点击；target 只能是 `toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt` |
 | `open` | `at, app` | app 只能是 `qq / gpt / qq2009 / qq2009.chat` |
 | `world_switch` | `at, to:"xp"\|"w11", fx:{glitchAt,whiteAt,blackAt,fullAt}, bootDur?` | 世界切换（可多次）：`to:"xp"` 切到 XP，`to:"w11"` 切回现代；`fx` 时间顺序同前，每次切换自带故障/闪白/黑场/淡出与 glitch+boot 音效（glitch 音的形状跟随 `fx`；`bootDur` 可选，覆盖开机和弦时长，默认 3.6s） |

@@ -4,7 +4,7 @@
 
 import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_ANCHORS, TEMPLATES } from './templates.mjs';
 
-export const ACTS = ['subtitle', 'type', 'send', 'ime', 'gpt_reply', 'gpt_think', 'toast', 'online', 'msg', 'typing_indicator', 'click', 'open', 'world_switch', 'fade', 'heartbeat', 'window_drag'];
+export const ACTS = ['subtitle', 'type', 'send', 'ime', 'gpt_reply', 'gpt_think', 'toast', 'online', 'msg', 'typing_indicator', 'qq_chat', 'click', 'open', 'world_switch', 'fade', 'heartbeat', 'window_drag'];
 export const WINDOW_KEYS = ['gpt.window', 'qq.window', 'xp.chat', 'xp.panel'];
 export const CLICK_TARGETS = Object.keys(CLICK_ANCHORS);
 export const OPEN_APPS = ['qq', 'gpt', 'qq2009', 'qq2009.chat'];
@@ -114,14 +114,42 @@ export function validateStory(story) {
         break;
       case 'msg': {
         if (!['qq', 'qq2009'].includes(b.chat)) errors.push(tag + '：chat 只能是 qq / qq2009');
-        if (!isStr(b.from)) errors.push(tag + '：from 不能为空');
-        if (!isStr(b.text)) errors.push(tag + '：text 不能为空');
-        if (b.chat === 'qq2009' && !isStr(b.time)) errors.push(tag + '：QQ2009 消息需要 time（如 19:47:08）');
-        if ([...(b.text || '')].length > 40) warnings.push(tag + '：消息偏长，QQ2009 聊天窗可能放不下');
+        if (b.chat === 'qq') {
+          const kind = b.kind || 'text';
+          if (!['text', 'image', 'voice', 'system'].includes(kind)) errors.push(tag + '：msg.kind 只能是 text / image / voice / system');
+          if (kind === 'system') {
+            if (!isStr(b.text)) errors.push(tag + '：system 消息需要 text');
+            if (b.from != null && typeof b.from !== 'string') errors.push(tag + '：from 必须是字符串（可省略）');
+          } else {
+            if (!isStr(b.from)) errors.push(tag + '：from 不能为空');
+            if (kind === 'text' && !isStr(b.text)) errors.push(tag + '：text 不能为空');
+            if (kind === 'voice') {
+              if (!(isNum(b.dur) && b.dur > 0)) errors.push(tag + '：voice 消息需要 dur（语音时长，正数秒）');
+              if (b.text != null && typeof b.text !== 'string') errors.push(tag + '：text 必须是字符串');
+            }
+            if (kind === 'image') {
+              if (!isStr(b.src)) errors.push(tag + '：image 消息需要 src（相对 film/site 的图片路径）');
+              if (b.text != null && typeof b.text !== 'string') errors.push(tag + '：text 必须是字符串（图片说明可选）');
+            }
+          }
+          if (b.session != null && !isStr(b.session)) errors.push(tag + '：session 必须是非空字符串（会话名）');
+          if (b.avatar != null && !isStr(b.avatar)) errors.push(tag + '：avatar 必须是非空字符串（如 chen 或 assets/... 图片路径）');
+          if ([...(b.text || '')].length > 40) warnings.push(tag + '：消息偏长，聊天气泡可能放不下');
+        } else {
+          if (!isStr(b.from)) errors.push(tag + '：from 不能为空');
+          if (!isStr(b.text)) errors.push(tag + '：text 不能为空');
+          if (b.chat === 'qq2009' && !isStr(b.time)) errors.push(tag + '：QQ2009 消息需要 time（如 19:47:08）');
+          if ([...(b.text || '')].length > 40) warnings.push(tag + '：消息偏长，QQ2009 聊天窗可能放不下');
+        }
         break;
       }
       case 'typing_indicator': {
         if (!isNum(b.until) || b.until <= b.at) errors.push(tag + '：until 必须大于 at');
+        if (b.chat != null && !isStr(b.chat)) errors.push(tag + '：chat 必须是非空字符串（会话名）');
+        break;
+      }
+      case 'qq_chat': {
+        if (!isStr(b.chat)) errors.push(tag + '：qq_chat 需要 chat（会话名，如 "陈屿" / "高三(7)班"）');
         break;
       }
       case 'click': {

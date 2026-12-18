@@ -220,8 +220,8 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
 {
   assert.ok(Array.isArray(timeline.qqMsgs));
   assert.deepEqual(timeline.qqMsgs, [
-    { at: 6.4, self: false, from: '陈屿', text: '北哥，在吗。' },
-    { at: 33.95, self: true, from: '北', text: '陈屿？' },
+    { at: 6.4, self: false, from: '陈屿', text: '北哥，在吗。', chat: '陈屿' },
+    { at: 33.95, self: true, from: '北', text: '陈屿？', chat: '陈屿' },
   ]);
   ok('QQ 通用消息流：ep01 编译出 2 条（陈屿 6.4s 来消息 + 自己在 33.95s 发送「陈屿？」）');
 
@@ -244,12 +244,12 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   assert.equal(vq.ok, true, vq.errors.join('\n'));
   const cq = compileStory(qstory);
   assert.deepEqual(cq.timeline.qqMsgs, [
-    { at: 1, self: false, from: '陈屿', text: '在吗' },
-    { at: 2, self: false, from: '陈屿', text: '在不在' },
-    { at: 5, self: true, from: '北', text: '来了' },   // 被 eraseAt 清掉的「在」不算
-    { at: 7, self: true, from: '北', text: '好！' },   // ime.end == send.at：先读取发送、再清空
-    { at: 8, self: false, from: '陈屿', text: '等你' },
-    { at: 9, self: true, from: '北', text: '自己写的消息不出提示音' },
+    { at: 1, self: false, from: '陈屿', text: '在吗', chat: '陈屿' },
+    { at: 2, self: false, from: '陈屿', text: '在不在', chat: '陈屿' },
+    { at: 5, self: true, from: '北', text: '来了', chat: '陈屿' },   // 被 eraseAt 清掉的「在」不算
+    { at: 7, self: true, from: '北', text: '好！', chat: '陈屿' },   // ime.end == send.at：先读取发送、再清空
+    { at: 8, self: false, from: '陈屿', text: '等你', chat: '陈屿' },
+    { at: 9, self: true, from: '北', text: '自己写的消息不出提示音', chat: '陈屿' },
   ]);
   assert.equal(cq.sfx.events.filter(e => e.kind === 'qq_msg' && e.tag === 'qq_msg').length, 3);
   ok('QQ 通用消息流：多条来消息 / 多次发送（草稿经 eraseAt 清空、输入法 commit+tail、end==send）/ 自己消息不出提示音');
@@ -453,6 +453,56 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+}
+
+// 17) S3：现代 QQ 增强（多会话 / 群聊 / 消息类型 / 头像 / typing 按会话）
+{
+  const s3 = { meta: { fps: 25, duration: 40 }, cast: { bei: { name: '顾北', qqName: '北' }, chen: { name: '陈屿', qqName: '陈屿' } }, beats: [
+    { act: 'qq_chat', at: 0.5, chat: '高三(7)班' },
+    { act: 'msg', chat: 'qq', at: 1, from: '陈屿', text: '群消息一' },
+    { act: 'msg', chat: 'qq', at: 2, from: '王胖子', text: '我也在', avatar: '胖' },
+    { act: 'msg', chat: 'qq', at: 3, from: '陈屿', kind: 'image', src: 'assets/avatars/chenyu.svg', text: '合照' },
+    { act: 'msg', chat: 'qq', at: 4, from: '陈屿', kind: 'voice', dur: 3.5 },
+    { act: 'msg', chat: 'qq', at: 5, kind: 'system', text: '你撤回了一条消息' },
+    { act: 'typing_indicator', at: 6, until: 7, chat: '高三(7)班' },
+    { act: 'qq_chat', at: 8, chat: '陈屿' },
+    { act: 'msg', chat: 'qq', at: 9, from: '陈屿', text: '私聊一' },
+    { act: 'typing_indicator', at: 9.5, until: 10.5, chat: '高三(7)班' },
+    { act: 'type', target: 'qq', at: 11, iv: 0.1, text: '好的' },
+    { act: 'send', target: 'qq', at: 12 },
+    { act: 'qq_chat', at: 13, chat: '高三(7)班' },
+    { act: 'msg', chat: 'qq', at: 13.5, from: '陈屿', text: '群聊后续' },
+  ] };
+  const v3 = validateStory(s3);
+  assert.equal(v3.ok, true, v3.errors.join('\n'));
+  const c3 = compileStory(s3);
+  const t3 = c3.timeline, m = t3.qqMsgs;
+  assert.equal(t3.qqDefaultChat, '陈屿');
+  assert.deepEqual(t3.qqChatSwitches, [{ at: 0.5, chat: '高三(7)班' }, { at: 8, chat: '陈屿' }, { at: 13, chat: '高三(7)班' }]);
+  assert.equal(m.length, 8);
+  assert.equal(m.find(x => x.at === 1).chat, '高三(7)班');
+  assert.equal(m.find(x => x.at === 2).from, '王胖子');
+  assert.equal(m.find(x => x.at === 2).avatar, '胖');
+  assert.deepEqual([m.find(x => x.at === 3).kind, m.find(x => x.at === 3).src, m.find(x => x.at === 3).text], ['image', 'assets/avatars/chenyu.svg', '合照']);
+  assert.deepEqual([m.find(x => x.at === 4).kind, m.find(x => x.at === 4).dur, m.find(x => x.at === 4).text], ['voice', 3.5, '']);
+  assert.deepEqual([m.find(x => x.at === 5).kind, m.find(x => x.at === 5).self, m.find(x => x.at === 5).from], ['system', false, '']);
+  assert.equal(m.find(x => x.at === 9).chat, '陈屿');
+  assert.deepEqual(m.find(x => x.at === 12), { at: 12, self: true, from: '北', text: '好的', chat: '陈屿' });
+  assert.equal(m.find(x => x.at === 13.5).chat, '高三(7)班');
+  assert.deepEqual(t3.typingIndicators, [[6, 7, '高三(7)班'], [9.5, 10.5, '高三(7)班']]);
+  assert.equal(c3.sfx.events.filter(e => e.kind === 'qq_msg' && e.tag === 'qq_msg').length, 6);   // system 和 self 都不出声
+  assert.equal(validateCompiled(t3).ok, true, validateCompiled(t3).errors.join('\n'));
+  ok('S3 QQ 增强：qq_chat 多会话切换 / 群聊多发送者 / 图片·语音·system 消息 / 自定义头像 / 草稿按会话 / typing 带会话且 system 不出提示音');
+
+  const badKind = clone(s3); badKind.beats[4] = { ...badKind.beats[4] }; delete badKind.beats[4].dur;
+  const badImg = clone(s3); badImg.beats[3] = { ...badImg.beats[3] }; delete badImg.beats[3].src;
+  const badChat = clone(s3); badChat.beats[0] = { ...badChat.beats[0], chat: '' };
+  const badAll = clone(s3);
+  badAll.beats[3] = { ...badAll.beats[3], kind: 'sticker' };
+  for (const [name, st] of [['voice 缺 dur', badKind], ['image 缺 src', badImg], ['qq_chat 缺 chat', badChat], ['未知 kind', badAll]]) {
+    assert.equal(validateStory(st).ok, false, name + ' 应被拦截');
+  }
+  ok('S3 校验：voice 缺 dur / image 缺 src / qq_chat 缺 chat / 未知 kind 都被拦截');
 }
 
 console.log(`\n全部通过：${n} 项`);
