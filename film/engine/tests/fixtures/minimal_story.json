@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "id": "minimal_story",
+    "title": "最小新故事样例（只有字幕 + 淡出）",
+    "fps": 25,
+    "duration": 6
+  },
+  "beats": [
+    { "act": "subtitle", "at": 0.4, "until": 2.4, "text": "一个只有字幕的最小故事。" },
+    { "act": "fade", "at": 5, "until": 5.8 }
+  ]
+}

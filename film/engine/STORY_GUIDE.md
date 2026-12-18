@@ -41,19 +41,19 @@
 | `type` | `target(qq/gpt), at, iv, text`（可选 `times` 逐键时间数组、`eraseAt` 退格时刻） | 直接打中文（不经过候选）；`times` 的个数必须 = 字数且递增 |
 | `send` | `target(gpt/qq), at` | 回车发送 |
 | `ime` | `scheme(sogou/legacy), target(gpt/qq/xpqq), at, iv, pinyin, groups, showAt, selectAt, candidates[], commit, tail?{at,text}, end?` | 输入法：敲拼音（at 起每 iv 一个字母）→ showAt 出候选 → selectAt 选词上屏 → commit；`groups` 拼起来必须等于 `pinyin`；`end` 是发送清空时刻（legacy 可不写，留在输入框） |
-| `gpt_reply` | `at, segs:[{t0,t1,text}]` | ChatGPT 回复（流式）；一条回复里可多段；整部片最多 2 个 `gpt_reply` |
+| `gpt_reply` | `at, segs:[{t0,t1,text}]` | ChatGPT 回复（流式）；一条回复里可多段；可写多条（`TL.gptReplies` 数组驱动渲染；旧字段只保留前两条） |
 | `gpt_think` | `at, until` | 「正在思考…」停顿 |
-| `toast` | `at, title, body` | QQ 通知（最多 1 次） |
-| `online` | `at, who` | QQ 好友上线（最多 1 次） |
+| `toast` | `at, title, body` | QQ 通知（可写多条：每条显示到下一条通知或最多 4 秒，点 toast 可提前关掉当前这条） |
+| `online` | `at, who` | QQ 好友上线（可写多条；`online:false` 表示下线） |
 | `msg` | `chat(qq/qq2009), at, from, text`；qq2009 还要 `time`（如 "19:47:08"） | 一条聊天消息；`from` 写 "北" 表示自己发的（不出提示音） |
-| `typing_indicator` | `at, until` | 「对方正在输入…」（最多 2 段） |
+| `typing_indicator` | `at, until` | 「对方正在输入…」（可写多段；`TL.typingIndicators` 数组） |
 | `click` | `at, target` | 鼠标点击；target 只能是 `toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt` |
 | `open` | `at, app` | app 只能是 `qq / gpt / qq2009 / qq2009.chat` |
 | `world_switch` | `at, to:"xp"\|"w11", fx:{glitchAt,whiteAt,blackAt,fullAt}, bootDur?` | 世界切换（可多次）：`to:"xp"` 切到 XP，`to:"w11"` 切回现代；`fx` 时间顺序同前，每次切换自带故障/闪白/黑场/淡出与 glitch+boot 音效（glitch 音的形状跟随 `fx`；`bootDur` 可选，覆盖开机和弦时长，默认 3.6s） |
 | `fade` | `at, until` | 结尾淡出到黑 |
 | `heartbeat` | `at, gain?, dur?, beats?, interval?, fadeFrom?` | 心跳声；可选总时长 `dur`（默认 6.0s）/ 次数 `beats`（默认 6）/ 间隔 `interval`（默认 0.95s）/ 起始音量比例 `fadeFrom`（默认 0.25，渐入到 1.0） |
 
-**当前 MVP 的体检很严**：`make.mjs` 编译完会检查"渲染器需要的字段齐不齐"。少了诸如 `toast/online/click/open/world_switch/fade/send×3/typing_indicator×2/msg(qq2009 若干)` 等，会报「编译后缺少 T.xxx」。`world_switch` 可写多条（`to` 取 `xp` / `w11`），但至少保留一条。**最稳的办法：从 `ep01_first60.json` 整份复制，只改字面内容和时间，不删动作。**
+**体检是按需的**（v1.18 起）：`make.mjs` 编译完做的是结构体检（数组、时间、事件形状是否自洽），不再要求必须出现 toast / online / click / open / world_switch / fade 等固定动作——只有 `subtitle` + `fade` 的最小故事也能过 `make --check`（样例：`film/engine/tests/fixtures/minimal_story.json`）。想拍更完整的戏，从 `ep01_first60.json` 复制仍是最快起点。
 
 ## 3.5 镜头 camera（缩放/聚焦，可选）
 
@@ -111,7 +111,7 @@
 
 - **改一句字幕**：找到对应的 `{"act":"subtitle", ...}`，改 `text`（必要时改 `until`）。别让两条字幕时间重叠。
 - **改陈屿的一句话**：找 `chat:"qq2009"` 的 `msg`，改 `text`（短一点，别超过 40 字）；时间戳在 `time`。现代 QQ 的在 `chat:"qq"`，`from` / `text` 直接决定气泡与会话预览；自己发的气泡由 `send(qq)` 时输入框内容决定（例：样片的 `ime` 上屏「陈屿？」后 `send`）。
-- **改 ChatGPT 的回答**：找 `gpt_reply` 的 `segs`；每段是一句（或一小段）。`t0→t1` 决定打出来的快慢；别让段之间重叠。最多两个 `gpt_reply`。
+- **改 ChatGPT 的回答**：找 `gpt_reply` 的 `segs`；每段是一句（或一小段）。`t0→t1` 决定打出来的快慢；别让段之间重叠。可以写多条 `gpt_reply`。
 - **改输入法**：找 `ime`。例：`pinyin:"chenyu", groups:["chen","yu"], candidates:["陈屿","沈昱",…], commit:"陈屿"`。`groups` 用单引号分组（空格的显示位置）；`commit` 是上屏的字。
 - **改打字快慢**：`type` 的 `iv`（每字秒数）；或给 `times`（每个字的绝对时刻，递增）。
 - **改时间**：改 `at`；同时看 `until`、`t0/t1` 这些相关字段别跨错。`make --check` 会告诉你哪里不合理。

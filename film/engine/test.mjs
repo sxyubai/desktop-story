@@ -69,10 +69,18 @@ assert.equal(r3.ok, false);
 assert.ok(r3.errors.some(e => e.includes('未知 click target')));
 ok('validateStory：坏的锚点被拦截');
 
-const bad4 = clone(story); bad4.beats = bad4.beats.filter(b => b.act !== 'toast');
-const c4 = compileStory(bad4);
-assert.equal(validateCompiled(c4.timeline).ok, false);
-ok('validateCompiled：缺 toast 时体检失败（T.toastIn 缺失）');
+const noToast = clone(story); noToast.beats = noToast.beats.filter(b => b.act !== 'toast');
+const cNoToast = compileStory(noToast);
+assert.equal(validateCompiled(cNoToast.timeline).ok, true);
+assert.equal(cNoToast.timeline.T.toastIn, null);
+ok('validateCompiled：按需体检 —— 去掉 toast 的剧本不再因 T.toastIn=null 被误判失败');
+{
+  const broken = clone(cNoToast.timeline); delete broken.qqMsgs;
+  const vb = validateCompiled(broken);
+  assert.equal(vb.ok, false);
+  assert.ok(vb.errors.some(e => e.includes('缺少数组 qqMsgs')));
+  ok('validateCompiled：编译产物缺数组（qqMsgs）时体检失败');
+}
 
 const bad5 = clone(story); bad5.camera.push({ at: 59.9, zoom: 4, focus: 'nowhere' });
 const r5 = validateStory(bad5);
@@ -334,6 +342,47 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   assert.equal(pr.status, 0, 'audio.py 函数检查失败: ' + (pr.error ? pr.error.message : (pr.stderr || pr.stdout)));
   assert.ok(String(pr.stdout).includes('AUDIO_PARAM_OK'));
   ok('audio.py 函数：make_glitch / make_boot / make_heartbeat 接受事件参数（长度随 dur/beats 变化、波形随参数变化）');
+}
+
+// 14) S1：任意条数的 gpt_reply / typing_indicator（槽位限制解除）
+{
+  const many = { meta: { fps: 25, duration: 30 }, beats: [
+    { act: 'gpt_reply', at: 1, segs: [{ t0: 1.1, t1: 2, text: '一' }] },
+    { act: 'typing_indicator', at: 2.5, until: 3 },
+    { act: 'gpt_reply', at: 3.2, segs: [{ t0: 3.3, t1: 4, text: '二' }] },
+    { act: 'typing_indicator', at: 4.5, until: 5 },
+    { act: 'gpt_reply', at: 5.2, segs: [{ t0: 5.3, t1: 6, text: '三' }] },
+    { act: 'typing_indicator', at: 6.5, until: 7 },
+  ] };
+  const vm = validateStory(many);
+  assert.equal(vm.ok, true, vm.errors.join('\n'));
+  const cm = compileStory(many);
+  assert.equal(cm.timeline.gptReplies.length, 3);
+  assert.equal(cm.timeline.typingIndicators.length, 3);
+  assert.equal(cm.timeline.reply1.length && cm.timeline.reply2.length, 1);
+  assert.equal(cm.timeline.typingInd2[1], 5);
+  assert.equal(validateCompiled(cm.timeline).ok, true, validateCompiled(cm.timeline).errors.join('\n'));
+  ok('S1 解除槽位限制：3 条 gpt_reply / 3 段 typing_indicator 通过校验、全部进入数组，旧字段只保留前两段');
+}
+
+// 15) S1：最小新故事（只有 subtitle + fade）可以直接通过校验 + 编译体检 + make --check
+{
+  const fixturePath = path.join(d, 'tests', 'fixtures', 'minimal_story.json');
+  const mini = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+  const vmin = validateStory(mini);
+  assert.equal(vmin.ok, true, vmin.errors.join('\n'));
+  const cmin = compileStory(mini);
+  assert.equal(cmin.timeline.subs.length, 1);
+  assert.equal(cmin.timeline.worldSwitches.length, 0);
+  assert.equal(cmin.timeline.qqMsgs.length, 0);
+  const vcmin = validateCompiled(cmin.timeline);
+  assert.equal(vcmin.ok, true, vcmin.errors.join('\n'));
+  const mr = spawnSync(process.execPath, [path.join(d, 'make.mjs'), '--story', fixturePath, '--check', '--json'], { encoding: 'utf8' });
+  assert.equal(mr.status, 0, (mr.stderr || '') + (mr.stdout || ''));
+  const rep = JSON.parse(mr.stdout.slice(mr.stdout.indexOf('{'), mr.stdout.lastIndexOf('}') + 1));
+  assert.equal(rep.ok, true);
+  assert.deepEqual(rep.errors, []);
+  ok('S1 最小新故事：只有 subtitle + fade 也能过 make --check（不再被样片固定动作清单拦住）');
 }
 
 console.log(`\n全部通过：${n} 项`);

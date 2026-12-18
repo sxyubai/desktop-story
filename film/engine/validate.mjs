@@ -161,9 +161,6 @@ export function validateStory(story) {
     }
   });
 
-  if ((counts.gpt_reply || 0) > 2) errors.push('gpt_reply 最多 2 段（当前渲染器限制）');
-  if ((counts.typing_indicator || 0) > 2) errors.push('typing_indicator 最多 2 段（当前渲染器限制）');
-
   if (story.cursor != null && story.cursor.length) story.cursor.forEach((k, i) => {
     if (!Array.isArray(k) || k.length !== 3 || !k.every(isNum)) errors.push(`cursor[${i}] 必须是 [时间, x, y] 三个数字`);
     else if (i > 0 && k[0] < story.cursor[i - 1][0]) errors.push('cursor 的时间必须递增');
@@ -263,15 +260,47 @@ export function validateStory(story) {
   return { ok: errors.length === 0, errors, warnings };
 }
 
-// 编译产物体检：当前渲染器（app.js）需要这些字段存在，缺了会渲染错
+// 编译产物体检（v1.18 起按需）：只检查结构 / 时间是否自洽，不再要求 ep01 的固定动作清单。
+// 缺 toast / online / click / world_switch / 退格 / 发送 等都是合法故事；旧 T.*、msg1、qqSend2 只作兼容输出，不参与体检。
 export function validateCompiled(tl) {
   const errors = [], warnings = [];
-  const needT = ['toastIn', 'toastClick', 'qqOpen', 'chenOnline', 'qqClick', 'gptOpen', 'gptClick', 'qqBackClick', 'qqClick2', 'glitch', 'flashWhite', 'black', 'xpOn', 'xpFull', 'panelIn', 'chatIn', 'fadeOut'];
-  for (const k of needT) if (tl.T[k] == null) errors.push(`编译后缺少 T.${k}（是不是少了对应的动作？）`);
-  for (const k of ['eraseQQ1', 'send1', 'qqSend2', 'msg1']) {
-    if (tl[k] == null) errors.push(`编译后缺少 ${k}（是不是少了对应动作？）`);
+  if (!tl || typeof tl !== 'object') return { ok: false, errors: ['编译产物不是对象'], warnings };
+  const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+  const g = (k) => (Array.isArray(tl[k]) ? tl[k] : []);
+  for (const k of ['subs', 'typing', 'ime', 'gptReplies', 'gptThinks', 'gptSends', 'userTexts', 'onlineEvents', 'toasts', 'worldSwitches', 'qqMsgs', 'xpMsgs', 'typingIndicators', 'clicks', 'camera', 'mouse', 'clickTargets']) {
+    if (!Array.isArray(tl[k])) errors.push(`编译产物缺少数组 ${k}`);
   }
-  const subs = [...tl.subs].sort((a, b) => a[0] - b[0]);
+  if (!(isNum(tl.fps) && tl.fps > 0)) errors.push('编译产物缺少数值 fps');
+  if (!(isNum(tl.duration) && tl.duration > 0)) errors.push('编译产物缺少数值 duration');
+  if (!tl.T || typeof tl.T !== 'object') errors.push('编译产物缺少 T 对象');
+
+  g('subs').forEach((s, i) => {
+    if (!Array.isArray(s) || s.length < 3 || !isNum(s[0]) || !isNum(s[1]) || typeof s[2] !== 'string') errors.push(`subs[${i}] 需要 [at, until, text]`);
+    else if (s[1] <= s[0]) errors.push(`subs[${i}] 的 until 必须大于 at`);
+  });
+  g('worldSwitches').forEach((sw, i) => {
+    if (!sw || typeof sw !== 'object' || !isNum(sw.at) || !['xp', 'w11'].includes(sw.to)) { errors.push(`worldSwitches[${i}] 需要 {at, to: xp|w11, fx}`); return; }
+    const fx = sw.fx || {};
+    if (!['glitchAt', 'whiteAt', 'blackAt', 'fullAt'].every(k => isNum(fx[k]))) errors.push(`worldSwitches[${i}].fx 需要 glitchAt / whiteAt / blackAt / fullAt`);
+    else if (!(fx.glitchAt < fx.whiteAt && fx.whiteAt < fx.blackAt && fx.blackAt <= sw.at && sw.at < fx.fullAt)) errors.push(`worldSwitches[${i}].fx 时间顺序无效`);
+  });
+  g('qqMsgs').forEach((m, i) => {
+    if (!m || typeof m !== 'object' || !isNum(m.at) || typeof m.self !== 'boolean' || typeof m.from !== 'string' || typeof m.text !== 'string') errors.push(`qqMsgs[${i}] 需要 {at, self, from, text}`);
+  });
+  g('gptReplies').forEach((r, i) => {
+    if (!r || !isNum(r.at) || !Array.isArray(r.segs) || !r.segs.length) { errors.push(`gptReplies[${i}] 需要 {at, segs:[…]}`); return; }
+    r.segs.forEach((s, j) => { if (!s || !isNum(s.t0) || !isNum(s.t1) || s.t1 <= s.t0 || typeof s.text !== 'string') errors.push(`gptReplies[${i}].segs[${j}] 需要 {t0<t1, text}`); });
+  });
+  g('toasts').forEach((t, i) => { if (!t || !isNum(t.at)) errors.push(`toasts[${i}] 缺少数值 at`); });
+  g('onlineEvents').forEach((e, i) => { if (!e || !isNum(e.at) || typeof e.online !== 'boolean') errors.push(`onlineEvents[${i}] 需要 {at, online}`); });
+  g('typingIndicators').forEach((a, i) => { if (!Array.isArray(a) || !isNum(a[0]) || !isNum(a[1]) || a[1] <= a[0]) errors.push(`typingIndicators[${i}] 需要 [at, until] 且 until > at`); });
+  g('xpMsgs').forEach((m, i) => { if (!Array.isArray(m) || !isNum(m[0]) || typeof m[1] !== 'string' || typeof m[2] !== 'string' || typeof m[3] !== 'string') errors.push(`xpMsgs[${i}] 需要 [at, from, time, text]`); });
+  g('camera').forEach((k, i) => { if (!k || !isNum(k.at) || !isNum(k.zoom) || k.zoom <= 0) errors.push(`camera[${i}] 需要 {at, zoom>0}`); });
+  if (tl.T && typeof tl.T === 'object') for (const k of ['fadeOut', 'toastIn', 'xpOn', 'gptOpen', 'qqOpen', 'chenOnline']) {
+    if (tl.T[k] != null && !isNum(tl.T[k])) errors.push(`T.${k} 不是数字（应为 null 或时刻）`);
+  }
+
+  const subs = g('subs').filter(s => Array.isArray(s) && s.length >= 3 && isNum(s[0]) && isNum(s[1])).slice().sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < subs.length; i++) if (subs[i][0] < subs[i - 1][1] - 1e-6) warnings.push(`字幕时间重叠：「${subs[i - 1][2]}」与「${subs[i][2]}」`);
   return { ok: errors.length === 0, errors, warnings };
 }
