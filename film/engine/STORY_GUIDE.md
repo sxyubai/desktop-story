@@ -92,6 +92,7 @@
 - 值必须是字符串；改这些键，通知标题/现代 QQ 联系人名/ChatGPT 标题/QQ 签名等会跟着变（不用改 HTML）。
 - 没列在表里的文字（其他会话、其他好友、侧栏其他条目…）仍是写死的，改了也不会变。
 - **现代 QQ 的消息气泡与会话预览不走 props**：来消息的 `from` / `text` 取自 `msg(chat:"qq", …)`；自己发的气泡取自 `send(qq)` 时输入框里已上屏的内容（`type` 或 `ime` 的 `commit`+`tail`）。原来的 `qq.firstMsg` / `qq.reply` 两个 props 已移除；要改聊天内容就改对应的 `msg` / `type` / `ime` 文本。
+- 体检告警：`props` 里写了已登记、但装配后的模板 HTML 里没有对应 `data-prop` 节点（且 JS 也不消费）的键 → 「未使用 props」警告；`camera.focus` / `click.target` 指向的锚点在模板 HTML 里没有节点、或注册表里的锚点 / `data-anchor` 找不到对应元素 → 「孤立锚点」警告。都只是警告，不拦截编译。
 - 另外：`subtitle` 的 `until` 可以省略，编译器按时长自动算（每字 0.17 秒，1.4–4.2 秒之间；写了 `until` 就用你的）。
 
 ## 3.7 鼠标与注册表（v0.4）

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileStory, autoSchedule } from './compile.mjs';
 import { validateStory, validateCompiled } from './validate.mjs';
+import { lintTemplateDom } from './domlint.mjs';
 
 const d = path.dirname(fileURLToPath(import.meta.url));
 const storyPath = path.join(d, '..', 'stories', 'ep01_first60.json');
@@ -242,6 +243,46 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   ]);
   assert.equal(cq.sfx.events.filter(e => e.kind === 'qq_msg' && e.tag === 'qq_msg').length, 3);
   ok('QQ 通用消息流：多条来消息 / 多次发送（草稿经 eraseAt 清空、输入法 commit+tail、end==send）/ 自己消息不出提示音');
+}
+
+// 12) B2：模板 / 剧情 DOM 体检 —— 未使用 props 与孤立锚点告警
+{
+  const indexHtml = fs.readFileSync(path.join(d, '..', 'site', 'index.html'), 'utf8');
+  const clean = lintTemplateDom(story, indexHtml);
+  assert.deepEqual(clean.errors, []);
+  assert.deepEqual(clean.warnings, []);
+  ok('DOM 体检（B2）：ep01 装配后的模板无未使用 props / 孤立锚点告警');
+
+  const noNode = indexHtml.replace('data-prop="qq.search"', 'data-x="qq.search"');
+  assert.notEqual(noNode, indexHtml);
+  const lu = lintTemplateDom(story, noNode);
+  assert.equal(lu.errors.length, 0);
+  assert.ok(lu.warnings.some(w => w.includes('（模板未使用 props）') && w.includes('qq.search')));
+  assert.ok(lu.warnings.some(w => w.includes('（未使用 props）') && w.includes('剧本 props') && w.includes('qq.search')));
+  ok('DOM 体检（B2）：模板缺 data-prop 节点 → 模板侧与剧本侧都告警「未使用 props」');
+
+  const badProp = indexHtml.replace('data-prop="qq.search"', 'data-prop="qq.notRegistered"');
+  const lb = lintTemplateDom(story, badProp);
+  assert.ok(lb.errors.some(e => e.includes('qq.notRegistered') && e.includes('未在 PROP_DEFAULTS')));
+  ok('DOM 体检（B2）：HTML 里未登记的 data-prop 被报错');
+
+  const gone = indexHtml.replace('id="qq-chat"', 'id="qq-chat-gone"');
+  assert.notEqual(gone, indexHtml);
+  const la = lintTemplateDom(story, gone);
+  assert.equal(la.errors.length, 0);
+  assert.ok(la.warnings.some(w => w.includes('（孤立锚点）') && w.includes('锚点 xp.chat') && w.includes('#qq-chat')));
+  const laStory = lintTemplateDom({ beats: [], camera: [{ at: 0, zoom: 1, focus: 'xp.chat' }] }, gone);
+  assert.ok(laStory.warnings.some(w => w.includes('camera[0].focus "xp.chat"') && w.includes('（孤立锚点）')));
+  ok('DOM 体检（B2）：注册锚点的节点不存在 → 孤立锚点告警（注册表侧 + camera.focus 引用侧）');
+
+  const capGone = indexHtml.replace('data-anchor="taskbar.qq"', 'data-anchor="taskbar.qq.renamed"');
+  assert.notEqual(capGone, indexHtml);
+  const lc = lintTemplateDom(story, capGone);
+  assert.equal(lc.errors.length, 0);
+  assert.ok(lc.warnings.some(w => w.includes('（孤立锚点）') && w.includes('点击锚点 taskbar.qq')));
+  assert.ok(lc.warnings.some(w => w.includes('（孤立锚点）') && w.includes('click.target "taskbar.qq"')));
+  assert.ok(lc.warnings.some(w => w.includes('（孤立锚点）') && w.includes('taskbar.qq.renamed') && w.includes('未在 CLICK_ANCHOR_SELECTORS 登记')));
+  ok('DOM 体检（B2）：点击锚点 data-anchor 缺失/未登记 → 孤立锚点告警（注册表侧 + click.target 引用侧 + DOM 侧）');
 }
 
 console.log(`\n全部通过：${n} 项`);

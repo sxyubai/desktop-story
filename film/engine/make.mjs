@@ -15,7 +15,8 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { validateStory, validateCompiled } from './validate.mjs';
 import { compileStory, autoSchedule } from './compile.mjs';
-import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_ANCHORS, CLICK_ANCHOR_SELECTORS, TEMPLATES, JS_PROP_KEYS } from './templates.mjs';
+import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_ANCHORS, CLICK_ANCHOR_SELECTORS, TEMPLATES } from './templates.mjs';
+import { lintTemplateDom } from './domlint.mjs';
 import { buildStage } from './build_stage.mjs';
 
 const engineDir = path.dirname(fileURLToPath(import.meta.url));
@@ -64,20 +65,16 @@ const vc = validateCompiled(compiled.timeline); addWarnings(vc.warnings); addErr
 /* ---- 先按注册表装配模板（templates/stage.html + templates/*.html → site/index.html），再做体检 ---- */
 try { buildStage(true); } catch (e) { addErrors(['模板装配失败: ' + e.message]); finish(); }
 
-/* ---- 模板体检：HTML 里的 data-prop 必须在注册表里；注册表的模板/锚点要存在 ---- */
+/* ---- 模板体检（B2）：未登记 data-prop / 未使用 props / 孤立锚点 / 模板 selector 找不到 ---- */
 const htmlPath = path.join(filmDir, 'site', 'index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
 const htmlProps = [...html.matchAll(/data-prop="([^"]+)"/g)].map(m => m[1]);
-const missingProps = [...new Set(htmlProps.filter(k => !(k in PROP_DEFAULTS)))];
-if (missingProps.length) addErrors(missingProps.map(k => `模板里 data-prop="${k}" 未在 PROP_DEFAULTS / TEMPLATES 登记`));
-const unusedProps = Object.keys(PROP_DEFAULTS).filter(k => !htmlProps.includes(k) && !JS_PROP_KEYS.includes(k));
-if (unusedProps.length) addWarnings(['PROP_DEFAULTS 里这些键在 HTML 中没有对应节点: ' + unusedProps.join(', ')]);
+const domLint = lintTemplateDom(story, html);
+addWarnings(domLint.warnings); addErrors(domLint.errors);
+if (!report.ok) finish();
 /* B2：story.images 指向的文件必须存在（相对 film/site） */
 for (const [k, v] of Object.entries(story.images || {})) {
   if (typeof v === 'string' && v && !fs.existsSync(path.join(filmDir, 'site', v))) addErrors([`images["${k}"] 指向的文件不存在：site/${v}`]);
-}
-for (const [id, t] of Object.entries(TEMPLATES)) {
-  if (t.selector && !html.includes(t.selector.replace(/^[.#]/, ''))) addWarnings([`模板 ${id} 的 selector ${t.selector} 在 HTML 里找不到`]);
 }
 
 report.info = {
