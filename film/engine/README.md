@@ -27,6 +27,7 @@ film/stories/ep01_first60.json   （人 / AI 写的动作清单）
 - **引擎 v1.16（B2 余项）**：新增 `engine/domlint.mjs` 的 `lintTemplateDom(story, html)`（`make.mjs` 模板体检在 `buildStage()` 之后调用；纯函数可单测）：① 未登记 `data-prop` 报错；② **未使用 props 告警** —— 模板侧（`PROP_DEFAULTS` 里有但 HTML 无 `data-prop` 节点且不在 `JS_PROP_KEYS`）、注册表侧（键不属于任何模板也不在 `JS_PROP_KEYS`）、剧本侧（`story.props` 设置了但 HTML 无节点、JS 也不消费）；③ **孤立锚点告警** —— `ANCHOR_SELECTORS` / `CLICK_ANCHOR_SELECTORS` 的节点在装配后 HTML 找不到、`CLICK_ANCHORS` 映射没有 selector、HTML 里 `data-anchor` 未在 `CLICK_ANCHOR_SELECTORS` 登记、`camera.focus` / `click.target` 引用到没有 DOM 节点的锚点；④ 模板 selector 找不到。测试 31 项。
 - **引擎 v1.17（C3 收尾）**：`audio.py` 的 `make_glitch / make_boot / make_heartbeat` 参数化 —— 编译器把参数写进 `sfx_events.json`：`glitch` 带 `dur / whiteAt / blackAt / switchAt`（包络关键点与白闪光「嘣」跟随该段 `world_switch.fx`，`dur = fullAt − glitchAt`）；`boot` 带 `dur`（默认 3.6s，可由 `world_switch.bootDur` 覆盖）；`heartbeat` 带 `dur / beats / interval / fadeFrom`（默认 6.0s / 6 下 / 0.95s / 0.25，可由对应 beat 字段覆盖）。`audio.py` 收进 `main()`（import 不再合成/写盘）；旧参数下三个函数与旧硬写公式逐样本一致。已用 `make --audio` 重合成 `out/sfx.wav`（未重渲画面，diff 只在 36.50–37.00s 的 glitch 尾音）。测试 35 项。
 - **引擎 v1.18（S1 通用化）**：`validateCompiled` 改为**按需结构体检**（检查数组/时间/事件形状自洽，不再要求 ep01 的固定 `T.*` 清单与旧 `eraseQQ1/send1/qqSend2/msg1`）；这样「只有 subtitle + fade」的最小新故事也能过 `make --check`（fixture：`engine/tests/fixtures/minimal_story.json`）。同时解除 `gpt_reply`、`typing_indicator` 的 ≤2 限制：`TL.gptReplies` / `TL.typingIndicators` 可任意条，旧字段 `reply1/reply2`、`typingInd1/typingInd2` 只保留前两段。测试 38 项。
+- **引擎 v1.19（S2 音轨通用化）**：`sfx.meta` 新增 `fadeOut / fadeUntil`；`audio.py` 的 WAV 长度由 `meta.duration` 决定（不再写死 60s），`fadeOut→fadeUntil` 做全片主音量淡出。支持 `--events <json> --out <wav>` 自定义输入/输出；新增事件 `ambient`（程序合成 `wind / rain / hiss` 环境声，`dur/flavor/fadeIn/fadeOut/gain`）与 `bgm / voice / clip`（外部音频，`src` 相对 `film/`，用 `film/tools/bin/ffmpeg.exe` 解码任意格式；`fadeIn/fadeOut/loop/dur/gain`）。`test.mjs` 增加 ep01 音频 golden：重合成 `sfx.wav` 的 sha256 对照 `engine/tests/expected_sfx_sha256.txt`。测试 42 项。
 - **2026-12-18 样片 v2 修订（按主人反馈）**：放慢打字（长句 8.95→11.45、搜狗字母 ×0.085/×0.11、老输入法 ×0.16）→ 后续时间整体重排；字幕 15→4 条；取消 AI 流式轻响；占位符「询问任何问题」只在未聚焦时显示、聚焦/有字后消失；QQ toast 重做为现代 QQ 提示框 · 浅色主题（左上小 logo+QQ、右上 … ✕、下方圆头像+昵称+内容）；XP 任务栏按钮顶部不再悬空、颜色变浅。回归测试 10 项全过。
 - **2026-12-19 引擎 v0.3（props 化）**：`story.props`（13 个键）→ `TL.props`；模板里 18 个文本节点加了 `data-prop="key"`，`app.js` 启动时 `applyProps()` 用 props 覆盖文字（`window.__applyProps()` 可手动重绑）。实测把 `props["toast.title"]` 改成「测试·陈屿」、`props["qq.contact"]` 改成「测试联系人」后，通知标题与现代 QQ 联系人名同步变化（见 `out/previews/props测试_改toast标题.png`）。另外：`subtitle` 的 `until` 现在可省略 → 编译器按字数自动估时长（每字 0.17s，夹在 1.4–4.2s；`dur` 优先）。测试 13 项全过。
 - **引擎 v1.4–v1.6（Max 轮）**：C1 锚点启动时实测 DOM（ANCHOR_POINTS / REG.clickAnchors）；gptSends/gptReplies/gptThinks/userTexts/typingIndicators 通用数组；meta.theme 切 dark/light；windows + window_drag；模板必需 props 契约；字幕重叠/阅读速度/事件超 duration lint；TL.selfXpName；可选模板装配；autoSchedule：type.times 相对偏移、beat focus 自动镜头、overlap 重叠；测试 21 项、CI 8/8。
@@ -110,6 +111,11 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 
 - `kind`: `key`（`pool`: `letter` 字母键 / `long` 空格·回车·退格）、`mouse`、`qq_msg`、`qq_online`、`ai_tick`（已取消，不再生成）、`glitch`（附 `dur / whiteAt / blackAt / switchAt`）、`boot`（附 `dur`）、`heartbeat`（附 `dur / beats / interval / fadeFrom`）。C3 起这三个音效的时长/相位/次数全部以事件字段为准，`audio.py` 不再写死样片的绝对时间。
 - `audio.py` 只认这张表；随机样本轮换的 RNG 顺序由事件顺序固定（同一剧本 → 同一 `sfx.wav`）。键盘/鼠标的抽样顺序：direct keys → erase → enter → 搜狗 IME → 旧输入法字母 → 旧输入法选词 → 鼠标 → 其它。
+- **S2 扩展**：`sfx.meta` 现在是 `{ fps, duration, title, fadeOut, fadeUntil }` —— `duration` 决定输出 WAV 长度（`48kHz × duration × 2ch × 2byte`），`fadeOut → fadeUntil` 是写在混音最后的主音量线性淡出。除上面合成的 kind 外，还认：
+  - `ambient`：`{ kind:"ambient", at, dur, gain?, flavor?: "wind"|"rain"|"hiss", fadeIn?, fadeOut? }` 程序合成环境声；
+  - `bgm` / `voice` / `clip`：`{ kind:"bgm", at, src:"assets_audio_src/bgm.wav", gain?, fadeIn?, fadeOut?, loop?, dur? }` 外部音频（wav/mp3/ogg 等由 ffmpeg 解码为 48k 单声道，`loop:true` 时循环铺满 `dur`）；`src` 相对 `film/`。
+  - 这些新 kind 目前直接写进 `sfx_events.json`（或由编译器的 `otherEvents` 扩展）——还没有对应的 beat 动作。
+- `python film/tools/audio.py [--events <sfx_events.json>] [--out <wav>]`；默认读 `film/out/compiled/sfx_events.json`、写 `film/out/sfx.wav`。
 - 改画面时间后 `audio.py` 跑一遍；只改音效可用 ffmpeg `-c:v copy` 换音轨（见 `film/README.md`）。
 
 ## 镜头 camera（缩放 / 平移 / 聚焦）
@@ -165,7 +171,7 @@ node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
 3. **鼠标坐标仍是手写像素**（`cursor` 关键帧）；`click.target` 只决定 T 字段与音效，不负责把光标移过去。→ 下一步做 **锚点寻址**。
 4. **动作只覆盖已拍 60 秒**：新界面（XP 图片查看器、浏览器网页、QQ 群聊、记事本、视频播放器、相册网页…）还没有模板和动作；ToDesk 嵌套、KOOK 更没做。
 5. **部分固定槽位**：`gpt_reply` ≤ 2 段、`typing_indicator` ≤ 2 段；超过会被校验拦截（旧字段 `reply1/reply2`、`typingInd1/typingInd2` 只保留前两段）。`toast` / `online` / `world_switch` 已数组化（`TL.toasts` / `TL.onlineEvents` / `TL.worldSwitches`），可写多条。
-6. **音效合成器已参数化（v1.17）**：`glitch / boot / heartbeat` 的时长、相位、心跳次数与渐入由 `sfx_events.json` 事件字段驱动；基础音色（23Hz 门控、泛音频点、双拍心跳频点）仍是代码里的固定设计。
+6. **音轨（S2 后）**：时长/输出/全片淡出由 `sfx.meta` 与 CLI 决定；`ambient` 可合成环境声，`bgm/voice/clip` 可挂外部音频（需自备素材，经 ffmpeg 解码；没有内置 BGM/旁白素材）。基础音色（23Hz 门控、泛音频点、双拍心跳频点）仍是代码里的固定设计；新 kind 还没有对应的 beat 动作。
 7. **没做给豆包的自动修复回路**：`make.mjs` 会把中文错误打在控制台，可以把它原样回传给模型让它改；自动循环/重试还没包起来。
 8. **镜头只会“整屏缩放+平移”**：没有景深/模糊、没有多镜头叠化；`focus` 只能选内置锚点（不能写任意选择器/像素坐标）；焦点被夹边后不保证居中。
 

@@ -1,6 +1,7 @@
 // 引擎 MVP 回归测试：node film/engine/test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -383,6 +384,75 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   assert.equal(rep.ok, true);
   assert.deepEqual(rep.errors, []);
   ok('S1 最小新故事：只有 subtitle + fade 也能过 make --check（不再被样片固定动作清单拦住）');
+}
+
+// 16) S2：audio.py 通用化（时长/输出由事件表 meta 决定；环境声 / 外部片段 / 全片淡出；ep01 音频 golden）
+{
+  assert.equal(sfx.meta.duration, 60);
+  assert.equal(sfx.meta.fadeOut, 58.9);
+  assert.equal(sfx.meta.fadeUntil, 59.85);
+  const mini = JSON.parse(fs.readFileSync(path.join(d, 'tests', 'fixtures', 'minimal_story.json'), 'utf8'));
+  const cmini = compileStory(mini);
+  assert.equal(cmini.sfx.meta.duration, 6);
+  assert.equal(cmini.sfx.meta.fadeOut, 5);
+  assert.equal(cmini.sfx.meta.fadeUntil, 5.8);
+  ok('S2 sfx meta：duration / fadeOut / fadeUntil 来自剧本（ep01: 60s, 58.9→59.85；minimal: 6s, 5→5.8）');
+
+  const py = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  const audioPath = path.join(d, '..', 'tools', 'audio.py').split(path.sep).join('/');
+  const bankDir = path.join(d, '..', 'assets_audio_src', 'user_keys');
+  const sampleWav = path.join(bankDir, fs.readdirSync(bankDir).find(f => f.endsWith('.wav'))).split(path.sep).join('/');
+  const pySrc = [
+    'import importlib.util, numpy as np',
+    'spec = importlib.util.spec_from_file_location("film_audio", ' + JSON.stringify(audioPath) + ')',
+    'm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)',
+    'SR = m.SR',
+    'rain = m.make_ambient(1.2, "rain", 0.1, 0.2); wind = m.make_ambient(1.2, "wind", 0.0, 0.0); hiss = m.make_ambient(0.3, "hiss", 0.0, 0.0)',
+    'assert len(rain) == int(1.2 * SR) and len(wind) == int(1.2 * SR) and len(hiss) == int(0.3 * SR)',
+    'assert not np.array_equal(rain, wind) and rain[0] == 0.0 and float(np.abs(rain[-1])) < 1e-4',
+    'p = np.ones(SR, dtype=np.float32)',
+    'f = m.apply_master_fade(p, 1.0, 0.5, 0.8)',
+    'assert f[0] == 1.0 and abs(float(f[int(0.65 * SR)]) - 0.5) < 0.01 and f[-1] == 0.0',
+    'assert m.apply_master_fade(p, 1.0, None, None) is p',
+    'c = m.shape_clip(np.ones(4800, dtype=np.float32) * 0.5, gain=0.5, fade_in=0.05, fade_out=0.05, loop=True, dur=0.2)',
+    'assert len(c) == int(0.2 * SR) and c[0] == 0.0 and c[-1] == 0.0',
+    'assert np.allclose(c[3000:6000], 0.25)',
+    'clip = m.load_clip(' + JSON.stringify(sampleWav) + ')',
+    'assert len(clip) > 0 and clip.dtype == np.float32',
+    'print("AUDIO_GENERIC_OK")',
+  ].join('\n');
+  const pr = spawnSync(py, ['-X', 'utf8', '-c', pySrc], { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+  assert.equal(pr.status, 0, 'audio.py 通用函数检查失败: ' + (pr.error ? pr.error.message : (pr.stderr || pr.stdout)));
+  assert.ok(String(pr.stdout).includes('AUDIO_GENERIC_OK'));
+  ok('S2 audio.py 函数：make_ambient（rain/wind/hiss）、shape_clip（循环/淡入淡出）、apply_master_fade、load_clip（ffmpeg 解码真实样本）');
+
+  const tmpDir = fs.mkdtempSync(path.join(d, '..', 'out', 'test-s2-'));
+  try {
+    const evPath = path.join(tmpDir, 'events.json');
+    const wavPath = path.join(tmpDir, 'mini.wav');
+    fs.writeFileSync(evPath, JSON.stringify({ meta: { duration: 1.5, fadeOut: 1.0, fadeUntil: 1.4 }, events: [
+      { kind: 'ambient', at: 0, dur: 0.6, gain: 0.2, flavor: 'rain', fadeIn: 0.05, fadeOut: 0.05 },
+      { kind: 'boot', at: 0.2, gain: 0.3, dur: 0.8 },
+    ] }));
+    const ar = spawnSync(py, ['-X', 'utf8', path.join(d, '..', 'tools', 'audio.py'), '--events', evPath, '--out', wavPath], { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+    assert.equal(ar.status, 0, (ar.stderr || '') + (ar.stdout || ''));
+    const wb = fs.readFileSync(wavPath);
+    assert.equal(wb.toString('ascii', 0, 4), 'RIFF');
+    const sr = wb.readUInt32LE(24), ch = wb.readUInt16LE(22), dataSize = wb.readUInt32LE(40);
+    assert.equal(sr, 48000); assert.equal(ch, 2);
+    assert.equal(dataSize / (ch * 2), Math.round(1.5 * 48000));
+    ok('S2 audio.py --events/--out：WAV 时长由 meta.duration 决定（1.5s 临时事件表 → 72000 帧），ambient + boot 参与合成');
+
+    const epWav = path.join(tmpDir, 'ep01.wav');
+    const er = spawnSync(py, ['-X', 'utf8', path.join(d, '..', 'tools', 'audio.py'), '--out', epWav], { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+    assert.equal(er.status, 0, (er.stderr || '') + (er.stdout || ''));
+    const hash = crypto.createHash('sha256').update(fs.readFileSync(epWav)).digest('hex');
+    const expected = fs.readFileSync(path.join(d, 'tests', 'expected_sfx_sha256.txt'), 'utf8').trim().split(/\s+/)[0];
+    assert.equal(hash, expected, 'ep01 sfx.wav 与 golden 不一致：若有意改了音效/音频代码，请重跑 audio.py 并更新 engine/tests/expected_sfx_sha256.txt');
+    ok('S2 音频 golden：ep01 重合成结果与 expected_sfx_sha256.txt 一致（sha256 ' + hash.slice(0, 12) + '…）');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 }
 
 console.log(`\n全部通过：${n} 项`);

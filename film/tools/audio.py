@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""《离线十年》样片 · 程序合成音效轨（无旁白、无 BGM）。
-事件时间与 film/site/js/timeline.js 保持一致；BGM 由甲方后期提供（可单独合并）。
-输出：film/out/sfx.wav（44.1kHz / 16-bit / stereo）
+"""《离线十年》音轨合成器（事件表驱动，可扩展）。
+时长 / 事件来自 film/out/compiled/sfx_events.json（meta.duration 决定 WAV 长度，meta.fadeOut/fadeUntil 决定全片淡出）。
+支持：键盘/鼠标样本、QQ 提示、故障/开机/心跳、合成环境声（ambient）、外部音频片段 BGM/旁白（bgm / voice / clip，经 ffmpeg 解码）。
+用法：python film/tools/audio.py [--events <sfx_events.json>] [--out <wav 路径>]
+输出：默认 film/out/sfx.wav（48kHz / 16-bit / stereo）
 """
-import json, numpy as np, wave, os, math, re, random
+import json, shutil, subprocess, sys, numpy as np, wave, os, math, re, random
 
 SR = 48000
-DUR = 60.0
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILM = os.path.dirname(HERE)
 OUT = os.path.join(FILM, 'out', 'sfx.wav')
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
-mix = np.zeros(int(SR * DUR) + SR, dtype=np.float32)
-events = []          # (time, kind, gain)
+mix = np.zeros(0, dtype=np.float32)   # 由 main() 按 events meta.duration 分配
 
 
 def add(sig, t, gain=1.0):
@@ -181,23 +181,114 @@ def make_heartbeat(dur=6.0, beats=6, interval=0.95, fade_from=0.25):
     return out
 
 
+def make_ambient(dur, flavor='wind', fade_in=0.5, fade_out=0.5):
+    """程序合成环境声（不需要外部素材）：flavor = wind（低通风声）/ rain（高频沙沙）/ hiss（均匀底噪）。
+    dur 秒；fade_in / fade_out 秒。确定性 RNG（同参数 → 同波形）。"""
+    n = max(1, int(float(dur) * SR))
+    t = np.arange(n, dtype=np.float32) / SR
+    rng = np.random.default_rng(2025)
+    noise = rng.standard_normal(n).astype(np.float32)
+    if flavor == 'rain':
+        noise = np.concatenate([noise[0:1], np.diff(noise)]).astype(np.float32)   # 高频沙沙
+        gain = 0.16
+    elif flavor == 'wind':
+        k = max(1, int(0.02 * SR))
+        noise = np.convolve(noise, np.ones(k, dtype=np.float32) / k, mode='same').astype(np.float32)
+        noise *= (0.55 + 0.45 * np.sin(2 * np.pi * 0.11 * t + 0.7)).astype(np.float32)
+        gain = 0.9
+    else:
+        gain = 0.10
+    env = np.ones(n, dtype=np.float32)
+    if fade_in and fade_in > 0:
+        env *= np.clip(t / float(fade_in), 0, 1)
+    if fade_out and fade_out > 0:
+        env *= np.clip((float(dur) - t) / float(fade_out), 0, 1)
+    return (noise * env * gain).astype(np.float32)
+
+
+def _ffmpeg_path():
+    for cand in (os.path.join(HERE, 'bin', 'ffmpeg.exe'), os.path.join(HERE, 'bin', 'ffmpeg'), shutil.which('ffmpeg')):
+        if cand and os.path.exists(cand):
+            return cand
+    return None
+
+
+def load_clip(path):
+    """用 ffmpeg 把任意音频/视频文件解码为单声道 48k float32（wav / mp3 / ogg / m4a… 都行）。"""
+    if not os.path.exists(path):
+        raise SystemExit('音频素材不存在: ' + path)
+    ff = _ffmpeg_path()
+    if not ff:
+        raise SystemExit('找不到 ffmpeg（期望 film/tools/bin/ffmpeg.exe 或 PATH 里的 ffmpeg）')
+    r = subprocess.run([ff, '-v', 'error', '-i', path, '-f', 'f32le', '-acodec', 'pcm_f32le', '-ac', '1', '-ar', str(SR), '-'],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if r.returncode != 0:
+        raise SystemExit('ffmpeg 解码失败: ' + path + '\n' + r.stderr.decode('utf-8', 'replace')[:400])
+    return np.frombuffer(r.stdout, dtype=np.float32).copy()
+
+
+def shape_clip(sig, gain=1.0, fade_in=0.0, fade_out=0.0, loop=False, dur=None):
+    """片段整形：增益、淡入/淡出（秒）与可选循环铺满 dur 秒。返回 float32。"""
+    sig = np.asarray(sig, dtype=np.float32).copy()
+    if loop and dur is not None and len(sig) > 0:
+        need = int(float(dur) * SR)
+        if need > len(sig):
+            sig = np.tile(sig, int(np.ceil(need / len(sig))))[:need].astype(np.float32)
+    if fade_in and fade_in > 0:
+        k = min(len(sig), int(float(fade_in) * SR))
+        sig[:k] *= np.linspace(0.0, 1.0, k, dtype=np.float32)
+    if fade_out and fade_out > 0:
+        k = min(len(sig), int(float(fade_out) * SR))
+        sig[-k:] *= np.linspace(1.0, 0.0, k, dtype=np.float32)
+    return (sig * float(gain)).astype(np.float32)
+
+
+def apply_master_fade(sig, dur, fade_at=None, until=None):
+    """全片主音量淡出：从 fade_at（秒）线性降到 until（秒）为零；fade_at 为 None 时原样返回。"""
+    if fade_at is None:
+        return sig
+    t = np.arange(len(sig), dtype=np.float32) / SR
+    end = float(until) if until is not None else float(dur)
+    span = max(1e-6, end - float(fade_at))
+    k = np.clip((t - float(fade_at)) / span, 0.0, 1.0)
+    return (sig * (1.0 - k)).astype(np.float32)
+
+
 # ---------- 音效事件表：由引擎编译产出（film/engine/make.mjs → film/out/compiled/sfx_events.json） ----------
 # 事件类型：key（键盘，真实样本轮换）/ mouse（真实鼠标样本：按下+回弹）/ qq_msg / qq_online /
 #           ai_tick（旧版 GPT 流式轻响，兼容旧表）/ glitch（故障转场：dur / whiteAt / blackAt / switchAt）/
-#           boot（类 XP 开机：dur）/ heartbeat（心跳：dur / beats / interval / fadeFrom）
+#           boot（类 XP 开机：dur）/ heartbeat（心跳：dur / beats / interval / fadeFrom）/
+#           ambient（合成环境声：dur / flavor / fadeIn / fadeOut）/
+#           bgm / voice / clip（外部音频：src 相对 film/ 的路径，fadeIn / fadeOut / loop / dur）
 SFX_JSON = os.path.join(FILM, 'out', 'compiled', 'sfx_events.json')
 
 
-def load_events():
-    if not os.path.exists(SFX_JSON):
-        raise SystemExit('缺少 ' + SFX_JSON + '，请先运行：node film/engine/make.mjs')
-    with open(SFX_JSON, encoding='utf-8') as f:
-        return json.load(f)['events']
+def load_events(path=None):
+    p = path or SFX_JSON
+    if not os.path.exists(p):
+        raise SystemExit('缺少 ' + p + '，请先运行：node film/engine/make.mjs')
+    with open(p, encoding='utf-8') as f:
+        data = json.load(f)
+    return data.get('meta', {}), data.get('events', [])
 
 
-def main():
+def _cli_arg(name):
+    argv = sys.argv[1:]
+    if '--' + name in argv:
+        i = argv.index('--' + name)
+        return argv[i + 1] if i + 1 < len(argv) else None
+    return None
+
+
+def main(events_path=None, out_path=None):
     global mix
-    events = load_events()
+    events_path = events_path or _cli_arg('events') or SFX_JSON
+    out_path = out_path or _cli_arg('out') or OUT
+    meta, events = load_events(events_path)
+    dur = float(meta.get('duration') or 60.0)
+    if dur <= 0:
+        raise SystemExit('sfx meta.duration 必须为正数')
+    mix = np.zeros(int(SR * dur) + SR, dtype=np.float32)
     krng = random.Random(20261217)
     for ev in events:
         k = ev['kind']; tk = ev['at']; g = ev.get('gain', 1.0)
@@ -218,6 +309,14 @@ def main():
             add(make_boot(ev['dur']), tk, g)
         elif k == 'heartbeat':
             add(make_heartbeat(ev['dur'], ev['beats'], ev['interval'], ev['fadeFrom']), tk, g)
+        elif k == 'ambient':
+            add(make_ambient(ev.get('dur', dur - tk), ev.get('flavor', 'wind'), ev.get('fadeIn', 0.5), ev.get('fadeOut', 0.5)), tk, g)
+        elif k in ('bgm', 'voice', 'clip'):
+            src = ev['src']
+            full = src if os.path.isabs(src) else os.path.join(FILM, src)
+            sig = shape_clip(load_clip(full), gain=1.0, fade_in=ev.get('fadeIn', 0.0), fade_out=ev.get('fadeOut', 0.0),
+                             loop=bool(ev.get('loop')), dur=ev.get('dur', max(0.0, dur - tk)))
+            add(sig, tk, g)
         else:
             raise SystemExit('未知音效事件 kind: ' + k)
     print('user key samples:', len(KEY_BANK), ' mouse samples:', len(MOUSE_BANK))
@@ -228,15 +327,17 @@ def main():
     print('raw peak', peak)
     if peak > 0.9:
         mix *= 0.90 / peak
-    mix = mix[:int(SR * DUR)]
+    mix = mix[:int(SR * dur)]
+    mix = apply_master_fade(mix, dur, meta.get('fadeOut'), meta.get('fadeUntil'))
     stereo = np.stack([mix, mix], axis=1)
     pcm = (np.clip(stereo, -1, 1) * 32767).astype(np.int16)
-    with wave.open(OUT, 'wb') as w:
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    with wave.open(out_path, 'wb') as w:
         w.setnchannels(2)
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes(pcm.tobytes())
-    print('wrote', OUT, 'dur', DUR, 'events', len(events))
+    print('wrote', out_path, 'dur', dur, 'events', len(events))
     for e in events[:6]:
         print(e)
 

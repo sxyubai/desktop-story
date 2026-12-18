@@ -345,6 +345,10 @@ export function compileStory(story) {
 
   return {
     timeline: TL,
-    sfx: { meta: { fps, duration, title: meta.title || '' }, events: sfxEvents }
+    sfx: { meta: {
+      fps, duration, title: meta.title || '',
+      /* S2：音轨合成器按这里的时长/全片淡出来切 WAV 与收尾（无 fade 时为 null） */
+      fadeOut: TL.T.fadeOut ?? null, fadeUntil: TL.T.fadeUntil ?? null,
+    }, events: sfxEvents }
   };
 }
