@@ -118,15 +118,17 @@
     return out;
   }
 
-  /* ---- 自动鼠标寻址：click 的 target 决定坐标（模板注册表 CLICK_POINTS）；无需再写 cursor 关键帧 ---- */
-  const CLICK_POINTS = (window.REG && window.REG.clickPoints) || { toast: [1704, 958], 'qq.input': [900, 830], 'gpt.input': [1085, 916], 'taskbar.qq': [1265, 1046], 'taskbar.gpt': [1169, 1046] };
+  /* ---- 自动鼠标寻址：click 的 target → 锚点名 → 启动时实测的 DOM 坐标（ANCHOR_POINTS） ---- */
+  const ANCHOR_POINTS = {};
+  const CLICK_ANCHORS = (window.REG && window.REG.clickAnchors) || { toast: 'toast', 'qq.input': 'qq.input', 'gpt.input': 'gpt.input', 'taskbar.qq': 'taskbar.qq', 'taskbar.gpt': 'taskbar.gpt' };
+  const CLICK_ANCHOR_SELECTORS = (window.REG && window.REG.clickAnchorSelectors) || { 'taskbar.gpt': '[data-anchor="taskbar.gpt"]', 'taskbar.qq': '[data-anchor="taskbar.qq"]' };
   function autoMouseAt(t) {
     const ev = TL.clickTargets || [];
     let prev = TL.cursorStart || [1240, 600];
     let prevT = null;
     for (let i = 0; i < ev.length; i++) {
       const e = ev[i];
-      const p = CLICK_POINTS[e.target] || prev;
+      const p = ANCHOR_POINTS[CLICK_ANCHORS[e.target]] || prev;
       const t0 = prevT == null ? e.at - 0.9 : Math.max(prevT + 0.05, e.at - 0.5);
       if (t < t0) break;
       if (t <= e.at) { const q = easeInOut((t - t0) / ((e.at - t0) || 1)); return [lerp(prev[0], p[0], q), lerp(prev[1], p[1], q)]; }
@@ -156,15 +158,22 @@
 
   function anchorPoint(name) {
     if (!name || name === 'center') return [960, 540];
-    const sel = CAM_ANCHORS[name];
-    if (!sel) return [960, 540];
-    const el = document.querySelector(sel);
-    if (!el) return [960, 540];
-    const r = el.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) return [960, 540];
+    return ANCHOR_POINTS[name] || [960, 540];
+  }
+
+  /* 启动时量一次全部锚点（还没调 setTime，窗口处于默认显示状态；之后完全用缓存，不再每帧量 DOM） */
+  function measureAnchors() {
     const sr = stage.getBoundingClientRect();
     const k = sr.width / 1920 || 1;
-    return [((r.left + r.width / 2) - sr.left) / k, ((r.top + r.height / 2) - sr.top) / k];
+    const all = Object.assign({}, CAM_ANCHORS, CLICK_ANCHOR_SELECTORS);
+    for (const [name, sel] of Object.entries(all)) {
+      if (!sel) continue;
+      const el = document.querySelector(sel);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      ANCHOR_POINTS[name] = [((r.left + r.width / 2) - sr.left) / k, ((r.top + r.height / 2) - sr.top) / k];
+    }
   }
 
   function cameraAt(t) {
@@ -436,6 +445,7 @@
   window.__applyData = applyData;
   applyProps();
   applyData();
+  measureAnchors();
 
   /* ---- 预览 / 播放 ---- */
   const q = new URLSearchParams(location.search);

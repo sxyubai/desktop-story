@@ -18,27 +18,16 @@ window.REG = {
     "ime.modern": "#ime-modern",
     "ime.legacy": "#ime-legacy-cand"
   },
-  "clickPoints": {
-    "toast": [
-      1704,
-      958
-    ],
-    "qq.input": [
-      900,
-      830
-    ],
-    "gpt.input": [
-      1085,
-      916
-    ],
-    "taskbar.qq": [
-      1265,
-      1046
-    ],
-    "taskbar.gpt": [
-      1169,
-      1046
-    ]
+  "clickAnchors": {
+    "toast": "toast",
+    "qq.input": "qq.input",
+    "gpt.input": "gpt.input",
+    "taskbar.qq": "taskbar.qq",
+    "taskbar.gpt": "taskbar.gpt"
+  },
+  "clickAnchorSelectors": {
+    "taskbar.gpt": "[data-anchor=\"taskbar.gpt\"]",
+    "taskbar.qq": "[data-anchor=\"taskbar.qq\"]"
   },
   "props": {
     "toast.title": "陈屿",

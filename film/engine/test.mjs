@@ -94,9 +94,9 @@ const reg = await import('./templates.mjs');
   const regsrc = fs.readFileSync(path.join(d, '..', 'site', 'js', 'registry.js'), 'utf8');
   const regObj = JSON.parse(regsrc.slice(regsrc.indexOf('{'), regsrc.lastIndexOf('}') + 1));
   assert.deepEqual(Object.keys(regObj.anchors).sort(), [...reg.ANCHOR_NAMES].sort());
-  for (const k of Object.keys(reg.CLICK_POINTS)) assert.deepEqual(regObj.clickPoints[k], reg.CLICK_POINTS[k]);
+  for (const k of Object.keys(reg.CLICK_ANCHORS)) assert.deepEqual(regObj.clickAnchors[k], reg.CLICK_ANCHORS[k]);
   assert.equal(regObj.props['toast.title'], '陈屿');
-  ok('registry.js 与 templates.mjs 同步：' + reg.ANCHOR_NAMES.length + ' 个镜头锚点 + ' + Object.keys(reg.CLICK_POINTS).length + ' 个点击锚点 + ' + Object.keys(regObj.props).length + ' props');
+  ok('registry.js 与 templates.mjs 同步：' + reg.ANCHOR_NAMES.length + ' 个镜头锚点 + ' + Object.keys(reg.CLICK_ANCHORS).length + ' 个点击锚点 + ' + Object.keys(regObj.props).length + ' props');
 }
 assert.equal(timeline.autoCursor, true);
 assert.equal(timeline.mouse.length, 0);

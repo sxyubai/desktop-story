@@ -2,11 +2,11 @@
 // 给 AI 写的故事做"写前检查"：动作白名单、字段、时间范围、引用、长度估算。
 // 返回 { ok, errors, warnings }，错误文案尽量写成人话。
 
-import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_POINTS, TEMPLATES } from './templates.mjs';
+import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_ANCHORS, TEMPLATES } from './templates.mjs';
 
 export const ACTS = ['subtitle', 'type', 'send', 'ime', 'gpt_reply', 'gpt_think', 'toast', 'online', 'msg', 'typing_indicator', 'click', 'open', 'world_switch', 'fade', 'heartbeat', 'window_drag'];
 export const WINDOW_KEYS = ['gpt.window', 'qq.window', 'xp.chat', 'xp.panel'];
-export const CLICK_TARGETS = Object.keys(CLICK_POINTS);
+export const CLICK_TARGETS = Object.keys(CLICK_ANCHORS);
 export const OPEN_APPS = ['qq', 'gpt', 'qq2009', 'qq2009.chat'];
 export const CAMERA_FOCUS = Object.keys(ANCHOR_SELECTORS);
 

@@ -94,7 +94,8 @@ export const PROP_DEFAULTS = {
 export const ANCHOR_SELECTORS = {"center": null, "toast": "#w11-toast", "gpt.window": "#gpt-window", "gpt.compose": ".gpt-compose", "gpt.input": ".gpt-input", "gpt.thread": ".gpt-thread", "qq.window": "#qq-modern", "qq.compose": ".qqm-compose", "qq.input": ".qqm-input", "qq.messages": ".qqm-msgs", "xp.chat": "#qq-chat", "xp.chatlog": ".qqc-log", "xp.chatinput": ".qqc-input", "xp.panel": "#qq-panel", "ime.modern": "#ime-modern", "ime.legacy": "#ime-legacy-cand"};
 export const ANCHOR_NAMES = Object.keys(ANCHOR_SELECTORS);
 
-export const CLICK_POINTS = {"toast": [1704, 958], "qq.input": [900, 830], "gpt.input": [1085, 916], "taskbar.qq": [1265, 1046], "taskbar.gpt": [1169, 1046]};
+export const CLICK_ANCHORS = {"toast": "toast", "qq.input": "qq.input", "gpt.input": "gpt.input", "taskbar.qq": "taskbar.qq", "taskbar.gpt": "taskbar.gpt"};
+export const CLICK_ANCHOR_SELECTORS = {"taskbar.gpt": "[data-anchor=\"taskbar.gpt\"]", "taskbar.qq": "[data-anchor=\"taskbar.qq\"]"};
 
 export const TEMPLATES = {
   "win11.desktop": { name: "Win11 桌面 + 任务栏", selector: "#world-w11", props: ["w11.icon.pc", "w11.icon.recycle", "w11.icon.backup", "w11.weather.temp", "w11.weather.cond", "w11.search"] },
