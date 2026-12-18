@@ -16,7 +16,7 @@
   const stage = $('stage'), w11 = $('world-w11'), xp = $('world-xp'), camera = $('camera');
   const toast = $('w11-toast'), qqm = $('qq-modern'), gptw = $('gpt-window');
   const state = $('qqm-state'), stateTxt = $('qqm-state-txt');
-  const msg1 = $('qqm-msg1'), msg2 = $('qqm-msg2'), typing = $('qqm-typing'), sessPrev = $('sess-prev');
+  const qqmList = $('qqm-list'), qqmMsgs = $('qqm-msgs'), sessPrev = $('sess-prev');
   const qqInputTxt = $('qqm-input-text'), qqCaret = $('qqm-caret'), qqSendBtn = $('qqm-sendbtn');
   const gptThread = $('gpt-thread'), gptInput = document.querySelector('.gpt-input');
   const gptInputTxt = $('gpt-input-text'), gptCaret = $('gpt-caret');
@@ -272,6 +272,34 @@
     return h;
   }
 
+  /* ---- 现代 QQ 通用消息流：TL.qqMsgs 数组（self=false 对方气泡、self=true 自己气泡）；画面不再依赖 msg1/qqSend2 静态两块 ---- */
+  function qqRowHTML(m) {
+    if (m.self) {
+      return '<div class="qqm-row self"><div class="qqm-col"><div class="qqm-bubble qqm-bubble-self">' + esc(m.text || '') + '</div></div>'
+        + '<div class="qqm-self-av">' + esc(TL.selfXpName || '北') + '</div></div>';
+    }
+    return '<div class="qqm-row other"><div class="av-chen av-48"></div><div class="qqm-col">'
+      + '<div class="qqm-sender">' + esc(m.from || '') + '</div><div class="qqm-bubble">' + esc(m.text || '') + '</div></div></div>';
+  }
+  function qqThreadHTML(t) {
+    const shown = [];
+    for (const m of (TL.qqMsgs || [])) if (t >= m.at) shown.push(m);
+    const typOn = (TL.typingIndicators || []).some((a) => t >= a[0] && t < a[1]);
+    let typPos = -1;
+    if (typOn) {
+      /* 「对方正在输入…」跟在最近一条对方消息之后（还没有对方消息就排最前）；样片保持 msg1 → typing → msg2 的旧顺序 */
+      typPos = 0;
+      for (let i = 0; i < shown.length; i++) if (!shown[i].self) typPos = i + 1;
+    }
+    const typHtml = '<div class="qqm-typing" id="qqm-typing"><span class="dots"><i></i><i></i><i></i></span><span data-prop="qq.typing">' + esc(PROPS['qq.typing'] || '对方正在输入…') + '</span></div>';
+    let h = '';
+    for (let i = 0; i <= shown.length; i++) {
+      if (i === typPos) h += typHtml;
+      if (i < shown.length) h += qqRowHTML(shown[i]);
+    }
+    return h;
+  }
+
   function subAt(t) {
     for (const s of TL.subs) {
       if (t >= s[0] && t <= s[1]) {
@@ -282,7 +310,7 @@
     return ['', 0];
   }
 
-  let lastThread = null, lastLog = null, lastImeKey = null;
+  let lastThread = null, lastLog = null, lastImeKey = null, lastQqThread = null;
   let jitterEl = null;   // 上一次被故障抖动写过内联样式的世界元素（切换/结束后要清掉）
 
   function setTime(t) {
@@ -394,11 +422,12 @@
     state.classList.toggle('online', online);
     stateTxt.textContent = online ? (PROPS['qq.online'] || '在线') : (PROPS['qq.offline'] || '离线');
 
-    msg1.style.display = (t >= TL.msg1) ? 'flex' : 'none';
-    msg2.style.display = (t >= TL.qqSend2) ? 'flex' : 'none';
-    const typOn = (TL.typingIndicators || []).some((a) => t >= a[0] && t < a[1]);
-    typing.style.display = typOn ? 'flex' : 'none';
-    sessPrev.textContent = t >= TL.qqSend2 ? (PROPS['qq.reply'] || '陈屿？') : (t >= TL.msg1 ? (PROPS['qq.firstMsg'] || '北哥，在吗。') : '…');
+    const qqh = qqThreadHTML(t);
+    if (qqh !== lastQqThread) { qqmList.innerHTML = qqh; lastQqThread = qqh; }
+    qqmMsgs.scrollTop = qqmMsgs.scrollHeight;
+    let lastQm = null;
+    for (const m of (TL.qqMsgs || [])) if (t >= m.at) lastQm = m;
+    sessPrev.textContent = lastQm ? (lastQm.text || '') : '…';
 
     const qText = typingText('qq', t);
     qqInputTxt.textContent = qText;

@@ -80,9 +80,9 @@ ok('validateStory：坏镜头（zoom/focus 越界）被拦截');
 
 // 6) props（模板文字数据化）与字幕自动时长
 assert.equal(timeline.props['toast.title'], '陈屿');
-assert.equal(timeline.props['qq.reply'], '陈屿？');
-assert.equal(Object.keys(timeline.props).length, 89);
-ok('compileStory：89 个 props 进入 TL.props（模板 data-prop 绑定）');
+assert.equal(Object.keys(timeline.props).length, 87);
+assert.ok(!('qq.firstMsg' in timeline.props) && !('qq.reply' in timeline.props));
+ok('compileStory：87 个 props 进入 TL.props（已移除被通用消息流取代的 qq.firstMsg / qq.reply）');
 
 const reg = await import('./templates.mjs');
 {
@@ -203,6 +203,45 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   assert.equal(vt.ok, false);
   assert.ok(vt.errors.some(e => e.includes('world_switch.to')));
   ok('validateStory：world_switch.to 非 xp / w11 被拦截');
+}
+
+// 11) A1：现代 QQ 通用消息流（TL.qqMsgs 数据驱动，不再依赖 msg1/qqSend2 静态两块）
+{
+  assert.ok(Array.isArray(timeline.qqMsgs));
+  assert.deepEqual(timeline.qqMsgs, [
+    { at: 6.4, self: false, from: '陈屿', text: '北哥，在吗。' },
+    { at: 33.95, self: true, from: '北', text: '陈屿？' },
+  ]);
+  ok('QQ 通用消息流：ep01 编译出 2 条（陈屿 6.4s 来消息 + 自己在 33.95s 发送「陈屿？」）');
+
+  const qstory = {
+    meta: { fps: 25, duration: 30 },
+    cast: { bei: { name: '顾北', qqName: '北' } },
+    beats: [
+      { act: 'msg', chat: 'qq', at: 1, from: '陈屿', text: '在吗' },
+      { act: 'msg', chat: 'qq', at: 2, from: '陈屿', text: '在不在' },
+      { act: 'type', target: 'qq', at: 3, iv: 0.1, text: '在', eraseAt: 3.5 },
+      { act: 'type', target: 'qq', at: 4, iv: 0.1, text: '来了' },
+      { act: 'send', target: 'qq', at: 5 },
+      { act: 'ime', scheme: 'sogou', target: 'qq', at: 6, iv: 0.1, pinyin: 'hao', groups: ['hao'], showAt: 6.1, selectAt: 6.4, candidates: ['好'], commit: '好', tail: { at: 6.5, text: '！' }, end: 7 },
+      { act: 'send', target: 'qq', at: 7 },
+      { act: 'msg', chat: 'qq', at: 8, from: '陈屿', text: '等你' },
+      { act: 'msg', chat: 'qq', at: 9, from: '北', text: '自己写的消息不出提示音' },
+    ],
+  };
+  const vq = validateStory(qstory);
+  assert.equal(vq.ok, true, vq.errors.join('\n'));
+  const cq = compileStory(qstory);
+  assert.deepEqual(cq.timeline.qqMsgs, [
+    { at: 1, self: false, from: '陈屿', text: '在吗' },
+    { at: 2, self: false, from: '陈屿', text: '在不在' },
+    { at: 5, self: true, from: '北', text: '来了' },   // 被 eraseAt 清掉的「在」不算
+    { at: 7, self: true, from: '北', text: '好！' },   // ime.end == send.at：先读取发送、再清空
+    { at: 8, self: false, from: '陈屿', text: '等你' },
+    { at: 9, self: true, from: '北', text: '自己写的消息不出提示音' },
+  ]);
+  assert.equal(cq.sfx.events.filter(e => e.kind === 'qq_msg' && e.tag === 'qq_msg').length, 3);
+  ok('QQ 通用消息流：多条来消息 / 多次发送（草稿经 eraseAt 清空、输入法 commit+tail、end==send）/ 自己消息不出提示音');
 }
 
 console.log(`\n全部通过：${n} 项`);

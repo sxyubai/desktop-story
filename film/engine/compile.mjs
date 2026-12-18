@@ -72,6 +72,34 @@ export function autoSchedule(story) {
   return s;
 }
 
+/* 现代 QQ 输入框草稿模拟：把 type / ime(qq) 的上屏与 eraseAt / ime.end 清空按时间排序，
+ * 每次 send(qq) 时拍下输入框文本 —— 通用消息流据此生成一条「自己发的」气泡。
+ * 同刻顺序：上屏(append, 0) → send 读取(1) → 清空(clear, 2)，所以 end == send 时刻也能正确取到文本。 */
+function qqDraftAtSends(beats) {
+  const ev = [];
+  beats.forEach((b, i) => {
+    if (b.act === 'type' && b.target === 'qq') {
+      ev.push({ t: b.at, order: 0, seq: i, op: 'append', text: b.text });
+      if (b.eraseAt != null) ev.push({ t: b.eraseAt, order: 2, seq: i, op: 'clear' });
+    } else if (b.act === 'ime' && b.target === 'qq') {
+      ev.push({ t: b.selectAt, order: 0, seq: i, op: 'append', text: b.commit });
+      if (b.tail) ev.push({ t: b.tail.at, order: 0, seq: i, op: 'append', text: b.tail.text });
+      if (b.end != null) ev.push({ t: b.end, order: 2, seq: i, op: 'clear' });
+    } else if (b.act === 'send' && b.target === 'qq') {
+      ev.push({ t: b.at, order: 1, seq: i, op: 'send' });
+    }
+  });
+  ev.sort((a, b) => a.t - b.t || a.order - b.order || a.seq - b.seq);
+  let draft = '';
+  const sends = [];
+  for (const e of ev) {
+    if (e.op === 'append') draft += e.text;
+    else if (e.op === 'clear') draft = '';
+    else { sends.push({ at: e.t, text: draft }); draft = ''; }
+  }
+  return sends;
+}
+
 export function compileStory(story) {
   const meta = story.meta || {};
   const fps = meta.fps ?? 25;
@@ -92,6 +120,7 @@ export function compileStory(story) {
     gptReplies: [], gptThinks: [], gptSends: [], userTexts: [],
     onlineEvents: [],
     toasts: [],
+    qqMsgs: [],
     worldSwitches: [],
     theme: (story.meta && story.meta.theme) || 'dark',
     selfXpName,
@@ -124,6 +153,8 @@ export function compileStory(story) {
   const directKeys = [], eraseKeys = [], enterKeys = [], sogouKeys = [];
   const legacyLetterKeys = [], legacySpaceKeys = [], mouseEvents = [], otherEvents = [];
   let gptSends = 0, gptReplies = 0;
+  const qqSent = qqDraftAtSends(beats);
+  let qqSentIdx = 0;
 
   for (const b of beats) {
     const at = b.at;
@@ -157,6 +188,9 @@ export function compileStory(story) {
           else if (gptSends === 2) TL.send2 = at;
         } else if (b.target === 'qq') {
           TL.qqSend2 = at;
+          /* 现代 QQ 通用消息流：send 把输入框里已上屏的内容发成一条 self 气泡（输入为空则不发气泡） */
+          const sent = qqSent[qqSentIdx++];
+          if (sent && sent.text) TL.qqMsgs.push({ at, self: true, from: selfXpName, text: sent.text });
         }
         enterKeys.push({ kind: 'key', at, gain: 0.86, pool: 'long', tag: 'enter:' + b.target });
         break;
@@ -207,8 +241,10 @@ export function compileStory(story) {
         break;
       case 'msg': {
         if (b.chat === 'qq') {
+          const self = b.from === selfXpName;
           TL.msg1 = at;
-          otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'qq_msg' });
+          TL.qqMsgs.push({ at, self, from: b.from, text: b.text });
+          if (!self) otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'qq_msg' });
         } else {
           TL.xpMsgs.push([at, b.from, b.time, b.text]);
           if (b.from !== selfXpName) otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'xp_msg' });

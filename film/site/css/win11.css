@@ -116,6 +116,7 @@
 .qqm-more { font-size: 20px; color: #5a636e; line-height: 1; }
 
 .qqm-msgs { flex: 1; min-height: 0; overflow: hidden; padding: 18px 26px 10px; display: flex; flex-direction: column; }
+#qqm-list { display: flex; flex-direction: column; min-height: 0; }
 .qqm-daytime { align-self: center; font-size: 12px; color: #9aa3ad; margin-bottom: 16px; }
 .qqm-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
 .qqm-row.other { align-self: flex-start; }

@@ -494,6 +494,20 @@ window.TL = {
       "body": "北哥，在吗。"
     }
   ],
+  "qqMsgs": [
+    {
+      "at": 6.4,
+      "self": false,
+      "from": "陈屿",
+      "text": "北哥，在吗。"
+    },
+    {
+      "at": 33.95,
+      "self": true,
+      "from": "北",
+      "text": "陈屿？"
+    }
+  ],
   "worldSwitches": [
     {
       "at": 36.5,
@@ -738,8 +752,6 @@ window.TL = {
     "toast.body": "北哥，在吗。",
     "qq.meName": "小北",
     "qq.contact": "陈屿",
-    "qq.firstMsg": "北哥，在吗。",
-    "qq.reply": "陈屿？",
     "gpt.title": "旧硬盘恢复",
     "gpt.project": "小北的资料",
     "gpt.userName": "小北",

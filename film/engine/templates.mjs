@@ -4,8 +4,6 @@ export const PROP_DEFAULTS = {
   "toast.body": "北哥，在吗。",
   "qq.meName": "小北",
   "qq.contact": "陈屿",
-  "qq.firstMsg": "北哥，在吗。",
-  "qq.reply": "陈屿？",
   "gpt.title": "旧硬盘恢复",
   "gpt.project": "小北的资料",
   "gpt.userName": "小北",
@@ -100,7 +98,7 @@ export const CLICK_ANCHOR_SELECTORS = {"taskbar.gpt": "[data-anchor=\"taskbar.gp
 export const TEMPLATES = {
   "win11.desktop": { name: "Win11 桌面 + 任务栏", selector: "#world-w11", props: ["w11.icon.pc", "w11.icon.recycle", "w11.icon.backup", "w11.weather.temp", "w11.weather.cond", "w11.search"] },
   "win11.toast": { name: "现代 QQ 通知", selector: "#w11-toast", props: ["toast.title", "toast.body"] },
-  "win11.qq": { name: "现代 QQ 窗口", selector: "#qq-modern", props: ["qq.meName", "qq.contact", "qq.firstMsg", "qq.reply", "qq.search", "qq.time", "qq.daytime", "qq.typing", "qq.send", "qq.online", "qq.offline", "qq.s2.name", "qq.s2.time", "qq.s2.prev", "qq.s3.name", "qq.s3.time", "qq.s3.prev", "qq.s4.name", "qq.s4.time", "qq.s4.prev", "qq.s5.name", "qq.s5.time", "qq.s5.prev"] },
+  "win11.qq": { name: "现代 QQ 窗口", selector: "#qq-modern", props: ["qq.meName", "qq.contact", "qq.search", "qq.time", "qq.daytime", "qq.typing", "qq.send", "qq.online", "qq.offline", "qq.s2.name", "qq.s2.time", "qq.s2.prev", "qq.s3.name", "qq.s3.time", "qq.s3.prev", "qq.s4.name", "qq.s4.time", "qq.s4.prev", "qq.s5.name", "qq.s5.time", "qq.s5.prev"] },
   "win11.gpt": { name: "ChatGPT 窗口", selector: "#gpt-window", props: ["gpt.title", "gpt.project", "gpt.userName", "gpt.newchat", "gpt.nav.search", "gpt.nav.images", "gpt.nav.library", "gpt.nav.projects", "gpt.nav.scheduled", "gpt.nav.apps", "gpt.sec.projects", "gpt.sec.recent", "gpt.recent1", "gpt.recent1.date", "gpt.recent2", "gpt.recent2.date", "gpt.recent3", "gpt.recent3.date", "gpt.recent4", "gpt.recent4.date", "gpt.placeholder", "gpt.thinking", "gpt.thought"] },
   "xp.desktop": { name: "XP 桌面 + 任务栏", selector: "#world-xp", props: ["xp.icon.album", "xp.task1", "xp.chatTitle"] },
   "xp.qq-panel": { name: "QQ2009 主面板", selector: "#qq-panel", props: ["xp.nick", "xp.sign", "xp.tab.friends", "xp.group.friends", "xp.group.mid", "xp.group.family", "xp.group.strangers", "xp.friend1", "xp.friend2", "xp.friend3", "xp.friend4", "xp.friend5", "xp.friend6", "xp.friend7", "xp.friend8", "xp.friend9", "xp.btn.contacts", "xp.btn.groups", "xp.btn.recent"] },
@@ -109,7 +107,7 @@ export const TEMPLATES = {
   "ime.legacy": { name: "XP 老式输入法", selector: "#ime-legacy-cand", props: [] },
 };
 
-export const JS_PROP_KEYS = ["qq.online", "qq.offline", "gpt.placeholder", "gpt.thinking", "gpt.thought"];
+export const JS_PROP_KEYS = ["qq.online", "qq.offline", "qq.typing", "gpt.placeholder", "gpt.thinking", "gpt.thought"];
 
 export const LIST_KEYS = ["qq.sessions", "xp.friends"];
 export const IMAGE_KEYS = ["toast.avatar", "win11.wall", "xp.wall"];
