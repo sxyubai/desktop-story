@@ -72,6 +72,10 @@ const missingProps = [...new Set(htmlProps.filter(k => !(k in PROP_DEFAULTS)))];
 if (missingProps.length) addErrors(missingProps.map(k => `模板里 data-prop="${k}" 未在 PROP_DEFAULTS / TEMPLATES 登记`));
 const unusedProps = Object.keys(PROP_DEFAULTS).filter(k => !htmlProps.includes(k) && !JS_PROP_KEYS.includes(k));
 if (unusedProps.length) addWarnings(['PROP_DEFAULTS 里这些键在 HTML 中没有对应节点: ' + unusedProps.join(', ')]);
+/* B2：story.images 指向的文件必须存在（相对 film/site） */
+for (const [k, v] of Object.entries(story.images || {})) {
+  if (typeof v === 'string' && v && !fs.existsSync(path.join(filmDir, 'site', v))) addErrors([`images["${k}"] 指向的文件不存在：site/${v}`]);
+}
 for (const [id, t] of Object.entries(TEMPLATES)) {
   if (t.selector && !html.includes(t.selector.replace(/^[.#]/, ''))) addWarnings([`模板 ${id} 的 selector ${t.selector} 在 HTML 里找不到`]);
 }
