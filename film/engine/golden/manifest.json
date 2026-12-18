@@ -1,0 +1,54 @@
+{
+  "tool": "film/engine/ci.mjs --update",
+  "updatedAt": "2026-12-18T13:34:20.305Z",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "defaults": {
+    "tolerance": 8,
+    "maxDiffRatio": 0.005
+  },
+  "frames": [
+    {
+      "time": 1,
+      "file": "shot_1.png",
+      "note": "Win11 深色桌面（win11.desktop）"
+    },
+    {
+      "time": 3.4,
+      "file": "shot_3_4.png",
+      "note": "QQ 通知 + 底部字幕（win11.toast）"
+    },
+    {
+      "time": 7,
+      "file": "shot_7.png",
+      "note": "现代 QQ 聊天窗口 + 输入「？」（win11.qq）"
+    },
+    {
+      "time": 9.5,
+      "file": "shot_9_5.png",
+      "note": "GPT 逐词输入、镜头推近 1.5×（win11.gpt + ime.modern 上屏态）"
+    },
+    {
+      "time": 16.9,
+      "file": "shot_16_9.png",
+      "note": "GPT 回复流式中（win11.gpt）"
+    },
+    {
+      "time": 22.6,
+      "file": "shot_22_6.png",
+      "note": "「离线消息」搜狗候选条、镜头推近 1.6×（win11.gpt + ime.modern）"
+    },
+    {
+      "time": 39,
+      "file": "shot_39.png",
+      "note": "QQ2009 桌面：聊天窗 + 好友面板全景（xp.desktop / xp.qq-chat / xp.qq-panel）"
+    },
+    {
+      "time": 53.3,
+      "file": "shot_53_3.png",
+      "note": "QQ2009 聊天 + 老式输入法候选条（xp.qq-chat + ime.legacy）"
+    }
+  ]
+}
