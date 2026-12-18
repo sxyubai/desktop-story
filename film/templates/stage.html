@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>离线十年 · 第一集《你在吗》样片</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/win11.css">
+<link rel="stylesheet" href="css/gpt.css">
+<link rel="stylesheet" href="css/xp.css">
+<link rel="stylesheet" href="css/ime.css">
+<link rel="stylesheet" href="css/dark.css">
+</head>
+<body>
+<div id="stage">
+  <!-- 镜头层：世界 + 光标 都在这里，可整体缩放/平移（#camera 由 app.js 设置 transform） -->
+  <div id="camera">
+
+  <!-- ===================== 现代线：Windows 11 ===================== -->
+  <div id="world-w11" class="world">
+  {{win11.desktop}}
+  {{win11.toast}}
+  {{win11.qq}}
+  {{win11.gpt}}
+  {{ime.modern}}
+</div>
+
+  <!-- ===================== 旧线：Windows XP ===================== -->
+  <div id="world-xp" class="world">
+  {{xp.desktop}}
+  {{xp.qq-panel}}
+  {{xp.qq-chat}}
+  {{ime.legacy}}
+</div>
+
+  <!-- 光标（在镜头层内，随镜头一起缩放移动） -->
+  <div id="cursor">
+    <svg viewBox="0 0 32 32" width="30" height="30"><path d="M4 2 L4 25 L10.5 19.5 L14.5 28 L18.5 26 L14.5 18 L23 18 Z" fill="#fff" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  </div>
+  </div><!-- /#camera -->
+
+  <!-- ===================== 效果层 ===================== -->
+  <canvas id="fx-noise" width="480" height="270"></canvas>
+  <div id="fx-scan"></div>
+  <div id="fx-flash"></div>
+  <div id="blackout"></div>
+  <div id="subtitle"></div>
+</div>
+<script src="js/registry.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

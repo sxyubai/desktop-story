@@ -1,0 +1,139 @@
+/* ============ 现代线：Windows 11 浅色桌面 ============ */
+.w11-wall {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  background: url(../assets/w11_wallpaper.jpg) center center / cover no-repeat;
+}
+.w11-wall::after {
+  content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  background: linear-gradient(180deg, rgba(206, 225, 246, .42), rgba(224, 236, 250, .30) 55%, rgba(205, 224, 244, .25));
+}
+
+/* 桌面图标 */
+.w11-icons { position: absolute; left: 6px; top: 10px; width: 156px; display: flex; flex-direction: column; align-items: center; }
+.w11-icon { width: 156px; height: 128px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 6px; }
+.w11-icon img { height: 46px; width: auto; max-width: 64px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
+.w11-icon span {
+  font-size: 14px; line-height: 1.25; color: #fff; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 5px rgba(0, 0, 0, .55);
+}
+
+/* 任务栏 */
+.w11-taskbar {
+  position: absolute; left: 0; bottom: 0; width: 1920px; height: 64px; z-index: 100;
+  background: linear-gradient(180deg, rgba(244, 247, 252, .88), rgba(232, 239, 247, .90));
+  backdrop-filter: blur(22px) saturate(1.4);
+  border-top: 1px solid rgba(255, 255, 255, .6);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, .07);
+  display: flex; align-items: center;
+}
+.w11-tb-left { position: absolute; left: 16px; top: 0; height: 64px; display: flex; align-items: center; gap: 8px; }
+.w11-weather-txt { font-size: 13.5px; line-height: 1.25; color: #222; }
+.w11-tb-center { position: absolute; left: 50%; top: 0; height: 64px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; }
+.tb-btn { width: 44px; height: 44px; border-radius: 8px; display: flex; align-items: center; justify-content: center; position: relative; }
+.tb-btn img { object-fit: contain; }
+.tb-btn.active { background: rgba(255, 255, 255, .68); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05); }
+.tb-btn.active::after { content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 16px; height: 3px; border-radius: 2px; background: #2b6fd8; }
+.tb-start { width: 40px; }
+.tb-search {
+  width: 258px; height: 36px; margin: 0 8px; padding: 0 14px;
+  background: rgba(255, 255, 255, .82); border-radius: 18px;
+  display: flex; align-items: center; gap: 8px; font-size: 15px; color: #4b5560;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05);
+}
+.w11-tb-right { position: absolute; right: 14px; top: 0; height: 64px; display: flex; align-items: center; gap: 11px; font-size: 14px; color: #222; }
+.tb-tray-ic { font-size: 14px; color: #333; }
+.w11-clock { text-align: right; font-size: 14px; line-height: 1.3; min-width: 92px; color: #1b1b1b; }
+
+/* QQ 通知（toast）——现代 QQ 提示框（浅色主题）：左上 小 logo+QQ，右上 … ✕；下方 圆形头像 + 昵称 + 内容 */
+.qq-toast {
+  position: absolute; right: 24px; bottom: 74px; width: 560px; height: 196px; z-index: 220;
+  background: #fafafa; border-radius: 16px;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .22), 0 2px 8px rgba(0, 0, 0, .10);
+  border: 1px solid #e6e6e6;
+  display: flex; flex-direction: column; padding: 15px 22px 18px 22px;
+  opacity: 0; color: #222;
+}
+.toast-top { display: flex; align-items: center; justify-content: space-between; height: 30px; }
+.toast-brand { display: flex; align-items: center; gap: 9px; font-size: 17px; color: #2b8fff; font-weight: 600; letter-spacing: .3px; }
+.toast-mini { display: block; width: 27px; height: 27px; flex: none; }
+.toast-ctl { display: flex; align-items: center; gap: 20px; color: #8b8b8b; line-height: 1; }
+.toast-dots { font-size: 20px; font-weight: 700; letter-spacing: -1px; }
+.toast-x { font-size: 21px; font-weight: 400; }
+.toast-row { display: flex; align-items: center; gap: 22px; margin-top: 14px; }
+.toast-av { width: 88px; height: 88px; border-radius: 50%; flex: none; background: url(../assets/avatars/chenyu.svg) center / cover no-repeat; }
+.toast-main { flex: 1; min-width: 0; }
+.toast-title { font-size: 21px; font-weight: 600; color: #111; margin-top: 0; line-height: 1.3; }
+.toast-body { font-size: 18px; color: #7a7a7a; margin-top: 2px; line-height: 1.35; }
+
+/* 现代 QQ 窗口 */
+.qqm {
+  position: absolute; left: 300px; top: 120px; width: 1320px; height: 800px; z-index: 210;
+  background: #fff; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 26px 64px rgba(0, 0, 0, .28), 0 4px 14px rgba(0, 0, 0, .14), 0 0 0 1px rgba(0, 0, 0, .07);
+  display: flex; flex-direction: column; opacity: 0;
+}
+.qqm-title { height: 50px; flex: none; background: #f3f5f8; border-bottom: 1px solid #e5e8ed; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px; }
+.qqm-me { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1c1f24; }
+.qqm-me-av { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #4c86ff, #2f63e0); color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+.qqm-me-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-left: 2px; }
+.qqm-winbtns { display: flex; align-items: center; }
+.qqm-winbtns span { width: 42px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #555; border-radius: 4px; }
+.qqm-body { flex: 1; display: flex; min-height: 0; }
+
+.qqm-rail { width: 62px; flex: none; background: #eceef2; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 0 12px; }
+.qqm-rail-av { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #4c86ff, #2f63e0); color: #fff; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+.qqm-rail-ic { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.qqm-rail-ic.active { background: #dfeaff; }
+
+.qqm-sessions { width: 286px; flex: none; background: #f7f8fa; border-right: 1px solid #e8eaee; padding: 12px 8px 8px; display: flex; flex-direction: column; gap: 2px; }
+.qqm-search { height: 34px; border-radius: 8px; background: #eceef2; display: flex; align-items: center; gap: 7px; padding: 0 10px; font-size: 13.5px; color: #8a93a0; margin-bottom: 8px; flex: none; }
+.sess { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 8px; height: 62px; }
+.sess.active { background: #e2ecfb; }
+.sess-main { flex: 1; min-width: 0; }
+.sess-top { display: flex; justify-content: space-between; align-items: center; }
+.sess-name { font-size: 14.5px; font-weight: 600; color: #16181c; }
+.sess-time { font-size: 11.5px; color: #98a0aa; }
+.sess-prev { font-size: 12.5px; color: #7c8692; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sess-av { width: 42px; height: 42px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 17px; font-weight: 600; }
+.sess-av-c { background: linear-gradient(135deg, #f58a9c, #e0607c); }
+.sess-av-b { background: linear-gradient(135deg, #7986fa, #5865e8); }
+.sess-av-d { background: linear-gradient(135deg, #f2a25c, #e07c30); }
+.sess-av-e { background: linear-gradient(135deg, #49c2a4, #2f9e84); }
+
+/* 陈屿头像（彩色 SVG，离线时灰度由 --chen-filter 控制） */
+.av-chen { width: 42px; height: 42px; border-radius: 10px; flex: none; background: url(../assets/avatars/chenyu.svg) center / cover no-repeat; filter: var(--chen-filter); }
+.av-chen.av-48 { width: 46px; height: 46px; border-radius: 50%; }
+
+.qqm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; }
+.qqm-head { height: 58px; flex: none; border-bottom: 1px solid #eef0f3; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
+.qqm-head-l { display: flex; align-items: baseline; gap: 10px; }
+.qqm-head-name { font-size: 17px; font-weight: 700; color: #14161a; }
+.qqm-head-state { font-size: 12.5px; color: #8a93a0; display: flex; align-items: center; gap: 5px; }
+.qqm-dot { width: 8px; height: 8px; border-radius: 50%; background: #b9c0c9; display: inline-block; }
+.qqm-head-state.online .qqm-dot { background: #22c55e; }
+.qqm-head-state.online { color: #1a9c4b; }
+.qqm-head-r { display: flex; align-items: center; gap: 20px; }
+.qqm-more { font-size: 20px; color: #5a636e; line-height: 1; }
+
+.qqm-msgs { flex: 1; min-height: 0; overflow: hidden; padding: 18px 26px 10px; display: flex; flex-direction: column; }
+.qqm-daytime { align-self: center; font-size: 12px; color: #9aa3ad; margin-bottom: 16px; }
+.qqm-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
+.qqm-row.other { align-self: flex-start; }
+.qqm-row.self { align-self: flex-end; margin-top: 6px; }
+.qqm-col { max-width: 70%; }
+.qqm-sender { font-size: 12px; color: #8a93a0; margin-bottom: 4px; }
+.qqm-bubble { display: inline-block; background: #f1f2f5; color: #14161a; font-size: 15px; line-height: 1.45; padding: 10px 14px; border-radius: 4px 14px 14px 14px; word-break: break-all; }
+.qqm-bubble-self { background: #0a94ff; color: #fff; border-radius: 14px 4px 14px 14px; }
+.qqm-self-av { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #4c86ff, #2f63e0); color: #fff; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: none; }
+.qqm-typing { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #8a93a0; margin: 0 0 12px 56px; }
+.qqm-typing .dots { display: inline-flex; gap: 3px; }
+.qqm-typing .dots i { width: 5px; height: 5px; border-radius: 50%; background: #a6afb9; display: inline-block; }
+
+.qqm-compose { flex: none; border-top: 1px solid #e8eaee; padding: 8px 22px 14px; background: #fff; }
+.qqm-tools { display: flex; align-items: center; gap: 16px; height: 30px; font-size: 17px; color: #66707a; }
+.qqm-tools-voice { margin-left: auto; }
+.qqm-input { height: 96px; font-size: 15.5px; color: #16181c; padding: 6px 2px; white-space: pre-wrap; line-height: 1.5; }
+.caret { display: inline-block; width: 2px; height: 20px; background: #111; vertical-align: -4px; margin-left: 1px; }
+.qqm-sendbar { display: flex; justify-content: flex-end; }
+.qqm-sendbtn { border: none; background: #e9edf3; color: #9aa3ad; font-size: 14px; padding: 7px 22px; border-radius: 6px; font-family: inherit; }
+.qqm-sendbtn.ready { background: #0a94ff; color: #fff; }

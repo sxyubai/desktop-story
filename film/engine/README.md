@@ -1,0 +1,172 @@
+# film/engine/ — 剧本引擎（MVP）
+
+> 2026-12-18 落地。目标：把「剧本 JSON（动作清单）」经校验、编译，产出画面时间轴与音效事件表，交给现有渲染管线出片。
+
+## 一句话
+
+```
+film/stories/ep01_first60.json   （人 / AI 写的动作清单）
+        │  validateStory()        错误/警告用中文，指出第几条 beat、怎么改
+        ▼
+    compileStory()
+        ├─▶ film/site/js/timeline.js            （app.js 读它：window.__setTime(t) 纯函数投影）
+        └─▶ film/out/compiled/sfx_events.json   （tools/audio.py 读它：合成 out/sfx.wav）
+```
+
+## 现在的状态（MVP 已跑通）
+
+- 已把**已拍 60 秒样片**从旧手写 `timeline.js` 反向抽成 `film/stories/ep01_first60.json`（52 个 beat）。
+- `make.mjs` 编译出的 timeline 与旧手写版**逐字段相等**（唯一新增 `T.fadeUntil`）。
+- sfx 事件 **115 条**（key 97 / mouse 6 / qq_msg 8 / qq_online 1 / glitch 1 / boot 1 / heartbeat 1）；`audio.py` 从事件表重合成 `out/sfx.wav`。2026-12-18 按主人反馈修订后：**AI 流式轻响取消（不再生成 ai_tick）**、打字放慢、旁白 15→4 条。
+- 渲染器未改；`app.js` 只把黑场结束时间从写死的 `59.85` 改为读 `T.fadeUntil`。
+- 冒烟：`shot.mjs --times 17.95,33.3` 截出来的两帧与编译前完全一致（文件字节数相同）。
+- 回归测试：`node film/engine/test.mjs` → **17 项全过**。
+- **引擎 v0.4（2026-12-19 晚）**：① **props 全量化**：89 个键 / 89 个 `data-prop` 节点（桌面图标/天气、现代 QQ 全部会话、ChatGPT 全部侧栏条目 + placeholder/thinking/thought、QQ2009 全部好友/分组/按钮/工具条、聊天窗工具条等）；② **模板注册表** `templates.mjs`：9 个模板组件（win11.desktop/toast/qq/gpt、xp.desktop/qq-panel/qq-chat、ime.modern/ime.legacy）+ `PROP_DEFAULTS` + `ANCHOR_NAMES` + `CLICK_POINTS`；校验器对未登记 props 键发警告，测试校验注册表与 app.js 同步；③ **自动鼠标寻址**：剧本省略 `cursor` → `autoCursor=true` + `clickTargets`；`app.js` 的 `autoMouseAt` 按 `click.target` → `CLICK_POINTS` 自动走位（起点 `cursorStart`，提前 0.5–0.9s easeInOut 到位）；④ GPT 流式稍快（reply1 16.70–20.30、reply2 23.93–30.28、think 26.13–27.58）；打字再放慢（iv .085，8.95→15.60，后续顺延；回复段压缩保持 60s）。
+- **2026-12-18 样片 v2 修订（按主人反馈）**：放慢打字（长句 8.95→11.45、搜狗字母 ×0.085/×0.11、老输入法 ×0.16）→ 后续时间整体重排；字幕 15→4 条；取消 AI 流式轻响；占位符「询问任何问题」只在未聚焦时显示、聚焦/有字后消失；QQ toast 重做为现代 QQ 提示框 · 浅色主题（左上小 logo+QQ、右上 … ✕、下方圆头像+昵称+内容）；XP 任务栏按钮顶部不再悬空、颜色变浅。回归测试 10 项全过。
+- **2026-12-19 引擎 v0.3（props 化）**：`story.props`（13 个键）→ `TL.props`；模板里 18 个文本节点加了 `data-prop="key"`，`app.js` 启动时 `applyProps()` 用 props 覆盖文字（`window.__applyProps()` 可手动重绑）。实测把 `props["toast.title"]` 改成「测试·陈屿」、`props["qq.contact"]` 改成「测试联系人」后，通知标题与现代 QQ 联系人名同步变化（见 `out/previews/props测试_改toast标题.png`）。另外：`subtitle` 的 `until` 现在可省略 → 编译器按字数自动估时长（每字 0.17s，夹在 1.4–4.2s；`dur` 优先）。测试 13 项全过。
+- **引擎 v1.1（2026-12-19）**：① **自动排时间 `autoSchedule`（flow 模式）**：`story.autoSchedule=true` 后 beat 可省略 `at`，编译器按「上一 beat 结束 + gap」顺序排程；自动派生 `subtitle.until`（按字数）、`ime.showAt/selectAt/tail.at/end`、`gpt_reply.segs`（可写字符串或 `{text,dur}`）、`gpt_think/typing_indicator.until`、`world_switch.fx`、`fade.until`；`meta.duration:"auto"` 自动向上取整。当前 ep01 仍是显式 `at`（精确控制）；`autoSchedule` 为可选模式。② **列表/图片 props**：`story.lists = { "qq.sessions":[…], "xp.friends":[…] }` → `TL.lists`，`app.js applyData()` 渲染 `#qqm-sessions-extra` / `#qqp-friends`（不再写死在模板里）；`story.images = { "toast.avatar", "win11.wall", "xp.wall" }` → `[data-image]` 节点（`<img>` 改 src，其它改 backgroundImage）。测试 **20 项全过**。
+- **引擎 v1.0 收尾（2026-12-19）**：**模板组件化落地** —— `film/templates/stage.html`（壳）+ 9 个模板片段 `film/templates/<id>.html`（win11.desktop / win11.toast / win11.qq / win11.gpt / xp.desktop / xp.qq-panel / xp.qq-chat / ime.modern / ime.legacy），`engine/build_stage.mjs` 按 `{{id}}` 占位符装配 → `film/site/index.html`（自动生成，别手改；改界面去改 `film/templates/*.html`）。`make.mjs` 先装配再体检：占位符没有注册/模板缺失 → 报错。**自动校验-修复回路** —— `node film/engine/loop.mjs --story <剧本> [--max N]`：调 `make --json` → 失败时写 `out/compiled/feedback.json` + `feedback.md`（逐条带 beats 定位）→ 若设置环境变量 `FIXER_CMD`（支持 `{story}` `{report}` 占位符，另有 STORY_FILE / FEEDBACK_JSON / FEEDBACK_MD）则自动调修复器再校验；通过后自动编译并清理 feedback。
+- **引擎 v0.5（2026-12-19）**：**单一来源** —— `templates.mjs` 的 `ANCHOR_SELECTORS` / `CLICK_POINTS` / `PROP_DEFAULTS` 由 `make.mjs` 生成 `site/js/registry.js`（`window.REG = {anchors, clickPoints, props}`），`app.js` 与 `validate.mjs` 都从注册表取（不再各处手抄）；`make` 新增**模板体检**：HTML 里的 `data-prop` 未登记 → 报错，`templates.mjs` 的 selector 在 HTML 找不到 / 登记了但没节点 → 警告；新增 `--json` 模式输出机器可读报告（`{ok, story, errors, warnings, info}`）——给豆包 / 自动校验-修复回路用。
+- **2026-12-19 v3 修订**：GPT 长句不再直接打中文——改成搜狗**逐词输入法**（10 个词 = 10 个 `ime` beat，拼音→候选→选词→下一个词；音效事件 115 条）；用户气泡文本由编译器派生为 `TL.userText1/2`，`gptThreadHTML` 改读它。QQ2009 聊天：自己昵称/时间绿色、别人蓝色（`qqc-meta.self`）；XP 任务栏快捷启动与窗口按钮之间加竖向分隔线；主面板/聊天窗向 QQ2008 参考界面靠拢（左栏图标、QQ好友条、无签名、蓝渐变标题）。
+- **镜头（camera）已支持**（2026-12-18 晚）：`story.camera` 关键帧 `{at, zoom, focus}` → `TL.camera`；`app.js` 按关键帧做 easeInOut 插值，自动测量 `focus` 锚点的位置并把该点移向画面中心（带边界夹取，不会露黑）；`#camera` 包住两个世界与光标，字幕/闪白/黑场在镜头外保持不动。样片已加 20 个镜头关键帧（打字/输入法时推近到 1.5–1.6×）。
+
+## 文件
+
+| 文件 | 作用 |
+| --- | --- |
+| `make.mjs` | 入口：校验 → 编译 → 写 `site/js/timeline.js` + `out/compiled/sfx_events.json`。选项：`--story <路径>`、`--check`（只校验）、`--out-timeline`、`--out-sfx` |
+| `validate.mjs` | `validateStory(story)` 校验（词表/字段/时间/长度）；`validateCompiled(tl)` 编译产后体检（缺字段 → 报缺哪个动作） |
+| `compile.mjs` | `compileStory(story)` → `{ timeline, sfx }`；`timeline` 形状 = 旧 `window.TL`；`sfx.events` = 音效事件表 |
+| `test.mjs` | 回归测试（样例通过、与旧时间轴深度相等、产物构成、坏剧本被拦截） |
+| `tests/expected_ep01_first60.json` | 旧手写时间轴快照（回归基准，不含旧 `sfx` 字段） |
+| `../stories/ep01_first60.json` | 60 秒样片的**剧本源**（以后改字幕/台词/时间改这里，不再手改 timeline.js） |
+
+## 用法（在 `桌面故事/` 目录下）
+
+```powershell
+node film\engine\make.mjs                    # 编译默认剧本 → site/js/timeline.js + out/compiled/sfx_events.json
+node film\engine\make.mjs --check            # 只校验、不写文件
+node film\engine\make.mjs --story film\stories\xxx.json
+node film\engine\test.mjs                    # 回归测试
+
+python film\tools\audio.py                   # 从 out/compiled/sfx_events.json 重合成 out/sfx.wav（画面没变时 remux 即可）
+node film\tools\shot.mjs --times 33.3        # 单帧验收
+node film\tools\render_parallel.mjs          # 整片重渲（约 150 秒）
+```
+
+> `film/site/js/timeline.js` 现在是**编译产物**（文件头写着 AUTO-GENERATED），别再手改；改 `film/stories/ep01_first60.json` 然后重跑 `make.mjs`。
+
+## 剧本 JSON 结构
+
+```json
+{
+  "meta": { "id": "ep01_first60", "title": "…", "fps": 25, "duration": 60 },
+  "cast": { "bei": {"name":"顾北"}, "chen": {"name":"陈屿"} },
+  "cursor": [[0, 1240, 600], [2.3, 1240, 600], …],   // 鼠标关键帧 [t, x, y]
+  "beats": [ { "act": "subtitle", "at": 0.5, "until": 3.0, "text": "…" }, … ]
+}
+```
+
+`beats` 按 `at`（秒）升序执行/编译；同一时刻保持书写顺序。`cast`、`meta.title` 目前只做登记（界面文案还没 props 化）。
+
+## 动作词表（beat.act）
+
+| act | 关键字段 | 作用 → 编译到 |
+| --- | --- | --- |
+| `subtitle` | `at, until, text` | 底部字幕 → `TL.subs` |
+| `type` | `target: qq\|gpt, at, iv, text, times?, eraseAt?` | 直接打字（不经过输入法）→ `TL.typing`；按 `iv` 或 `times` 逐键出真实键盘音效；`eraseAt` → `TL.eraseQQ1` + 退格声 |
+| `send` | `target: gpt\|qq, at` | 回车发送：gpt 第 1/2 次 → `send1/send2`，qq → `qqSend2`；出回车声 |
+| `ime` | `scheme: sogou\|legacy, target: gpt\|qq\|xpqq, at, iv, pinyin, groups, showAt, selectAt, candidates, commit, tail?, end?` | 输入法：拼音 → 候选 → 空格选词上屏 → `TL.ime`；自动出每个字母 + 空格/标点的键声（legacy 的状态条时刻自动取最早 legacy start） |
+| `gpt_reply` | `at, segs: [{t0,t1,text}]` | ChatGPT 流式回复第 1/2 段 → `reply1Start/reply1`、`reply2Start/reply2`；自动生成流式轻响 |
+| `gpt_think` | `at, until` | 中途「正在思考…」停顿 → `TL.think2b` |
+| `toast` | `at, title, body, app?` | QQ 通知 → `T.toastIn` + QQ 提示音（文字目前是装饰，模板里写死） |
+| `online` | `at, who` | 陈屿上线 → `T.chenOnline` / `TL.chenOnline` + 上线提示音 |
+| `msg` | `chat: qq\|qq2009, at, from, text, time?` | 现代 QQ 收到的消息 → `TL.msg1`；QQ2009 聊天记录 → `TL.xpMsgs`（`time` 形如 `19:47:08`）；`from≠北` 时配 QQ 提示音 |
+| `typing_indicator` | `at, until` | 「对方正在输入…」→ `TL.typingInd1/2` |
+| `click` | `at, target` | 鼠标点击：`toast`→`toastClick`；`qq.input`（第 1/2 次）→`qqClick/qqClick2`；`gpt.input`→`gptClick`；`taskbar.qq`→`qqBackClick`；`taskbar.gpt` 只出鼠标声。每次点击进 `TL.clicks` + 鼠标点击音效 |
+| `open` | `at, app: qq\|gpt\|qq2009\|qq2009.chat` | 窗口出现 → `T.qqOpen / gptOpen / panelIn / chatIn` |
+| `world_switch` | `at, to: "xp", fx: {glitchAt, whiteAt, blackAt, fullAt}` | 现代 → XP 的故障转场 → `T.xpOn/glitch/flashWhite/black/xpFull`；配 glitch + 开机和弦 |
+| `fade` | `at, until` | 结尾淡黑 → `T.fadeOut` / `T.fadeUntil` |
+| `heartbeat` | `at, gain?` | 心跳音效事件（默认 gain 0.30） |
+
+顶层 `cursor`: 鼠标关键帧 `[t, x, y]`，直接写入 `TL.mouse`；目前**仍是手写像素坐标**。
+
+## 音效事件表（`out/compiled/sfx_events.json`）
+
+```json
+{ "meta": { "fps": 25, "duration": 60, "title": "…" },
+  "events": [
+    { "kind": "key", "at": 7.0, "gain": 0.8, "pool": "letter", "tag": "type:qq" },
+    { "kind": "mouse", "at": 4.9, "gain": 0.72, "tag": "click:toast" },
+    { "kind": "qq_msg", "at": 2.6, "gain": 0.30, "tag": "toast" },
+    … ] }
+```
+
+- `kind`: `key`（`pool`: `letter` 字母键 / `long` 空格·回车·退格）、`mouse`、`qq_msg`、`qq_online`、`ai_tick`（已取消，不再生成）、`glitch`、`boot`、`heartbeat`。
+- `audio.py` 只认这张表；随机样本轮换的 RNG 顺序由事件顺序固定（同一剧本 → 同一 `sfx.wav`）。键盘/鼠标的抽样顺序：direct keys → erase → enter → 搜狗 IME → 旧输入法字母 → 旧输入法选词 → 鼠标 → 其它。
+- 改画面时间后 `audio.py` 跑一遍；只改音效可用 ffmpeg `-c:v copy` 换音轨（见 `film/README.md`）。
+
+## 镜头 camera（缩放 / 平移 / 聚焦）
+
+`story.camera` 是顶层数组（和 `cursor` 平级），元素 `{at, zoom, focus}`：
+
+```json
+"camera": [
+  { "at": 0, "zoom": 1, "focus": "center" },
+  { "at": 8.25, "zoom": 1, "focus": "center" },
+  { "at": 8.85, "zoom": 1.5, "focus": "gpt.compose" },
+  { "at": 11.75, "zoom": 1.5, "focus": "gpt.compose" },
+  { "at": 12.55, "zoom": 1, "focus": "center" }
+]
+```
+
+- 关键帧之间用 easeInOut 插值：`zoom` 在 0.8–3 之间（建议 1–2），`focus` 的**位置也参与插值**（从上一个锚点的位置平滑滑到下一个）。想“到点后停住”，就连续写两个一样的 `{zoom, focus}`（见样例）。
+- `focus` 可用锚点（`app.js` 的 `CAM_ANCHORS`，校验器同步白名单）：
+  `center`(960,540) / `toast` / `gpt.window` / `gpt.compose` / `gpt.input` / `gpt.thread` / `qq.window` / `qq.compose` / `qq.input` / `qq.messages` / `xp.chat` / `xp.chatlog` / `xp.chatinput` / `xp.panel` / `ime.modern` / `ime.legacy`。
+- 计算：`screen = translate(tx,ty) scale(z)`，让焦点 `(fx,fy)` 落向画面中心 `(960,540)`：`tx=960−z·fx`，`ty=540−z·fy`，并夹到画面边界 `tx∈[1920−1920z, 0]`、`ty∈[1080−1080z, 0]`（焦点靠边时优先不出黑边，焦点会被夹到可视范围边缘而不是居中）。
+- 每次 `__setTime(t)` 最后一步：先 `camera.style.transform='none'` → 量锚点（窗口显隐已更新，才量得准）→ 计算 → 设 transform。锚点隐藏/宽度为 0 时退回 `center`。
+- `#camera` 包着 `#world-w11`、`#world-xp` 和 `#cursor`；字幕 `#subtitle`、闪白 `#fx-flash`、黑场 `#blackout`、噪声 `#fx-scan/#fx-noise` 在镜头外，保持全屏不动。光标随镜头一起放大。
+- 没有 `camera` 字段 → `TL.camera=[]` → 默认 1 倍广角（等价旧行为）。
+- 样例镜头表（60s 样片，v2 修订后）：8.25→8.85 推近到 GPT 输入框 1.5×（8.95 开始打字）→ 11.75→12.55 拉回；18.35→18.85 推近 1.6×（18.80 搜狗拼音「离线消息」）→ 20.35→20.95 拉回；32.35→32.90 推近 QQ 输入区 1.5×（33.0 打字）→ 34.15→34.75 拉回（35.0 故障转场保持广角）；40.1→40.8 轻推 1.22× 到 QQ2009 聊天记录 → 52.4→53.0 推近到输入区 1.6×（53.0 老输入法）→ 54.6→55.35 拉回 → 广角收尾。
+
+## 模板 props（data-prop 绑定）
+
+`story.props` 是 `{ "key": "文字" }` 对象；`HTML` 里写 `<span data-prop="key">默认文字</span>`；`app.js` 启动时对每个 `[data-prop]` 用 `TL.props[key]` 覆盖 `textContent`。
+
+当前已绑定的 13 个键（对应 18 个 DOM 节点）：
+
+| key | 用在哪 |
+| --- | --- |
+| `toast.title` / `toast.body` | QQ 通知的昵称 / 内容 |
+| `qq.meName` | 现代 QQ 左上角「小北」 |
+| `qq.contact` | 现代 QQ：会话名、聊天抬头、发送者名 |
+| `qq.firstMsg` | 现代 QQ：会话预览、对方第一条气泡（动态预览也读它） |
+| `qq.reply` | 现代 QQ：自己回的那条气泡（动态预览也读它） |
+| `gpt.title` | ChatGPT 顶栏标题 + 侧栏选中项 |
+| `gpt.project` | ChatGPT 侧栏「小北的资料」 |
+| `gpt.userName` | ChatGPT 侧栏底部「小北」 |
+| `xp.chatTitle` | 任务栏窗口标签 + 聊天窗标题「与 陈屿 聊天中」 |
+| `xp.sign` | QQ2009 签名「离高考，还有 361 天」 |
+| `xp.friend1` | QQ2009 好友列表里的「陈屿」 |
+| `xp.infoLine` | 聊天窗信息条「陈屿：暑假还剩好多天 ^_^」 |
+
+仍写死在模板里、尚未 props 化的：ChatGPT 侧栏其余条目、现代 QQ 其他会话/侧栏、XP 好友列表其余名字与分组、XP 桌面图标名、各种 UI 工具条文字。
+
+## MVP 边界（还没做 / 已知限制）
+
+1. **仍然要写 `at` 时间**：没有「自动排时间」；`times` 逐键表是唯一的逐字节奏控制。
+2. **模板还是固定的**：`site/index.html` 的**结构**（窗口、布局、控件）仍是手写单页，只把 13 个文字键 props 化了；ChatGPT 侧栏其余条目、现代 QQ 其他会话、XP 好友列表其余名字、UI 工具条等仍写死。没有模板注册表，也不是新故事自动可用；`cast` / `title` 仍只登记。
+3. **鼠标坐标仍是手写像素**（`cursor` 关键帧）；`click.target` 只决定 T 字段与音效，不负责把光标移过去。→ 下一步做 **锚点寻址**。
+4. **动作只覆盖已拍 60 秒**：新界面（XP 图片查看器、浏览器网页、QQ 群聊、记事本、视频播放器、相册网页…）还没有模板和动作；ToDesk 嵌套、KOOK 更没做。
+5. **单实例假设**：`gpt_reply` ≤ 2 段、`typing_indicator` ≤ 2、`world_switch` ≤ 1、`toast` ≤ 1、`online` ≤ 1、gpt 发送 ≤ 2 次；超过会被校验拦截（app.js 目前就这么写）。
+6. **音效合成器还带写死形状**：`make_glitch()` 按 34.5s 硬写 1.9 秒；`make_boot()`、`make_heartbeat()` 同理（时间从事件表来，波形本身与时间无关）。
+7. **没做给豆包的自动修复回路**：`make.mjs` 会把中文错误打在控制台，可以把它原样回传给模型让它改；自动循环/重试还没包起来。
+8. **镜头只会“整屏缩放+平移”**：没有景深/模糊、没有多镜头叠化；`focus` 只能选内置锚点（不能写任意选择器/像素坐标）；焦点被夹边后不保证居中。
+
+## 下一步（按优先级）
+
+1. **模板注册 + props**：把 `site/index.html` 里写死的字变数据（`open` / `msg` / `gpt_reply` 的文本由 story 驱动）→ 才能拍第二集以后的内容。
+2. **锚点寻址**：`click.target` → 自动生成 `cursor` 关键帧（getBoundingClientRect 量锚点）。
+3. **新模板 + 新动作**：`image_viewer`（IMG_0612.JPG）、`qq_history`（消息管理器）、`browser`（新闻/贴吧/校友录页）、`qq_group`（高三(7)班）、`notepad`、`video_player`；以及第一集 1:00–7:15 的剩余戏。
+4. **自动时长**：`subtitle` 缺省时长按字数估；`type` 缺省按字数÷速度排。
+5. **给豆包的手册**：见 `STORY_GUIDE.md`。

@@ -1,0 +1,792 @@
+{
+  "meta": {
+    "fps": 25,
+    "duration": 60,
+    "title": "离线十年 · 第一集《你在吗》 · 样片 0:00–1:00"
+  },
+  "events": [
+    {
+      "kind": "key",
+      "at": 7,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "type:qq"
+    },
+    {
+      "kind": "key",
+      "at": 7.3,
+      "gain": 0.84,
+      "pool": "long",
+      "tag": "erase"
+    },
+    {
+      "kind": "key",
+      "at": 15.6,
+      "gain": 0.86,
+      "pool": "long",
+      "tag": "enter:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 23.03,
+      "gain": 0.86,
+      "pool": "long",
+      "tag": "enter:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 33.95,
+      "gain": 0.86,
+      "pool": "long",
+      "tag": "enter:qq"
+    },
+    {
+      "kind": "key",
+      "at": 8.95,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 9.035,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 9.12,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 9.205,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 9.37,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 9.51,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 9.595,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 9.68,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 9.765,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 9.92,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 10.06,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 10.145,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 10.23,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 10.315,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 10.4,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 10.485,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 10.57,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 10.655,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 10.74,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 10.9,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 11.04,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 11.125,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 11.29,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 11.43,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 11.515,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 11.6,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 11.76,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 11.85,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_punct:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 11.99,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 12.075,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 12.23,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 12.32,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_punct:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 12.46,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 12.545,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 12.63,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 12.715,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 12.8,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 12.885,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 12.97,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 13.055,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 13.14,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 13.3,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 13.44,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 13.525,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 13.61,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 13.77,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 13.91,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 13.995,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 14.08,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 14.165,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 14.25,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 14.335,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 14.42,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 14.58,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 14.72,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 14.805,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 14.89,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 14.975,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 15.06,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 15.145,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 15.23,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 15.39,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 15.48,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_punct:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 21.55,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 21.635,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 21.72,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 21.805,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 21.89,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 21.975,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 22.06,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 22.145,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 22.23,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 22.315,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 22.4,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 22.485,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 22.73,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 22.82,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_punct:gpt"
+    },
+    {
+      "kind": "key",
+      "at": 33,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:qq"
+    },
+    {
+      "kind": "key",
+      "at": 33.11,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:qq"
+    },
+    {
+      "kind": "key",
+      "at": 33.22,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:qq"
+    },
+    {
+      "kind": "key",
+      "at": 33.33,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:qq"
+    },
+    {
+      "kind": "key",
+      "at": 33.44,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:qq"
+    },
+    {
+      "kind": "key",
+      "at": 33.55,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime:qq"
+    },
+    {
+      "kind": "key",
+      "at": 33.72,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_select:qq"
+    },
+    {
+      "kind": "key",
+      "at": 33.82,
+      "gain": 0.82,
+      "pool": "letter",
+      "tag": "ime_punct:qq"
+    },
+    {
+      "kind": "key",
+      "at": 53,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime_legacy:xpqq"
+    },
+    {
+      "kind": "key",
+      "at": 53.16,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime_legacy:xpqq"
+    },
+    {
+      "kind": "key",
+      "at": 53.32,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime_legacy:xpqq"
+    },
+    {
+      "kind": "key",
+      "at": 53.84,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime_legacy:xpqq"
+    },
+    {
+      "kind": "key",
+      "at": 54,
+      "gain": 0.8,
+      "pool": "letter",
+      "tag": "ime_legacy:xpqq"
+    },
+    {
+      "kind": "key",
+      "at": 53.72,
+      "gain": 0.84,
+      "pool": "long",
+      "tag": "ime_legacy_select:xpqq"
+    },
+    {
+      "kind": "key",
+      "at": 54.35,
+      "gain": 0.84,
+      "pool": "long",
+      "tag": "ime_legacy_select:xpqq"
+    },
+    {
+      "kind": "mouse",
+      "at": 4.9,
+      "gain": 0.72,
+      "tag": "click:toast"
+    },
+    {
+      "kind": "mouse",
+      "at": 6.85,
+      "gain": 0.72,
+      "tag": "click:qq.input"
+    },
+    {
+      "kind": "mouse",
+      "at": 8.05,
+      "gain": 0.72,
+      "tag": "click:taskbar.gpt"
+    },
+    {
+      "kind": "mouse",
+      "at": 8.85,
+      "gain": 0.72,
+      "tag": "click:gpt.input"
+    },
+    {
+      "kind": "mouse",
+      "at": 32.2,
+      "gain": 0.72,
+      "tag": "click:taskbar.qq"
+    },
+    {
+      "kind": "mouse",
+      "at": 32.8,
+      "gain": 0.72,
+      "tag": "click:qq.input"
+    },
+    {
+      "kind": "qq_msg",
+      "at": 2.6,
+      "gain": 0.3,
+      "tag": "toast"
+    },
+    {
+      "kind": "qq_online",
+      "at": 5.6,
+      "gain": 0.24
+    },
+    {
+      "kind": "qq_msg",
+      "at": 6.4,
+      "gain": 0.3,
+      "tag": "qq_msg"
+    },
+    {
+      "kind": "glitch",
+      "at": 35,
+      "gain": 0.85
+    },
+    {
+      "kind": "boot",
+      "at": 36.5,
+      "gain": 0.42
+    },
+    {
+      "kind": "qq_msg",
+      "at": 40,
+      "gain": 0.3,
+      "tag": "xp_msg"
+    },
+    {
+      "kind": "qq_msg",
+      "at": 42.8,
+      "gain": 0.3,
+      "tag": "xp_msg"
+    },
+    {
+      "kind": "qq_msg",
+      "at": 46.6,
+      "gain": 0.3,
+      "tag": "xp_msg"
+    },
+    {
+      "kind": "qq_msg",
+      "at": 50,
+      "gain": 0.3,
+      "tag": "xp_msg"
+    },
+    {
+      "kind": "qq_msg",
+      "at": 51.6,
+      "gain": 0.3,
+      "tag": "xp_msg"
+    },
+    {
+      "kind": "qq_msg",
+      "at": 52.8,
+      "gain": 0.3,
+      "tag": "xp_msg"
+    },
+    {
+      "kind": "heartbeat",
+      "at": 53.3,
+      "gain": 0.3
+    }
+  ]
+}

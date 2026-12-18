@@ -1,0 +1,904 @@
+{
+  "meta": {
+    "id": "ep01_first60",
+    "title": "离线十年 · 第一集《你在吗》 · 样片 0:00–1:00",
+    "episode": "第一集《你在吗》",
+    "range": "0:00–1:00",
+    "fps": 25,
+    "duration": 60,
+    "note": "60 秒样片剧本源 v5：props 全面化；鼠标改自动锚点寻址；GPT 流式稍快；打字放慢(iv .085)"
+  },
+  "cast": {
+    "bei": {
+      "name": "顾北",
+      "qqName": "北",
+      "role": "第一人称"
+    },
+    "chen": {
+      "name": "陈屿",
+      "qqName": "陈屿",
+      "role": "同桌 / 2009 年的少年"
+    }
+  },
+  "props": {
+    "toast.title": "陈屿",
+    "toast.body": "北哥，在吗。",
+    "qq.meName": "小北",
+    "qq.contact": "陈屿",
+    "qq.firstMsg": "北哥，在吗。",
+    "qq.reply": "陈屿？",
+    "gpt.title": "旧硬盘恢复",
+    "gpt.project": "小北的资料",
+    "gpt.userName": "小北",
+    "xp.chatTitle": "与 陈屿 聊天中",
+    "xp.sign": "离高考，还有 361 天",
+    "xp.friend1": "陈屿",
+    "xp.infoLine": "陈屿：暑假还剩好多天 ^_^",
+    "w11.icon.pc": "此电脑",
+    "w11.icon.recycle": "回收站",
+    "w11.icon.backup": "旧硬盘备份",
+    "w11.weather.temp": "14°C",
+    "w11.weather.cond": "晴",
+    "w11.search": "搜索",
+    "qq.search": "搜索",
+    "qq.time": "23:41",
+    "qq.daytime": "今天 23:41",
+    "qq.typing": "对方正在输入…",
+    "qq.send": "发送",
+    "qq.online": "在线",
+    "qq.offline": "离线",
+    "qq.s2.name": "妈",
+    "qq.s2.time": "22:18",
+    "qq.s2.prev": "明天降温，记得加衣服",
+    "qq.s3.name": "高三(7)班",
+    "qq.s3.time": "昨天",
+    "qq.s3.prev": "老李：国庆聚会照片发群里了",
+    "qq.s4.name": "王胖子",
+    "qq.s4.time": "星期二",
+    "qq.s4.prev": "周末出来整两杯？",
+    "qq.s5.name": "阿翔",
+    "qq.s5.time": "10/12",
+    "qq.s5.prev": "那个内推我帮你问了",
+    "gpt.newchat": "新建聊天",
+    "gpt.nav.search": "搜索聊天",
+    "gpt.nav.images": "图片",
+    "gpt.nav.library": "库",
+    "gpt.nav.projects": "项目",
+    "gpt.nav.scheduled": "已安排",
+    "gpt.nav.apps": "应用",
+    "gpt.sec.projects": "项目",
+    "gpt.sec.recent": "最近",
+    "gpt.recent1": "离职补偿怎么算",
+    "gpt.recent1.date": "昨天",
+    "gpt.recent2": "爸的体检报告",
+    "gpt.recent2.date": "周一",
+    "gpt.recent3": "周末回家车票",
+    "gpt.recent3.date": "周日",
+    "gpt.recent4": "宽带怎么续费",
+    "gpt.recent4.date": "7月11日",
+    "gpt.placeholder": "询问任何问题",
+    "gpt.thinking": "正在思考…",
+    "gpt.thought": "已思考 2 秒 ›",
+    "xp.icon.album": "相册",
+    "xp.task1": "腾讯QQ 2009",
+    "xp.nick": "北",
+    "xp.tab.friends": "QQ好友",
+    "xp.group.friends": "我的好友 (9/12)",
+    "xp.group.mid": "初中同学 (5/31)",
+    "xp.group.family": "家人 (2/2)",
+    "xp.group.strangers": "陌生人",
+    "xp.friend2": "王胖子",
+    "xp.friend3": "阿翔",
+    "xp.friend4": "老李",
+    "xp.friend5": "等风的帆",
+    "xp.friend6": "半瓶汽水",
+    "xp.friend7": "夏末",
+    "xp.friend8": "木头人",
+    "xp.friend9": "左耳钉",
+    "xp.btn.contacts": "通讯录",
+    "xp.btn.groups": "QQ 群 / 社区",
+    "xp.btn.recent": "最近联系人",
+    "xp.tab.chat": "聊天",
+    "xp.tab.fun": "娱乐",
+    "xp.tab.apps": "应用",
+    "xp.tab.tools": "工具",
+    "xp.tool.voice": "🎙️ 语音 ▾",
+    "xp.tool.file": "📁 传文件 ▾",
+    "xp.tool.sms": "📱 短信 ▾",
+    "xp.tool.invite": "👥 邀请",
+    "xp.tool2.history": "聊天记录 ▾",
+    "xp.hint": "按Ctrl+Enter键发送消息",
+    "xp.btn.close": "关闭(C)",
+    "xp.btn.send": "发送(S)"
+  },
+  "lists": {
+    "qq.sessions": [
+      {
+        "avClass": "sess-av-c",
+        "avText": "妈",
+        "name": "妈",
+        "time": "22:18",
+        "preview": "明天降温，记得加衣服"
+      },
+      {
+        "avClass": "sess-av-b",
+        "avText": "7",
+        "name": "高三(7)班",
+        "time": "昨天",
+        "preview": "老李：国庆聚会照片发群里了"
+      },
+      {
+        "avClass": "sess-av-d",
+        "avText": "强",
+        "name": "王胖子",
+        "time": "星期二",
+        "preview": "周末出来整两杯？"
+      },
+      {
+        "avClass": "sess-av-e",
+        "avText": "翔",
+        "name": "阿翔",
+        "time": "10/12",
+        "preview": "那个内推我帮你问了"
+      }
+    ],
+    "xp.friends": [
+      {
+        "active": true,
+        "avClass": "qqp-fav-cy",
+        "initial": "",
+        "name": "陈屿"
+      },
+      {
+        "initial": "胖",
+        "name": "王胖子"
+      },
+      {
+        "initial": "翔",
+        "name": "阿翔"
+      },
+      {
+        "initial": "李",
+        "name": "老李"
+      },
+      {
+        "initial": "帆",
+        "name": "等风的帆"
+      },
+      {
+        "initial": "汽",
+        "name": "半瓶汽水"
+      },
+      {
+        "initial": "夏",
+        "name": "夏末"
+      },
+      {
+        "initial": "木",
+        "name": "木头人"
+      },
+      {
+        "initial": "耳",
+        "name": "左耳钉"
+      }
+    ]
+  },
+  "images": {
+    "toast.avatar": "assets/avatars/chenyu.svg",
+    "win11.wall": "assets/w11_wallpaper_dark.jpg",
+    "xp.wall": "assets/xp_bliss.png"
+  },
+  "cursorStart": [
+    1240,
+    600
+  ],
+  "camera": [
+    {
+      "at": 0,
+      "zoom": 1,
+      "focus": "center"
+    },
+    {
+      "at": 8.25,
+      "zoom": 1,
+      "focus": "center"
+    },
+    {
+      "at": 8.85,
+      "zoom": 1.5,
+      "focus": "gpt.compose"
+    },
+    {
+      "at": 15.54,
+      "zoom": 1.5,
+      "focus": "gpt.compose"
+    },
+    {
+      "at": 16.2,
+      "zoom": 1,
+      "focus": "center"
+    },
+    {
+      "at": 21.1,
+      "zoom": 1,
+      "focus": "center"
+    },
+    {
+      "at": 21.6,
+      "zoom": 1.6,
+      "focus": "gpt.compose"
+    },
+    {
+      "at": 23.15,
+      "zoom": 1.6,
+      "focus": "gpt.compose"
+    },
+    {
+      "at": 23.73,
+      "zoom": 1,
+      "focus": "center"
+    },
+    {
+      "at": 32.35,
+      "zoom": 1,
+      "focus": "center"
+    },
+    {
+      "at": 32.9,
+      "zoom": 1.5,
+      "focus": "qq.compose"
+    },
+    {
+      "at": 34.15,
+      "zoom": 1.5,
+      "focus": "qq.compose"
+    },
+    {
+      "at": 34.75,
+      "zoom": 1,
+      "focus": "center"
+    },
+    {
+      "at": 40.1,
+      "zoom": 1,
+      "focus": "center"
+    },
+    {
+      "at": 40.8,
+      "zoom": 1.22,
+      "focus": "xp.chatlog"
+    },
+    {
+      "at": 52.4,
+      "zoom": 1.22,
+      "focus": "xp.chatlog"
+    },
+    {
+      "at": 53.0,
+      "zoom": 1.6,
+      "focus": "xp.chatinput"
+    },
+    {
+      "at": 54.6,
+      "zoom": 1.6,
+      "focus": "xp.chatinput"
+    },
+    {
+      "at": 55.35,
+      "zoom": 1,
+      "focus": "center"
+    },
+    {
+      "at": 60,
+      "zoom": 1,
+      "focus": "center"
+    }
+  ],
+  "beats": [
+    {
+      "act": "msg",
+      "at": 0,
+      "chat": "qq2009",
+      "from": "北",
+      "time": "19:47:02",
+      "text": "陈屿？"
+    },
+    {
+      "act": "toast",
+      "at": 2.6,
+      "app": "QQ",
+      "title": "陈屿",
+      "body": "北哥，在吗。"
+    },
+    {
+      "act": "subtitle",
+      "at": 3.3,
+      "until": 5.3,
+      "text": "陈屿是我的高中同桌。"
+    },
+    {
+      "act": "click",
+      "at": 4.9,
+      "target": "toast"
+    },
+    {
+      "act": "open",
+      "at": 4.95,
+      "app": "qq"
+    },
+    {
+      "act": "subtitle",
+      "at": 5.5,
+      "until": 7.2,
+      "text": "他死了十二年。"
+    },
+    {
+      "act": "online",
+      "at": 5.6,
+      "who": "陈屿"
+    },
+    {
+      "act": "typing_indicator",
+      "at": 5.9,
+      "until": 6.4,
+      "chat": "陈屿"
+    },
+    {
+      "act": "msg",
+      "at": 6.4,
+      "chat": "qq",
+      "from": "陈屿",
+      "text": "北哥，在吗。"
+    },
+    {
+      "act": "click",
+      "at": 6.85,
+      "target": "qq.input"
+    },
+    {
+      "act": "type",
+      "target": "qq",
+      "at": 7,
+      "iv": 0.3,
+      "text": "？",
+      "eraseAt": 7.3
+    },
+    {
+      "act": "click",
+      "at": 8.05,
+      "target": "taskbar.gpt"
+    },
+    {
+      "act": "open",
+      "at": 8.05,
+      "app": "gpt"
+    },
+    {
+      "act": "click",
+      "at": 8.85,
+      "target": "gpt.input"
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 8.95,
+      "iv": 0.085,
+      "pinyin": "yige",
+      "groups": [
+        "yi",
+        "ge"
+      ],
+      "showAt": 9.05,
+      "selectAt": 9.37,
+      "candidates": [
+        "一个",
+        "一格",
+        "一哥",
+        "艺阁",
+        "一割"
+      ],
+      "commit": "一个",
+      "end": 15.6
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 9.51,
+      "iv": 0.085,
+      "pinyin": "sile",
+      "groups": [
+        "si",
+        "le"
+      ],
+      "showAt": 9.61,
+      "selectAt": 9.92,
+      "candidates": [
+        "死了",
+        "思乐",
+        "斯勒",
+        "四乐",
+        "私了"
+      ],
+      "commit": "死了",
+      "end": 15.6
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 10.06,
+      "iv": 0.085,
+      "pinyin": "shiernian",
+      "groups": [
+        "shi",
+        "er",
+        "nian"
+      ],
+      "showAt": 10.16,
+      "selectAt": 10.9,
+      "candidates": [
+        "十二年",
+        "十二念",
+        "时而念",
+        "事儿年",
+        "十耳年"
+      ],
+      "commit": "十二年",
+      "end": 15.6
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 11.04,
+      "iv": 0.085,
+      "pinyin": "de",
+      "groups": [
+        "de"
+      ],
+      "showAt": 11.14,
+      "selectAt": 11.29,
+      "candidates": [
+        "的",
+        "得",
+        "地",
+        "德",
+        "底"
+      ],
+      "commit": "的",
+      "end": 15.6
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 11.43,
+      "iv": 0.085,
+      "pinyin": "ren",
+      "groups": [
+        "ren"
+      ],
+      "showAt": 11.53,
+      "selectAt": 11.76,
+      "candidates": [
+        "人",
+        "任",
+        "认",
+        "忍",
+        "仁"
+      ],
+      "commit": "人",
+      "tail": {
+        "at": 11.85,
+        "text": "，"
+      },
+      "end": 15.6
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 11.99,
+      "iv": 0.085,
+      "pinyin": "qq",
+      "groups": [
+        "qq"
+      ],
+      "showAt": 12.09,
+      "selectAt": 12.23,
+      "candidates": [
+        "QQ",
+        "qq",
+        "QQ音乐",
+        "QQ邮箱",
+        "QQ空间"
+      ],
+      "commit": "QQ",
+      "tail": {
+        "at": 12.32,
+        "text": " "
+      },
+      "end": 15.6
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 12.46,
+      "iv": 0.085,
+      "pinyin": "weishenme",
+      "groups": [
+        "wei",
+        "shen",
+        "me"
+      ],
+      "showAt": 12.56,
+      "selectAt": 13.3,
+      "candidates": [
+        "为什么",
+        "为甚么",
+        "为啥么",
+        "喂什么",
+        "为神马"
+      ],
+      "commit": "为什么",
+      "end": 15.6
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 13.44,
+      "iv": 0.085,
+      "pinyin": "hui",
+      "groups": [
+        "hui"
+      ],
+      "showAt": 13.54,
+      "selectAt": 13.77,
+      "candidates": [
+        "会",
+        "回",
+        "辉",
+        "惠",
+        "汇"
+      ],
+      "commit": "会",
+      "end": 15.6
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 13.91,
+      "iv": 0.085,
+      "pinyin": "xianshi",
+      "groups": [
+        "xian",
+        "shi"
+      ],
+      "showAt": 14.01,
+      "selectAt": 14.58,
+      "candidates": [
+        "显示",
+        "现实",
+        "先是",
+        "限时",
+        "贤士"
+      ],
+      "commit": "显示",
+      "end": 15.6
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 14.72,
+      "iv": 0.085,
+      "pinyin": "zaixian",
+      "groups": [
+        "zai",
+        "xian"
+      ],
+      "showAt": 14.82,
+      "selectAt": 15.39,
+      "candidates": [
+        "在线",
+        "再现",
+        "在先",
+        "再线",
+        "在现"
+      ],
+      "commit": "在线",
+      "tail": {
+        "at": 15.48,
+        "text": "？"
+      },
+      "end": 15.6
+    },
+    {
+      "act": "send",
+      "at": 15.6,
+      "target": "gpt"
+    },
+    {
+      "act": "gpt_reply",
+      "at": 15.65,
+      "segs": [
+        {
+          "t0": 16.7,
+          "t1": 17.2,
+          "text": "有三种可能。"
+        },
+        {
+          "t0": 17.33,
+          "t1": 17.75,
+          "text": "1. 账号被盗。"
+        },
+        {
+          "t0": 17.9,
+          "t1": 18.9,
+          "text": "2. 纪念账号，由家人或平台托管。"
+        },
+        {
+          "t0": 19.05,
+          "t1": 20.3,
+          "text": "3. 他给你发过一条离线消息，十二年里，一直没送达。"
+        }
+      ]
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "gpt",
+      "at": 21.55,
+      "iv": 0.085,
+      "pinyin": "lixianxiaoxi",
+      "groups": [
+        "li",
+        "xian",
+        "xiao",
+        "xi"
+      ],
+      "showAt": 21.83,
+      "selectAt": 22.73,
+      "candidates": [
+        "离线消息",
+        "离线新消息",
+        "离线消息记录",
+        "离线消息列表",
+        "离线消息提醒",
+        "离线消息通知"
+      ],
+      "commit": "离线消息",
+      "tail": {
+        "at": 22.82,
+        "text": "？"
+      },
+      "end": 23.03
+    },
+    {
+      "act": "send",
+      "at": 23.03,
+      "target": "gpt"
+    },
+    {
+      "act": "gpt_reply",
+      "at": 23.08,
+      "segs": [
+        {
+          "t0": 23.93,
+          "t1": 25.38,
+          "text": "2009 年的 QQ，会在好友不在线的时候，把消息存在服务器上，等对方上线再送达。"
+        },
+        {
+          "t0": 25.53,
+          "t1": 26.08,
+          "text": "前提是：发送的人先下线。"
+        },
+        {
+          "t0": 27.63,
+          "t1": 28.13,
+          "text": "可如果……"
+        },
+        {
+          "t0": 28.43,
+          "t1": 30.28,
+          "text": "他这十二年，一直没下线呢？"
+        }
+      ]
+    },
+    {
+      "act": "gpt_think",
+      "at": 26.13,
+      "until": 27.58
+    },
+    {
+      "act": "click",
+      "at": 32.2,
+      "target": "taskbar.qq"
+    },
+    {
+      "act": "click",
+      "at": 32.8,
+      "target": "qq.input"
+    },
+    {
+      "act": "ime",
+      "scheme": "sogou",
+      "target": "qq",
+      "at": 33,
+      "iv": 0.11,
+      "pinyin": "chenyu",
+      "groups": [
+        "chen",
+        "yu"
+      ],
+      "showAt": 33.34,
+      "selectAt": 33.72,
+      "candidates": [
+        "陈屿",
+        "沈昱",
+        "尘雨",
+        "沉鱼",
+        "晨雨",
+        "沈瑜",
+        "陈宇",
+        "辰宇",
+        "晨宇"
+      ],
+      "commit": "陈屿",
+      "tail": {
+        "at": 33.82,
+        "text": "？"
+      },
+      "end": 33.95
+    },
+    {
+      "act": "send",
+      "at": 33.95,
+      "target": "qq"
+    },
+    {
+      "act": "typing_indicator",
+      "at": 34.05,
+      "until": 35.35,
+      "chat": "陈屿"
+    },
+    {
+      "act": "world_switch",
+      "at": 36.5,
+      "to": "xp",
+      "fx": {
+        "glitchAt": 35.0,
+        "whiteAt": 35.85,
+        "blackAt": 36.22,
+        "fullAt": 37.0
+      }
+    },
+    {
+      "act": "open",
+      "at": 37.6,
+      "app": "qq2009"
+    },
+    {
+      "act": "open",
+      "at": 38.1,
+      "app": "qq2009.chat"
+    },
+    {
+      "act": "subtitle",
+      "at": 39.3,
+      "until": 43.0,
+      "text": "2009 年 6 月 12 日。晚上七点四十七分。"
+    },
+    {
+      "act": "msg",
+      "at": 40,
+      "chat": "qq2009",
+      "from": "陈屿",
+      "time": "19:47:08",
+      "text": "北哥？？你终于上线了！！"
+    },
+    {
+      "act": "msg",
+      "at": 42.8,
+      "chat": "qq2009",
+      "from": "陈屿",
+      "time": "19:47:15",
+      "text": "我还以为你掉茅坑里了哈哈哈"
+    },
+    {
+      "act": "msg",
+      "at": 46.6,
+      "chat": "qq2009",
+      "from": "陈屿",
+      "time": "19:47:31",
+      "text": "你头像咋灰了？被盗号了？"
+    },
+    {
+      "act": "msg",
+      "at": 50,
+      "chat": "qq2009",
+      "from": "陈屿",
+      "time": "19:47:44",
+      "text": "今晚八点，水库大坝！！"
+    },
+    {
+      "act": "msg",
+      "at": 51.6,
+      "chat": "qq2009",
+      "from": "陈屿",
+      "time": "19:47:49",
+      "text": "我把我爸的相机偷出来了！！"
+    },
+    {
+      "act": "msg",
+      "at": 52.8,
+      "chat": "qq2009",
+      "from": "陈屿",
+      "time": "19:47:55",
+      "text": "听说有流星雨！！！我去拍给你看！"
+    },
+    {
+      "act": "ime",
+      "scheme": "legacy",
+      "target": "xpqq",
+      "at": 53,
+      "iv": 0.16,
+      "pinyin": "bie",
+      "groups": [
+        "bie"
+      ],
+      "showAt": 53.12,
+      "selectAt": 53.72,
+      "candidates": [
+        "别",
+        "憋",
+        "瘪",
+        "蹩",
+        "瞥"
+      ],
+      "commit": "别"
+    },
+    {
+      "act": "heartbeat",
+      "at": 53.3,
+      "gain": 0.3
+    },
+    {
+      "act": "ime",
+      "scheme": "legacy",
+      "target": "xpqq",
+      "at": 53.84,
+      "iv": 0.16,
+      "pinyin": "qu",
+      "groups": [
+        "qu"
+      ],
+      "showAt": 53.92,
+      "selectAt": 54.35,
+      "candidates": [
+        "去",
+        "取",
+        "区",
+        "趣",
+        "曲"
+      ],
+      "commit": "去"
+    },
+    {
+      "act": "subtitle",
+      "at": 55.9,
+      "until": 58.8,
+      "text": "那一晚，他就是在那儿没的。"
+    },
+    {
+      "act": "fade",
+      "at": 58.9,
+      "until": 59.85
+    }
+  ]
+}

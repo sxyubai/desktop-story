@@ -1,0 +1,221 @@
+// 《离线十年》剧本校验器（引擎 MVP）
+// 给 AI 写的故事做"写前检查"：动作白名单、字段、时间范围、引用、长度估算。
+// 返回 { ok, errors, warnings }，错误文案尽量写成人话。
+
+import { PROP_DEFAULTS, ANCHOR_SELECTORS, CLICK_POINTS } from './templates.mjs';
+
+export const ACTS = ['subtitle', 'type', 'send', 'ime', 'gpt_reply', 'gpt_think', 'toast', 'online', 'msg', 'typing_indicator', 'click', 'open', 'world_switch', 'fade', 'heartbeat'];
+export const CLICK_TARGETS = Object.keys(CLICK_POINTS);
+export const OPEN_APPS = ['qq', 'gpt', 'qq2009', 'qq2009.chat'];
+export const CAMERA_FOCUS = Object.keys(ANCHOR_SELECTORS);
+
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
+
+export function validateStory(story) {
+  const errors = [], warnings = [];
+  if (!story || typeof story !== 'object') return { ok: false, errors: ['剧本不是一个 JSON 对象'], warnings };
+  const meta = story.meta;
+  let duration = 0;
+  if (!meta || typeof meta !== 'object') errors.push('缺少 meta（需要 fps / duration）');
+  else {
+    if (!(isNum(meta.fps) && meta.fps > 0)) errors.push('meta.fps 必须是正数');
+    if (!(isNum(meta.duration) && meta.duration > 0)) errors.push('meta.duration 必须是正数');
+    else duration = meta.duration;
+  }
+  if (!Array.isArray(story.beats)) { errors.push('缺少 beats 数组'); return { ok: false, errors, warnings }; }
+
+  const counts = {};
+  story.beats.forEach((b, i) => {
+    const tag = `beats[${i}] ${b && b.act ? b.act : '?'}${b && b.at != null ? ' @' + b.at : ''}`;
+    if (!b || typeof b !== 'object') { errors.push(tag + '：不是对象'); return; }
+    if (typeof b.act !== 'string') { errors.push(tag + '：缺少 act'); return; }
+    if (!ACTS.includes(b.act)) { errors.push(tag + `：未知动作「${b.act}」；可用：` + ACTS.join(' / ')); return; }
+    counts[b.act] = (counts[b.act] || 0) + 1;
+    if (!isNum(b.at)) { errors.push(tag + '：缺少数字 at（动作发生的秒数）'); return; }
+    if (b.at < 0 || b.at > duration) errors.push(tag + `：时间 ${b.at} 超出 0–${duration}`);
+
+    switch (b.act) {
+      case 'subtitle': {
+        if (!isStr(b.text)) errors.push(tag + '：text 不能为空');
+        else {
+          const n = [...b.text.replace(/\s/g, '')].length;
+          if (n > 30) errors.push(tag + `：字幕太长（${n} 字 > 30），请拆成两条`);
+          else if (n > 24) warnings.push(tag + `：字幕偏长（${n} 字），可能超出画面`);
+        }
+        if (b.until != null) {
+          if (!isNum(b.until) || b.until <= b.at) errors.push(tag + '：until 必须大于 at');
+          else if (b.until - b.at < 0.8) warnings.push(tag + '：字幕不足 0.8 秒，可能读不完');
+        }
+        break;
+      }
+      case 'type': {
+        if (!['qq', 'gpt'].includes(b.target)) errors.push(tag + '：target 只能是 qq / gpt');
+        if (!isStr(b.text)) errors.push(tag + '：text 不能为空');
+        if (!(isNum(b.iv) && b.iv > 0)) errors.push(tag + '：iv（每字间隔）必须是正数');
+        if (b.times != null) {
+          if (!Array.isArray(b.times) || b.times.length !== [...(b.text || '')].length)
+            errors.push(tag + '：times 的个数必须等于 text 的字数');
+          else if (b.times.some((x) => !isNum(x)) || b.times.some((x, i) => i > 0 && x <= b.times[i - 1]))
+            errors.push(tag + '：times 必须是递增的数字数组');
+        }
+        if (b.eraseAt != null) {
+          if (!isNum(b.eraseAt) || b.eraseAt <= b.at) errors.push(tag + '：eraseAt 必须晚于 at');
+          else if (!b.times && b.eraseAt < b.at + ([...b.text].length - 1) * b.iv) errors.push(tag + '：eraseAt 太早，字还没打完');
+        }
+        break;
+      }
+      case 'send': {
+        if (!['qq', 'gpt'].includes(b.target)) errors.push(tag + '：target 只能是 qq / gpt');
+        break;
+      }
+      case 'ime': {
+        if (!['sogou', 'legacy'].includes(b.scheme)) errors.push(tag + '：scheme 只能是 sogou / legacy');
+        if (!['gpt', 'qq', 'xpqq'].includes(b.target)) errors.push(tag + '：target 只能是 gpt / qq / xpqq');
+        if (!(isNum(b.iv) && b.iv > 0)) errors.push(tag + '：iv 必须是正数');
+        if (!isStr(b.pinyin)) errors.push(tag + '：pinyin 不能为空');
+        if (!Array.isArray(b.groups) || !b.groups.length) errors.push(tag + '：groups 必须是非空数组');
+        else if ((b.groups || []).join('') !== b.pinyin) errors.push(tag + '：groups 拼起来必须等于 pinyin');
+        if (!(isNum(b.showAt) && isNum(b.selectAt) && b.showAt >= b.at && b.selectAt > b.showAt))
+          errors.push(tag + '：需要 at ≤ showAt < selectAt');
+        if (b.selectAt != null && b.at != null && b.iv != null && b.pinyin) {
+          if (b.selectAt < b.at + (b.pinyin.length - 1) * b.iv) warnings.push(tag + '：selectAt 似乎早于最后一个字母敲完');
+        }
+        if (!Array.isArray(b.candidates) || !b.candidates.length || b.candidates.some((c) => !isStr(c))) errors.push(tag + '：candidates 必须是非空字符串数组');
+        if (!isStr(b.commit)) errors.push(tag + '：commit 不能为空');
+        if (b.tail != null) {
+          if (typeof b.tail.text !== 'string' || b.tail.text.length === 0 || !isNum(b.tail.at) || !(b.tail.at >= b.selectAt)) errors.push(tag + '：tail 需要 at≥selectAt 与非空 text（可以是空格等标点）');
+        }
+        if (b.end != null && !(isNum(b.end) && b.end > (b.tail ? b.tail.at : b.selectAt))) errors.push(tag + '：end 必须晚于选词/标点');
+        break;
+      }
+      case 'gpt_reply': {
+        if (!Array.isArray(b.segs) || !b.segs.length) errors.push(tag + '：segs 必须是非空数组');
+        else b.segs.forEach((s, k) => {
+          if (!s || !isStr(s.text)) errors.push(tag + `：segs[${k}].text 不能为空`);
+          if (!isNum(s.t0) || !isNum(s.t1) || s.t1 <= s.t0) errors.push(tag + `：segs[${k}] 需要 t0 < t1`);
+          if (s.t0 < b.at) errors.push(tag + `：segs[${k}].t0 早于回复开始 at`);
+        });
+        break;
+      }
+      case 'gpt_think': {
+        if (!isNum(b.until) || b.until <= b.at) errors.push(tag + '：until 必须大于 at');
+        break;
+      }
+      case 'toast': {
+        if (!isStr(b.title)) errors.push(tag + '：title 不能为空');
+        if (!isStr(b.body)) errors.push(tag + '：body 不能为空');
+        break;
+      }
+      case 'online': if (!isStr(b.who)) errors.push(tag + '：who 不能为空'); break;
+      case 'msg': {
+        if (!['qq', 'qq2009'].includes(b.chat)) errors.push(tag + '：chat 只能是 qq / qq2009');
+        if (!isStr(b.from)) errors.push(tag + '：from 不能为空');
+        if (!isStr(b.text)) errors.push(tag + '：text 不能为空');
+        if (b.chat === 'qq2009' && !isStr(b.time)) errors.push(tag + '：QQ2009 消息需要 time（如 19:47:08）');
+        if ([...(b.text || '')].length > 40) warnings.push(tag + '：消息偏长，QQ2009 聊天窗可能放不下');
+        break;
+      }
+      case 'typing_indicator': {
+        if (!isNum(b.until) || b.until <= b.at) errors.push(tag + '：until 必须大于 at');
+        break;
+      }
+      case 'click': {
+        if (!CLICK_TARGETS.includes(b.target)) errors.push(tag + `：未知 click target「${b.target}」；可用：` + CLICK_TARGETS.join(' / '));
+        break;
+      }
+      case 'open': {
+        if (!OPEN_APPS.includes(b.app)) errors.push(tag + `：未知 app「${b.app}」；可用：` + OPEN_APPS.join(' / '));
+        break;
+      }
+      case 'world_switch': {
+        if (b.to !== 'xp') errors.push(tag + '：目前 world_switch 只支持 to: xp');
+        const fx = b.fx || {};
+        if (!['glitchAt', 'whiteAt', 'blackAt', 'fullAt'].every((k) => isNum(fx[k]))) errors.push(tag + '：fx 需要 glitchAt / whiteAt / blackAt / fullAt');
+        else if (!(fx.glitchAt < fx.whiteAt && fx.whiteAt < fx.blackAt && fx.blackAt <= b.at && b.at < fx.fullAt)) errors.push(tag + '：fx 时间顺序应为 glitchAt < whiteAt < blackAt ≤ at < fullAt');
+        break;
+      }
+      case 'fade': {
+        if (!isNum(b.until) || b.until <= b.at) errors.push(tag + '：until 必须大于 at');
+        break;
+      }
+      case 'heartbeat': break;
+    }
+  });
+
+  if ((counts.gpt_reply || 0) > 2) errors.push('gpt_reply 最多 2 段（当前渲染器限制）');
+  if ((counts.typing_indicator || 0) > 2) errors.push('typing_indicator 最多 2 段（当前渲染器限制）');
+  if ((counts.world_switch || 0) > 1) errors.push('world_switch 最多 1 次');
+  if ((counts.toast || 0) > 1) errors.push('toast 最多 1 次');
+  if ((counts.online || 0) > 1) errors.push('online 最多 1 次');
+
+  if (story.cursor != null && story.cursor.length) story.cursor.forEach((k, i) => {
+    if (!Array.isArray(k) || k.length !== 3 || !k.every(isNum)) errors.push(`cursor[${i}] 必须是 [时间, x, y] 三个数字`);
+    else if (i > 0 && k[0] < story.cursor[i - 1][0]) errors.push('cursor 的时间必须递增');
+  });
+  if ((!Array.isArray(story.cursor) || !story.cursor.length) && story.cursorStart != null) {
+    if (!Array.isArray(story.cursorStart) || story.cursorStart.length !== 2 || !story.cursorStart.every(isNum)) errors.push('cursorStart 必须是 [x, y] 两个数字');
+  }
+
+  /* props：模板文字（data-prop 绑定） */
+  if (story.props != null) {
+    if (typeof story.props !== 'object' || Array.isArray(story.props)) errors.push('props 必须是对象（key → 字符串）');
+    else for (const [k, v] of Object.entries(story.props)) {
+      if (typeof v !== 'string') errors.push(`props["${k}"] 必须是字符串`);
+      else if ([...v].length > 60) warnings.push(`props["${k}"] 超过 60 字，模板里可能放不下`);
+      if (!(k in PROP_DEFAULTS)) warnings.push(`props["${k}"] 未在模板注册表（templates.mjs）里登记`);
+    }
+  }
+
+  /* 镜头关键帧：可选（没有则全片 1 倍广角） */
+  if (story.camera != null) {
+    if (!Array.isArray(story.camera) || !story.camera.length) warnings.push('camera 是空数组：等于没有镜头运动');
+    else story.camera.forEach((k, i) => {
+      const tag = `camera[${i}]`;
+      if (!k || typeof k !== 'object') { errors.push(tag + ' 必须是 {at, zoom, focus} 对象'); return; }
+      if (!isNum(k.at) || k.at < 0 || k.at > duration) errors.push(tag + ` 的 at 必须在 0–${duration}`);
+      if (!isNum(k.zoom) || k.zoom < 0.8 || k.zoom > 3) errors.push(tag + ' 的 zoom 必须在 0.8–3 之间（建议 1–2）');
+      if (typeof k.focus !== 'string' || !CAMERA_FOCUS.includes(k.focus)) errors.push(tag + ` 的 focus「${k.focus}」不认识；可用：` + CAMERA_FOCUS.join(' / '));
+      if (i > 0 && isNum(k.at) && isNum(story.camera[i - 1].at) && k.at < story.camera[i - 1].at) errors.push('camera 的 at 必须递增');
+    });
+    if (story.camera.length && story.camera[0].at > 0) warnings.push('camera 第一帧不在 0 秒：开头会直接切到第一个镜头');
+  }
+
+  /* lists（数据驱动列表）与 images（图片资源） */
+  const LIST_KEYS = ['qq.sessions', 'xp.friends'];
+  const IMAGE_KEYS = ['toast.avatar', 'win11.wall', 'xp.wall'];
+  if (story.lists != null) {
+    if (typeof story.lists !== 'object' || Array.isArray(story.lists)) errors.push('lists 必须是对象（list key → 数组）');
+    else for (const [k, arr] of Object.entries(story.lists)) {
+      if (!LIST_KEYS.includes(k)) { warnings.push(`lists["${k}"] 未在注册表登记（可用：${LIST_KEYS.join(' / ')}）`); continue; }
+      if (!Array.isArray(arr)) { errors.push(`lists["${k}"] 必须是数组`); continue; }
+      arr.forEach((it, i) => {
+        if (!it || typeof it !== 'object') { errors.push(`lists["${k}"][${i}] 必须是对象`); return; }
+        if (k === 'qq.sessions' && !isStr(it.name)) errors.push(`lists["${k}"][${i}].name 不能为空`);
+        if (k === 'xp.friends' && !isStr(it.name)) errors.push(`lists["${k}"][${i}].name 不能为空`);
+      });
+    }
+  }
+  if (story.images != null) {
+    if (typeof story.images !== 'object' || Array.isArray(story.images)) errors.push('images 必须是对象（image key → 路径字符串）');
+    else for (const [k, v] of Object.entries(story.images)) {
+      if (!IMAGE_KEYS.includes(k)) warnings.push(`images["${k}"] 未在注册表登记（可用：${IMAGE_KEYS.join(' / ')}）`);
+      if (!isStr(v)) errors.push(`images["${k}"] 必须是非空路径字符串`);
+    }
+  }
+
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+// 编译产物体检：当前渲染器（app.js）需要这些字段存在，缺了会渲染错
+export function validateCompiled(tl) {
+  const errors = [], warnings = [];
+  const needT = ['toastIn', 'toastClick', 'qqOpen', 'chenOnline', 'qqClick', 'gptOpen', 'gptClick', 'qqBackClick', 'qqClick2', 'glitch', 'flashWhite', 'black', 'xpOn', 'xpFull', 'panelIn', 'chatIn', 'fadeOut'];
+  for (const k of needT) if (tl.T[k] == null) errors.push(`编译后缺少 T.${k}（是不是少了对应的动作？）`);
+  for (const k of ['eraseQQ1', 'send1', 'send2', 'qqSend2', 'msg1', 'typingInd1', 'typingInd2', 'reply1Start', 'reply2Start', 'think2b']) {
+    if (tl[k] == null) errors.push(`编译后缺少 ${k}（是不是少了对应动作？）`);
+  }
+  const subs = [...tl.subs].sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < subs.length; i++) if (subs[i][0] < subs[i - 1][1] - 1e-6) warnings.push(`字幕时间重叠：「${subs[i - 1][2]}」与「${subs[i][2]}」`);
+  return { ok: errors.length === 0, errors, warnings };
+}

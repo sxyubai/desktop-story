@@ -1,0 +1,103 @@
+/* ============ Win11 侧深色主题（2026-12-19）——加载在最后覆盖浅色配色 ============ */
+.w11-wall { background-image: url(../assets/w11_wallpaper_dark.jpg); }
+.w11-wall::after { background: linear-gradient(180deg, rgba(6, 8, 12, .10), rgba(6, 8, 12, .05) 55%, rgba(6, 8, 12, .18)); }
+
+/* 任务栏 */
+.w11-taskbar { background: linear-gradient(180deg, rgba(30, 32, 38, .88), rgba(20, 22, 27, .94)); border-top-color: rgba(255, 255, 255, .08); box-shadow: 0 -2px 12px rgba(0, 0, 0, .35); }
+.w11-weather-txt, .w11-tb-right { color: #eceef2; }
+.tb-btn.active { background: rgba(255, 255, 255, .13); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); }
+.tb-btn.active::after { background: #8ab4ff; }
+.tb-search { background: rgba(255, 255, 255, .10); color: #d4d8df; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); }
+.tb-search svg circle, .tb-search svg line { stroke: #cfd4dc; }
+.tb-tray-ic { color: #eceef2; }
+.w11-clock { color: #f2f3f5; }
+.w11-tb-right svg path { fill: #eceef2; }
+
+/* QQ 通知（深色） */
+.qq-toast { background: #212122; border-color: #363637; box-shadow: 0 16px 44px rgba(0, 0, 0, .50), 0 2px 10px rgba(0, 0, 0, .35); color: #f2f2f2; }
+.toast-brand { color: #68a8ff; }
+.toast-ctl { color: #bdbdbd; }
+.toast-title { color: #f5f5f5; }
+.toast-body { color: #a9a9a9; }
+
+/* 现代 QQ */
+.qqm { background: #1e1f22; box-shadow: 0 26px 64px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .07); }
+.qqm-title { background: #18191c; border-bottom-color: #2c2e33; }
+.qqm-me { color: #e6e7ea; }
+.qqm-winbtns span { color: #aeb2b8; }
+.qqm-rail { background: #17181b; }
+.qqm-rail-ic.active { background: #2a3a55; }
+.qqm-sessions { background: #191a1d; border-right-color: #2a2c31; }
+.qqm-search { background: #26272c; color: #8d929b; }
+.sess.active { background: #243247; }
+.sess-name { color: #e9eaed; }
+.sess-time { color: #8b9098; }
+.sess-prev { color: #8d949d; }
+.qqm-main { background: #1f2023; }
+.qqm-head { border-bottom-color: #2c2e33; }
+.qqm-head-name { color: #f0f1f3; }
+.qqm-head-state { color: #8b9098; }
+.qqm-head-state.online { color: #3ecf73; }
+.qqm-bubble { background: #2b2d31; color: #e8e9eb; }
+.qqm-bubble-self { background: #0b84e8; color: #fff; }
+.qqm-daytime { color: #7d838c; }
+.qqm-sender { color: #8b9098; }
+.qqm-typing { color: #8b9098; }
+.qqm-compose { background: #1f2023; border-top-color: #2c2e33; }
+.qqm-tools { color: #8f959e; }
+.qqm-input { color: #e9eaed; }
+.qqm-compose .caret, .qqm-input-row .caret { background: #e8e8ea; }
+.qqm-sendbtn { background: #2b2d31; color: #7b818a; }
+.qqm-sendbtn.ready { background: #0a94ff; color: #fff; }
+.qqm-head-r svg path, .qqm-head-r svg rect { stroke: #9aa0a8; }
+.qqm-rail-ic svg path, .qqm-rail-ic svg circle { stroke: #9aa0a8; }
+.qqm-rail-ic.active svg path { fill: #3f8dff; stroke: none; }
+.qqm-search svg circle, .qqm-search svg line { stroke: #8d929b; }
+
+/* ChatGPT */
+.gptw { background: #212121; box-shadow: 0 26px 70px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08); }
+.gptw-title { background: #212121; border-bottom-color: #2f2f2f; }
+.gptw-title-text { color: #ececec; }
+.gptw-tl { color: #a5a5a5; }
+.gptw-tl .arr { color: #bdbdbd; }
+.gptw-tr { color: #c9c9c9; }
+.gptw-tr .share { color: #e3e3e3; }
+.gptw-tr .winb { color: #d0d0d0; }
+.gpt-side { background: #171717; color: #ececec; }
+.gpt-brand-caret { color: #9a9a9a; }
+.gpt-brand-ic { color: #bdbdbd; }
+.gpt-newchat, .gpt-navitem { color: #e3e3e3; }
+.gpt-newchat svg, .gpt-navitem svg, .gpt-side-item svg { filter: invert(1) brightness(1.15); }
+.gpt-side-sec { color: #9a9a9a; }
+.gpt-side-item { color: #d9d9d9; }
+.gpt-side-item.active { background: #2a2a2a; }
+.side-date { color: #8f8f8f; }
+.side-more { color: #9a9a9a; }
+.gpt-side-folder { color: #d0d0d0; }
+.gpt-me-name { color: #e8e8e8; }
+.gpt-me-q { border-color: #5a5a5a; color: #a0a0a0; }
+.gpt-main { background: #212121; }
+.g-ub { background: #2f2f2f; color: #f0f0f0; }
+.g-meta { color: #9a9a9a; }
+.g-think { color: #a0a0a0; }
+.g-a p { color: #f0f0f0; }
+.g-caret { background: #e8e8e8; }
+.gpt-compose { background: #2b2b2b; border-color: #444444; box-shadow: 0 4px 18px rgba(0, 0, 0, .3); }
+.gpt-input { color: #f0f0f0; }
+.gpt-input.placeholder #gpt-input-text { color: #8f8f8f; }
+.gcaret { background: #f0f0f0; }
+.gpt-plus { color: #cdcdcd; }
+.gpt-tool { color: #cdcdcd; }
+.gpt-model { background: #3a3a3a; color: #e8e8e8; }
+.gpt-model svg { filter: invert(1); }
+.mdl-caret { color: #aaa; }
+.gpt-send { background: #fff; color: #000; }
+
+/* 搜狗候选框（深色皮肤） */
+.ime-modern { background: #2b2b2e; border-color: #4a4b52; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); color: #d7dceb; }
+.sg-line1 { color: #cfd8ee; }
+.sg-item { color: #cdd6ea; }
+.sg-item i { color: #a9b3cc; }
+.sg-item.sel, .sg-item.sel i { color: #ff8a3d; }
+.sg-page { color: #7e8190; }
+.ime-modern::after { opacity: .22; }

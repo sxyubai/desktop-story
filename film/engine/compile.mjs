@@ -1,0 +1,260 @@
+// 《离线十年》剧本编译器（引擎 MVP）
+// story JSON（动作清单） → timeline.js（画面时间轴） + sfx_events.json（音效事件表）
+// 只依赖 Node 内置能力，无第三方包。
+
+const r2 = (x) => Math.round(x * 100) / 100;
+
+/* 自动排时间（flow 模式）：story.autoSchedule=true 时，省略 at 的 beat 按顺序自动排。
+ * 规则：上一 beat 的结束 + gap（可用 beat.gap 覆盖）；显式 at 的 beat 会把光标推到该时刻。
+ * 支持省略的派生字段：ime.showAt/selectAt/tail.at/end、gpt_reply.segs（字符串或 {text,dur}）、
+ * gpt_think.until / typing_indicator.until（默认 1.5s，或 dur）、world_switch.fx（默认推 1.5s 起的转场）、fade.until（默认 .95s）、subtitle.until（按字数）。
+ * meta.duration 可为 "auto"（= 估算总长向上取整）或省略。 */
+export function autoSchedule(story) {
+  if (!story.autoSchedule) return story;
+  const s = JSON.parse(JSON.stringify(story));
+  s.meta = s.meta || {};
+  const ts = (n) => { const t = s.meta.fps || 25; return Math.round(n * t) / t; };
+  let cursor = Number(s.startAt || 0);
+  const gapFor = { subtitle: 0.15, type: 0.15, send: 0.18, ime: 0.2, gpt_reply: 0.25, gpt_think: 0.2, typing_indicator: 0.15, toast: 0.2, online: 0.2, msg: 0.45, click: 0.12, open: 0.3, world_switch: 0.6, fade: 0.2, heartbeat: 0 };
+  for (const b of s.beats) {
+    if (b.at != null) cursor = Math.max(cursor, b.at); else b.at = r2(cursor);
+    const at = b.at;
+    if (b.act === 'subtitle') {
+      if (b.until == null) { const auto = Math.max(1.4, Math.min(4.2, [...b.text.replace(/\s/g, '')].length * 0.17)); b.until = r2(at + (b.dur != null ? b.dur : auto)); }
+    } else if (b.act === 'ime') {
+      const last = at + (b.pinyin.length - 1) * b.iv;
+      if (b.showAt == null) b.showAt = r2(at + 0.1);
+      if (b.selectAt == null) b.selectAt = r2(last + 0.16);
+      if (b.tail && b.tail.at == null) b.tail.at = r2(b.selectAt + 0.09);
+      if (b.end == null) b.end = r2((b.tail ? b.tail.at : b.selectAt) + 0.12);
+    } else if (b.act === 'gpt_reply') {
+      let t = at + 0.05;
+      b.segs = (b.segs || []).map((sg) => {
+        if (typeof sg === 'string') sg = { text: sg };
+        const dur = sg.dur != null ? sg.dur : Math.max(0.6, Math.min(3.0, sg.text.replace(/\s/g, '').length * 0.045));
+        const t0 = sg.t0 != null ? sg.t0 : t;
+        const t1 = sg.t1 != null ? sg.t1 : t0 + dur;
+        t = t1 + 0.18;
+        return { t0: r2(t0), t1: r2(t1), text: sg.text };
+      });
+    } else if (b.act === 'gpt_think' || b.act === 'typing_indicator') {
+      if (b.until == null) b.until = r2(at + (b.dur != null ? b.dur : 1.5));
+    } else if (b.act === 'world_switch') {
+      if (!b.fx) b.fx = { glitchAt: r2(at - 1.5), whiteAt: r2(at - 0.65), blackAt: r2(at - 0.28), fullAt: r2(at + 0.5) };
+    } else if (b.act === 'fade') {
+      if (b.until == null) b.until = r2(at + (b.dur != null ? b.dur : 0.95));
+    }
+    let dur = 0;
+    if (b.act === 'subtitle' || b.act === 'gpt_think' || b.act === 'typing_indicator' || b.act === 'fade') dur = (b.until || at) - at;
+    else if (b.act === 'type') dur = (b.text.length - 1) * b.iv;
+    else if (b.act === 'ime') dur = (b.end != null ? b.end : (b.tail ? b.tail.at : b.selectAt)) - at;
+    else if (b.act === 'gpt_reply') dur = b.segs.length ? b.segs[b.segs.length - 1].t1 - at : 0;
+    else if (b.act === 'world_switch') dur = b.fx.fullAt - at;
+    cursor = at + dur + (b.gap != null ? b.gap : (gapFor[b.act] ?? 0.2));
+  }
+  if (s.meta.duration == null || s.meta.duration === 'auto') s.meta.duration = Math.ceil(cursor);
+  return s;
+}
+
+export function compileStory(story) {
+  const meta = story.meta || {};
+  const fps = meta.fps ?? 25;
+  const duration = meta.duration ?? 60;
+  const round = (x, d = 4) => { const p = 10 ** d; return Math.round(x * p) / p; };
+  const beats = [...(story.beats || [])].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+
+  const TL = {
+    fps, duration,
+    subs: [],
+    typing: [],
+    eraseQQ1: null,
+    send1: null, send2: null, qqSend2: null,
+    ime: [], imeLegacyStateOn: null,
+    reply1Start: null, reply1: [],
+    reply2Start: null, reply2: [],
+    think2b: null,
+    chenOnline: null,
+    msg1: null,
+    typingInd1: null, typingInd2: null,
+    xpMsgs: [],
+    T: {
+      toastIn: null, toastClick: null, qqOpen: null, chenOnline: null, qqClick: null,
+      gptOpen: null, gptClick: null, qqBackClick: null, qqClick2: null,
+      glitch: null, flashWhite: null, black: null, xpOn: null, xpFull: null,
+      panelIn: null, chatIn: null, fadeOut: null, fadeUntil: null, end: duration
+    },
+    mouse: (story.cursor || []).map(([t, x, y]) => [t, x, y]),
+    autoCursor: false,
+    cursorStart: story.cursorStart || [1240, 600],
+    clickTargets: [],
+    camera: (story.camera || []).map(k => ({ at: k.at, zoom: k.zoom ?? 1, focus: k.focus ?? 'center' })),
+    props: story.props || {},
+    lists: story.lists || {},
+    images: story.images || {},
+    clicks: []
+  };
+
+  // 音效事件按 RNG 抽样顺序分组累加（key / mouse 会消耗随机数，顺序必须稳）
+  const directKeys = [], eraseKeys = [], enterKeys = [], sogouKeys = [];
+  const legacyLetterKeys = [], legacySpaceKeys = [], mouseEvents = [], otherEvents = [];
+  let gptSends = 0, gptReplies = 0;
+
+  for (const b of beats) {
+    const at = b.at;
+    switch (b.act) {
+      case 'subtitle':
+        {
+          /* 自动时长：until 不写时按字数估（每字 0.17s，1.4–4.2s） */
+          const auto = Math.max(1.4, Math.min(4.2, [...b.text.replace(/\s/g, '')].length * 0.17));
+          TL.subs.push([at, b.until ?? at + (b.dur ?? auto), b.text]);
+        }
+        break;
+      case 'type': {
+        const entry = [b.target, at, b.iv, b.text];
+        if (b.times) entry.push(b.times.slice());
+        TL.typing.push(entry);
+        for (let i = 0; i < b.text.length; i++) {
+          const tk = b.times ? b.times[i] : at + i * b.iv;
+          directKeys.push({ kind: 'key', at: round(tk), gain: 0.80, pool: 'letter', tag: 'type:' + b.target });
+        }
+        if (b.eraseAt != null) {
+          TL.eraseQQ1 = b.eraseAt;
+          eraseKeys.push({ kind: 'key', at: b.eraseAt, gain: 0.84, pool: 'long', tag: 'erase' });
+        }
+        break;
+      }
+      case 'send': {
+        if (b.target === 'gpt') {
+          gptSends += 1;
+          if (gptSends === 1) TL.send1 = at;
+          else if (gptSends === 2) TL.send2 = at;
+          else throw new Error('gpt 发送超过 2 次（当前渲染器只支持 send1/send2）');
+        } else if (b.target === 'qq') {
+          TL.qqSend2 = at;
+        }
+        enterKeys.push({ kind: 'key', at, gain: 0.86, pool: 'long', tag: 'enter:' + b.target });
+        break;
+      }
+      case 'ime': {
+        const im = {
+          scheme: b.scheme, target: b.target, start: at, iv: b.iv, pinyin: b.pinyin,
+          groups: b.groups.slice(), showAt: b.showAt, selectAt: b.selectAt,
+          candidates: b.candidates.slice(), commit: b.commit
+        };
+        if (b.tail) im.tail = { at: b.tail.at, text: b.tail.text };
+        if (b.end != null) im.end = b.end;
+        TL.ime.push(im);
+        if (b.scheme === 'sogou') {
+          for (let i = 0; i < b.pinyin.length; i++)
+            sogouKeys.push({ kind: 'key', at: round(at + i * b.iv), gain: 0.80, pool: 'letter', tag: 'ime:' + b.target });
+          sogouKeys.push({ kind: 'key', at: b.selectAt, gain: 0.82, pool: 'letter', tag: 'ime_select:' + b.target });
+          if (b.tail) sogouKeys.push({ kind: 'key', at: b.tail.at, gain: 0.82, pool: 'letter', tag: 'ime_punct:' + b.target });
+        } else {
+          for (let i = 0; i < b.pinyin.length; i++)
+            legacyLetterKeys.push({ kind: 'key', at: round(at + i * b.iv), gain: 0.80, pool: 'letter', tag: 'ime_legacy:' + b.target });
+          legacySpaceKeys.push({ kind: 'key', at: b.selectAt, gain: 0.84, pool: 'long', tag: 'ime_legacy_select:' + b.target });
+        }
+        break;
+      }
+      case 'gpt_reply': {
+        gptReplies += 1;
+        const segs = b.segs.map(s => ({ t0: s.t0, t1: s.t1, text: s.text }));
+        if (gptReplies === 1) { TL.reply1Start = at; TL.reply1 = segs; }
+        else if (gptReplies === 2) { TL.reply2Start = at; TL.reply2 = segs; }
+        else throw new Error('gpt_reply 超过 2 段（当前渲染器只支持 reply1/reply2）');
+        /* 2026-12-18 主人反馈：AI 流式不要有声音 → 不再生成 ai_tick 事件 */
+        break;
+      }
+      case 'gpt_think':
+        TL.think2b = [at, b.until];
+        break;
+      case 'toast':
+        TL.T.toastIn = at;
+        otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'toast' });
+        break;
+      case 'online':
+        TL.T.chenOnline = at; TL.chenOnline = at;
+        otherEvents.push({ kind: 'qq_online', at, gain: 0.24 });
+        break;
+      case 'msg': {
+        if (b.chat === 'qq') {
+          TL.msg1 = at;
+          otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'qq_msg' });
+        } else {
+          TL.xpMsgs.push([at, b.from, b.time, b.text]);
+          if (b.from !== '北') otherEvents.push({ kind: 'qq_msg', at, gain: 0.30, tag: 'xp_msg' });
+        }
+        break;
+      }
+      case 'typing_indicator': {
+        if (TL.typingInd1 == null) TL.typingInd1 = [at, b.until];
+        else if (TL.typingInd2 == null) TL.typingInd2 = [at, b.until];
+        else throw new Error('typing_indicator 超过 2 段（当前渲染器只支持 typingInd1/typingInd2）');
+        break;
+      }
+      case 'click': {
+        TL.clicks.push(at);
+        switch (b.target) {
+          case 'toast': TL.T.toastClick = at; break;
+          case 'qq.input': if (TL.T.qqClick == null) TL.T.qqClick = at; else TL.T.qqClick2 = at; break;
+          case 'gpt.input': TL.T.gptClick = at; break;
+          case 'taskbar.qq': TL.T.qqBackClick = at; break;
+          case 'taskbar.gpt': break;
+          default: throw new Error('未知 click target: ' + b.target);
+        }
+        mouseEvents.push({ kind: 'mouse', at, gain: 0.72, tag: 'click:' + b.target });
+        break;
+      }
+      case 'open': {
+        switch (b.app) {
+          case 'qq': TL.T.qqOpen = at; break;
+          case 'gpt': TL.T.gptOpen = at; break;
+          case 'qq2009': TL.T.panelIn = at; break;
+          case 'qq2009.chat': TL.T.chatIn = at; break;
+          default: throw new Error('未知 app: ' + b.app);
+        }
+        break;
+      }
+      case 'world_switch': {
+        TL.T.xpOn = at;
+        const fx = b.fx || {};
+        TL.T.glitch = fx.glitchAt; TL.T.flashWhite = fx.whiteAt; TL.T.black = fx.blackAt; TL.T.xpFull = fx.fullAt;
+        otherEvents.push({ kind: 'glitch', at: fx.glitchAt, gain: 0.85 });
+        otherEvents.push({ kind: 'boot', at, gain: 0.42 });
+        break;
+      }
+      case 'fade':
+        TL.T.fadeOut = at; TL.T.fadeUntil = b.until ?? null;
+        break;
+      case 'heartbeat':
+        otherEvents.push({ kind: 'heartbeat', at, gain: b.gain ?? 0.30 });
+        break;
+      default:
+        throw new Error('未知 act: ' + b.act);
+    }
+  }
+
+  const legacyStarts = TL.ime.filter(i => i.scheme === 'legacy').map(i => i.start);
+  TL.imeLegacyStateOn = legacyStarts.length ? Math.min(...legacyStarts) : 1e9;
+
+  /* 自动鼠标寻址：没有 cursor 关键帧时，由 click 的 target 自动生成轨迹 */
+  TL.clickTargets = [...beats].filter(b => b.act === 'click').map(b => ({ at: b.at, target: b.target }));
+  if (!TL.mouse.length) { TL.autoCursor = true; }
+
+  /* 用户气泡文本：直接打字（旧式）或 输入法逐词 commit+tail 拼出来 */
+  const gptIme = TL.ime.filter(im => im.target === 'gpt');
+  const tailText = (im) => im.commit + (im.tail ? im.tail.text : '');
+  const typedGpt = TL.typing.filter(t => t[0] === 'gpt' && (TL.send1 == null || t[1] < TL.send1)).map(t => t[3]).join('');
+  TL.userText1 = typedGpt || gptIme.filter(im => TL.send1 != null && im.selectAt < TL.send1).map(tailText).join('');
+  TL.userText2 = gptIme.filter(im => TL.send1 != null && im.selectAt > TL.send1 && (TL.send2 == null || im.selectAt < TL.send2)).map(tailText).join('');
+
+  const sfxEvents = [
+    ...directKeys, ...eraseKeys, ...enterKeys, ...sogouKeys,
+    ...legacyLetterKeys, ...legacySpaceKeys, ...mouseEvents, ...otherEvents
+  ];
+
+  return {
+    timeline: TL,
+    sfx: { meta: { fps, duration, title: meta.title || '' }, events: sfxEvents }
+  };
+}

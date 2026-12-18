@@ -1,0 +1,437 @@
+/* 《离线十年》样片 · 确定性时间轴渲染器
+ * 入口：window.__setTime(t)（秒）→ 把 1920×1080 舞台渲染成 t 时刻的确定状态。
+ */
+(function () {
+  'use strict';
+  const TL = window.TL, T = TL.T, FPS = TL.fps;
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const c01 = (x) => clamp(x, 0, 1);
+  const ramp = (t, a, b) => c01((t - a) / (b - a));
+  const lerp = (a, b, p) => a + (b - a) * p;
+  const easeOut = (p) => 1 - Math.pow(1 - c01(p), 3);
+  const easeInOut = (p) => { p = c01(p); return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; };
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const stage = $('stage'), w11 = $('world-w11'), xp = $('world-xp'), camera = $('camera');
+  const toast = $('w11-toast'), qqm = $('qq-modern'), gptw = $('gpt-window');
+  const state = $('qqm-state'), stateTxt = $('qqm-state-txt');
+  const msg1 = $('qqm-msg1'), msg2 = $('qqm-msg2'), typing = $('qqm-typing'), sessPrev = $('sess-prev');
+  const qqInputTxt = $('qqm-input-text'), qqCaret = $('qqm-caret'), qqSendBtn = $('qqm-sendbtn');
+  const gptThread = $('gpt-thread'), gptInput = document.querySelector('.gpt-input');
+  const gptInputTxt = $('gpt-input-text'), gptCaret = $('gpt-caret');
+  const qqPanel = $('qq-panel'), qqChat = $('qq-chat'), qqcLog = $('qqc-log');
+  const qqcInput = $('qqc-input');
+  const imeModern = $('ime-modern'), sogouCands = $('sogou-cands'), sogouPinyin = $('sogou-pinyin');
+  const imeLegacyCand = $('ime-legacy-cand'), imeLegacyState = $('ime-legacy-state');
+  const cursor = $('cursor'), subtitle = $('subtitle');
+  const flash = $('fx-flash'), scan = $('fx-scan'), noise = $('fx-noise'), blackout = $('blackout');
+  const nctx = noise.getContext('2d');
+
+  /* ---- 模板 props：HTML 里带 data-prop="key" 的文本节点，加载时用剧本 props 覆盖（props 化） ---- */
+  const PROPS = TL.props || {};
+  function applyProps() {
+    document.querySelectorAll('[data-prop]').forEach((el) => {
+      const k = el.getAttribute('data-prop');
+      if (Object.prototype.hasOwnProperty.call(PROPS, k)) el.textContent = PROPS[k];
+    });
+  }
+
+  /* ---- 列表 / 图片数据绑定：TL.lists（data-list 由 JS 渲染）与 TL.images（[data-image]） ---- */
+  function applyData() {
+    const L = TL.lists || {};
+    if (Array.isArray(L['qq.sessions'])) {
+      const el = $('qqm-sessions-extra');
+      if (el) el.innerHTML = L['qq.sessions'].map((s) =>
+        '<div class="sess"><div class="sess-av ' + (s.avClass || 'sess-av-c') + '">' + esc(s.avText || '') + '</div>' +
+        '<div class="sess-main"><div class="sess-top"><span class="sess-name">' + esc(s.name || '') + '</span><span class="sess-time">' + esc(s.time || '') + '</span></div>' +
+        '<div class="sess-prev">' + esc(s.preview || '') + '</div></div></div>').join('');
+    }
+    if (Array.isArray(L['xp.friends'])) {
+      const el = $('qqp-friends');
+      if (el) el.innerHTML = L['xp.friends'].map((f) =>
+        '<div class="qqp-friend' + (f.active ? ' active' : '') + '"><div class="qqp-fav' + (f.avClass ? ' ' + f.avClass : '') + '">' + esc(f.initial || '') + '</div>' +
+        '<div class="qqp-fname">' + esc(f.name || '') + '</div></div>').join('');
+    }
+    const IM = TL.images || {};
+    document.querySelectorAll('[data-image]').forEach((el) => {
+      const p = IM[el.getAttribute('data-image')];
+      if (!p) return;
+      if (el.tagName === 'IMG') el.src = p; else el.style.backgroundImage = "url('" + p + "')";
+    });
+  }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* 输入法合成显示：把已键入的字母数映射成带分组空格的拼音串 */
+  function imePinyinShown(im, t) {
+    const n = Math.min(im.pinyin.length, Math.floor((t - im.start) / im.iv) + 1);
+    let left = n, out = '';
+    for (let i = 0; i < im.groups.length && left > 0; i++) {
+      const g = im.groups[i];
+      out += (i > 0 ? "'" : '') + g.slice(0, Math.min(g.length, left));
+      left -= g.length;
+    }
+    return out;
+  }
+  function imeCommitted(im, t) {
+    let s = im.commit;
+    if (im.tail && t >= im.tail.at) s += im.tail.text;
+    return s;
+  }
+  function activeIme(t) {
+    if (!TL.ime) return null;
+    for (const im of TL.ime) if (t >= im.showAt && t < im.selectAt) return im;
+    return null;
+  }
+
+  /* 输入框文本：直接打字（typing） + 输入法合成/上屏（ime），都按时间推导 */
+  function typingText(target, t) {
+    let out = '';
+    for (const seg of TL.typing) {
+      const [tg, start, iv, text] = seg;
+      const times = seg[4];
+      if (tg !== target) continue;
+      if (t < start) continue;
+      if (tg === 'qq' && t >= TL.eraseQQ1) continue;   // qq 直接打的「？」到 eraseQQ1 被退格清空
+      if (tg === 'gpt' && t >= TL.send1) continue;       // gpt 直接打的长句到 send1 发送后清空
+      let n;
+      if (times) { n = 0; while (n < times.length && times[n] <= t) n++; }
+      else n = Math.min(text.length, Math.floor((t - start) / iv) + 1);
+      if (n > 0) out += text.slice(0, n);
+    }
+    for (const im of (TL.ime || [])) {
+      if (im.target !== target) continue;
+      if (t < im.start) continue;
+      if (im.end != null && t >= im.end) continue;   // 已发送清空
+      if (t < im.selectAt) out += imePinyinShown(im, t);
+      else out += imeCommitted(im, t);
+    }
+    return out;
+  }
+
+  /* ---- 自动鼠标寻址：click 的 target 决定坐标（模板注册表 CLICK_POINTS）；无需再写 cursor 关键帧 ---- */
+  const CLICK_POINTS = (window.REG && window.REG.clickPoints) || { toast: [1704, 958], 'qq.input': [900, 830], 'gpt.input': [1085, 916], 'taskbar.qq': [1265, 1046], 'taskbar.gpt': [1169, 1046] };
+  function autoMouseAt(t) {
+    const ev = TL.clickTargets || [];
+    let prev = TL.cursorStart || [1240, 600];
+    let prevT = null;
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i];
+      const p = CLICK_POINTS[e.target] || prev;
+      const t0 = prevT == null ? e.at - 0.9 : Math.max(prevT + 0.05, e.at - 0.5);
+      if (t < t0) break;
+      if (t <= e.at) { const q = easeInOut((t - t0) / ((e.at - t0) || 1)); return [lerp(prev[0], p[0], q), lerp(prev[1], p[1], q)]; }
+      prev = p; prevT = e.at;
+    }
+    return prev;
+  }
+
+  function mouseAt(t) {
+    if (TL.autoCursor) return autoMouseAt(t);
+    const k = TL.mouse;
+    if (t <= k[0][0]) return [k[0][1], k[0][2]];
+    for (let i = 1; i < k.length; i++) {
+      if (t <= k[i][0]) {
+        const a = k[i - 1], b = k[i];
+        const p = easeInOut((t - a[0]) / (b[0] - a[0]));
+        return [lerp(a[1], b[1], p), lerp(a[2], b[2], p)];
+      }
+    }
+    const l = k[k.length - 1];
+    return [l[1], l[2]];
+  }
+
+  /* ---- 镜头：camera 关键帧 [{at, zoom, focus}]；focus 是锚点名——锚点表统一来自 engine/templates.mjs 生成的 js/registry.js ---- */
+  const REG = window.REG || {};
+  const CAM_ANCHORS = Object.assign({ center: null }, REG.anchors || {});
+
+  function anchorPoint(name) {
+    if (!name || name === 'center') return [960, 540];
+    const sel = CAM_ANCHORS[name];
+    if (!sel) return [960, 540];
+    const el = document.querySelector(sel);
+    if (!el) return [960, 540];
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return [960, 540];
+    const sr = stage.getBoundingClientRect();
+    const k = sr.width / 1920 || 1;
+    return [((r.left + r.width / 2) - sr.left) / k, ((r.top + r.height / 2) - sr.top) / k];
+  }
+
+  function cameraAt(t) {
+    const ks = (TL.camera && TL.camera.length) ? TL.camera : [{ at: 0, zoom: 1, focus: 'center' }];
+    if (t <= ks[0].at) return { zoom: ks[0].zoom ?? 1, fa: anchorPoint(ks[0].focus), fb: anchorPoint(ks[0].focus), p: 0 };
+    for (let i = 1; i < ks.length; i++) {
+      if (t <= ks[i].at) {
+        const a = ks[i - 1], b = ks[i];
+        const p = easeInOut((t - a.at) / ((b.at - a.at) || 1));
+        return { zoom: lerp(a.zoom ?? 1, b.zoom ?? 1, p), fa: anchorPoint(a.focus), fb: anchorPoint(b.focus), p };
+      }
+    }
+    const l = ks[ks.length - 1];
+    return { zoom: l.zoom ?? 1, fa: anchorPoint(l.focus), fb: anchorPoint(l.focus), p: 0 };
+  }
+
+  function drawNoise(frame) {
+    const w = noise.width, h = noise.height;
+    const img = nctx.createImageData(w, h);
+    const rnd = mulberry32(frame * 7919 + 13);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = rnd() < .5 ? 0 : 255 * (0.4 + 0.6 * rnd());
+      d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+    }
+    nctx.putImageData(img, 0, 0);
+  }
+
+  function streamText(text, t0, t1, t) {
+    if (t < t0) return '';
+    if (t >= t1) return text;
+    const n = Math.floor((t - t0) / (t1 - t0) * text.length);
+    return text.slice(0, Math.max(0, n));
+  }
+
+  function replyHTML(segs, startThink, meta, t) {
+    if (t < startThink) return '';
+    let h = '<div class="g-a">';
+    const started = t >= segs[0].t0;
+    h += '<div class="g-meta">' + (started ? meta : '') + '</div>';
+    for (const s of segs) {
+      if (t < s.t0) break;
+      const shown = streamText(s.text, s.t0, s.t1, t);
+      if (!shown.length) continue;
+      const streaming = t < s.t1;
+      h += '<p>' + esc(shown) + (streaming ? '<span class="g-caret"></span>' : '') + '</p>';
+    }
+    const mid = TL.think2b && t >= TL.think2b[0] && t < TL.think2b[1];
+    const init = t < segs[0].t0;
+    if (init || mid) h += '<div class="g-think">' + (PROPS['gpt.thinking'] || '正在思考…') + '</div>';
+    h += '</div>';
+    return h;
+  }
+
+  function gptThreadHTML(t) {
+    let h = '';
+    if (t >= TL.send1) h += '<div class="g-u"><div class="g-ub">' + esc(TL.userText1 || '') + '</div></div>';
+    h += replyHTML(TL.reply1, TL.reply1Start, PROPS['gpt.thought'] || '已思考 2 秒 ›', t);
+    if (t >= TL.send2) h += '<div class="g-u"><div class="g-ub">' + esc(TL.userText2 || '') + '</div></div>';
+    if (t >= TL.reply2Start) h += replyHTML(TL.reply2, TL.reply2Start, PROPS['gpt.thought'] || '已思考 2 秒 ›', t);
+    return h;
+  }
+
+  function xpLogHTML(t) {
+    let h = '';
+    for (const m of TL.xpMsgs) {
+      if (t < m[0]) continue;
+      h += '<div class="qqc-msg"><div class="qqc-meta ' + (m[1] === '北' ? 'self' : 'other') + '"><span class="who">' + m[1] + '</span><span class="time">' + m[2] + '</span></div><div class="qqc-txt">' + esc(m[3]) + '</div></div>';
+    }
+    return h;
+  }
+
+  function subAt(t) {
+    for (const s of TL.subs) {
+      if (t >= s[0] && t <= s[1]) {
+        const a = Math.min(ramp(t, s[0], s[0] + 0.14), 1 - ramp(t, s[1] - 0.14, s[1]));
+        return [s[2], c01(a)];
+      }
+    }
+    return ['', 0];
+  }
+
+  let lastThread = null, lastLog = null, lastImeKey = null;
+
+  function setTime(t) {
+    t = clamp(t, 0, TL.duration - 1 / FPS);
+    const f = Math.round(t * FPS);
+
+    /* ---- 世界切换 + 故障抖动 ---- */
+    const xpOn = t >= T.xpOn;
+    w11.style.display = xpOn ? 'none' : 'block';
+    xp.style.display = xpOn ? 'block' : 'none';
+    if (!xpOn) {
+      const j = ramp(t, T.glitch, T.flashWhite);
+      if (j > 0) {
+        const rnd = mulberry32(f * 131 + 7);
+        const dx = (rnd() * 2 - 1) * j * 18, dy = (rnd() * 2 - 1) * j * 7;
+        w11.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+        w11.style.filter = 'contrast(' + (1 + j * .15).toFixed(2) + ') saturate(' + (1 + j * .5).toFixed(2) + ')';
+      } else { w11.style.transform = 'none'; w11.style.filter = 'none'; }
+    } else {
+      w11.style.transform = 'none'; w11.style.filter = 'none';
+    }
+
+    /* ---- 闪白 / 黑 / 雪花 / 扫描线 ---- */
+    let fc = '#fff', fo = 0;
+    if (t >= T.flashWhite && t < T.black) { fc = '#fff'; fo = 1; }
+    else if (t >= T.black && t < T.xpOn) { fc = '#000'; fo = 1; }
+    else if (t >= T.xpOn && t < T.xpFull) { fc = '#fff'; fo = 1 - easeOut((t - T.xpOn) / (T.xpFull - T.xpOn)); }
+    flash.style.background = fc; flash.style.opacity = fo.toFixed(3);
+
+    let nOp = 0;
+    if (t >= T.glitch && t < T.flashWhite) nOp = 0.42 * ramp(t, T.glitch, T.flashWhite);
+    else if (t >= 35.94 && t < 36.36) nOp = 0.6 * (1 - ramp(t, 35.94, 36.36));
+    noise.style.opacity = nOp.toFixed(3);
+    scan.style.opacity = (nOp * 0.9).toFixed(3);
+    if (nOp > 0) drawNoise(f);
+    blackout.style.opacity = ramp(t, T.fadeOut, T.fadeUntil != null ? T.fadeUntil : 59.85).toFixed(3);
+
+    /* ---- 光标 ---- */
+    const mm = mouseAt(t);
+    cursor.style.transform = 'translate(' + mm[0].toFixed(1) + 'px,' + mm[1].toFixed(1) + 'px)';
+    cursor.style.opacity = xpOn ? '0' : '1';
+
+    /* ---- 字幕 ---- */
+    const sub = subAt(t);
+    subtitle.textContent = sub[0];
+    subtitle.style.opacity = sub[1].toFixed(3);
+
+    /* ============ 现代线 ============ */
+    if (t >= T.toastIn && t < T.qqOpen + 0.12) {
+      let y = 0, op = 1;
+      if (t < T.toastIn + 0.24) { const p = easeOut(ramp(t, T.toastIn, T.toastIn + 0.24)); y = (1 - p) * 22; op = p; }
+      if (t >= T.toastClick) { const p = ramp(t, T.toastClick, T.toastClick + 0.12); op = 1 - p; y = p * 8; }
+      toast.style.display = 'flex';
+      toast.style.opacity = op.toFixed(3);
+      toast.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
+    } else { toast.style.display = 'none'; }
+
+    if (t >= T.gptOpen) {
+      const p = easeOut(ramp(t, T.gptOpen, T.gptOpen + 0.25));
+      gptw.style.display = 'flex';
+      gptw.style.opacity = p.toFixed(3);
+      gptw.style.transform = 'scale(' + (0.965 + 0.035 * p).toFixed(4) + ')';
+    } else { gptw.style.display = 'none'; }
+
+    if (t >= T.qqOpen) {
+      const p = easeOut(ramp(t, T.qqOpen, T.qqOpen + 0.22));
+      qqm.style.display = 'flex';
+      qqm.style.opacity = p.toFixed(3);
+      qqm.style.transform = 'scale(' + (0.965 + 0.035 * p).toFixed(4) + ')';
+      qqm.style.zIndex = (t >= T.qqBackClick) ? 240 : 210;
+    } else { qqm.style.display = 'none'; }
+
+    const onP = ramp(t, T.chenOnline - 0.1, T.chenOnline + 0.3);
+    stage.style.setProperty('--chen-filter',
+      'grayscale(' + (1 - onP).toFixed(3) + ') brightness(' + (0.82 + 0.18 * onP).toFixed(3) + ') opacity(' + (0.6 + 0.4 * onP).toFixed(3) + ')');
+    const online = t >= T.chenOnline;
+    state.classList.toggle('online', online);
+    stateTxt.textContent = online ? (PROPS['qq.online'] || '在线') : (PROPS['qq.offline'] || '离线');
+
+    msg1.style.display = (t >= TL.msg1) ? 'flex' : 'none';
+    msg2.style.display = (t >= TL.qqSend2) ? 'flex' : 'none';
+    const typOn = (t >= TL.typingInd1[0] && t < TL.typingInd1[1]) || (t >= TL.typingInd2[0] && t < TL.typingInd2[1]);
+    typing.style.display = typOn ? 'flex' : 'none';
+    sessPrev.textContent = t >= TL.qqSend2 ? (PROPS['qq.reply'] || '陈屿？') : (t >= TL.msg1 ? (PROPS['qq.firstMsg'] || '北哥，在吗。') : '…');
+
+    const qText = typingText('qq', t);
+    qqInputTxt.textContent = qText;
+    qqSendBtn.classList.toggle('ready', qText.length > 0);
+    const blink = (Math.floor(t * 2.4) % 2) === 0;
+    qqCaret.style.opacity = blink ? '1' : '0';
+
+    const gText = typingText('gpt', t);
+    const gFocus = (t >= T.gptClick && t < T.qqBackClick);
+    if (gText.length > 0) { gptInput.classList.remove('placeholder'); gptInputTxt.textContent = gText; }
+    else if (!gFocus) { gptInput.classList.add('placeholder'); gptInputTxt.textContent = (PROPS['gpt.placeholder'] || '询问任何问题'); }
+    else { gptInput.classList.remove('placeholder'); gptInputTxt.textContent = ''; }
+    gptCaret.style.opacity = (gFocus && blink) ? '1' : '0';
+
+    const th = gptThreadHTML(t);
+    if (th !== lastThread) { gptThread.innerHTML = th; lastThread = th; }
+    gptThread.scrollTop = gptThread.scrollHeight;
+
+    /* ---- 输入法：候选条 / 状态条 ---- */
+    const im = activeIme(t);
+    if (im && im.scheme === 'sogou') {
+      imeModern.className = 'ime-modern pos-' + im.target;
+      imeModern.style.display = 'block';
+      sogouPinyin.textContent = imePinyinShown(im, t);
+      if (im !== lastImeKey) {
+        sogouCands.innerHTML = im.candidates.map((c, i) =>
+          '<span class="sg-item' + (i === 0 ? ' sel' : '') + '"><i>' + (i + 1) + '</i>' + c + '</span>').join('');
+      }
+    } else {
+      imeModern.style.display = 'none';
+    }
+    if (im && im.scheme === 'legacy') {
+      imeLegacyCand.style.display = 'flex';
+      if (im !== lastImeKey) {
+        imeLegacyCand.innerHTML = im.candidates.map((c, i) =>
+          '<span class="lg-item' + (i === 0 ? ' sel' : '') + '"><i>' + (i + 1) + '</i>' + c + '</span>').join('');
+      }
+    } else {
+      imeLegacyCand.style.display = 'none';
+    }
+    if (im) lastImeKey = im;
+    imeLegacyState.style.display = (t >= TL.imeLegacyStateOn) ? 'flex' : 'none';
+
+    /* ============ 旧线 ============ */
+    if (t >= T.panelIn) {
+      const p = easeOut(ramp(t, T.panelIn, T.panelIn + 0.32));
+      qqPanel.style.display = 'flex';
+      qqPanel.style.opacity = p.toFixed(3);
+      qqPanel.style.transform = 'translateX(' + ((1 - p) * 26).toFixed(1) + 'px)';
+    } else { qqPanel.style.display = 'none'; }
+    if (t >= T.chatIn) {
+      const p = easeOut(ramp(t, T.chatIn, T.chatIn + 0.32));
+      qqChat.style.display = 'flex';
+      qqChat.style.opacity = p.toFixed(3);
+      qqChat.style.transform = 'scale(' + (0.965 + 0.035 * p).toFixed(4) + ')';
+    } else { qqChat.style.display = 'none'; }
+    const lh = xpLogHTML(t);
+    if (lh !== lastLog) { qqcLog.innerHTML = lh; lastLog = lh; }
+    qqcLog.scrollTop = qqcLog.scrollHeight;
+    qqcInput.textContent = typingText('xpqq', t);
+
+    /* ---- 镜头：缩放/平移（放在最后：窗口显隐已更新，锚点才量得准） ---- */
+    camera.style.transform = 'none';
+    {
+      const c = cameraAt(t);
+      const fxp = lerp(c.fa[0], c.fb[0], c.p), fyp = lerp(c.fa[1], c.fb[1], c.p);
+      const z = c.zoom;
+      let tx = 960 - z * fxp, ty = 540 - z * fyp;
+      /* 视角限制在 1920×1080 画面内，避免边缘露黑 */
+      tx = Math.min(0, Math.max(1920 - 1920 * z, tx));
+      ty = Math.min(0, Math.max(1080 - 1080 * z, ty));
+      camera.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + z.toFixed(4) + ')';
+    }
+  }
+
+  window.__setTime = setTime;
+  window.__DURATION = TL.duration;
+  window.__applyProps = applyProps;
+  window.__applyData = applyData;
+  applyProps();
+  applyData();
+
+  /* ---- 预览 / 播放 ---- */
+  const q = new URLSearchParams(location.search);
+  if (q.has('t')) {
+    setTime(parseFloat(q.get('t')) || 0);
+  } else {
+    function fit() {
+      const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = 'scale(' + s + ')';
+      stage.style.left = ((window.innerWidth - 1920 * s) / 2) + 'px';
+      stage.style.top = ((window.innerHeight - 1080 * s) / 2) + 'px';
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    const t0 = performance.now();
+    function loop(now) {
+      const t = ((now - t0) / 1000) % TL.duration;
+      setTime(t);
+      requestAnimationFrame(loop);
+    }
+    setTime(0);
+    if (!q.has('still')) requestAnimationFrame(loop);
+  }
+})();

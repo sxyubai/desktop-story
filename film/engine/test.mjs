@@ -1,0 +1,156 @@
+// 引擎 MVP 回归测试：node film/engine/test.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { compileStory, autoSchedule } from './compile.mjs';
+import { validateStory, validateCompiled } from './validate.mjs';
+
+const d = path.dirname(fileURLToPath(import.meta.url));
+const storyPath = path.join(d, '..', 'stories', 'ep01_first60.json');
+const story = JSON.parse(fs.readFileSync(storyPath, 'utf8'));
+let n = 0;
+const ok = (name) => { n++; console.log('✓ ' + name); };
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+// 1) 样例剧本必须通过校验
+const v = validateStory(story);
+assert.equal(v.ok, true, v.errors.join('\n'));
+ok('validateStory：ep01_first60 通过（beats=' + story.beats.length + '，警告=' + v.warnings.length + '）');
+
+// 2) 编译产物必须与基线快照深相等（快照 = 当前 v2 剧本的编译结果；改剧本后要同步重生成）
+const { timeline, sfx } = compileStory(story);
+const exp = JSON.parse(fs.readFileSync(path.join(d, 'tests', 'expected_ep01_first60.json'), 'utf8'));
+assert.deepEqual(timeline, exp);
+ok('compileStory：与基线快照逐字段相等（tests/expected_ep01_first60.json）');
+assert.equal(timeline.camera.length, 20);
+assert.ok(timeline.camera.some(k => k.zoom > 1.2));
+ok('compileStory：镜头关键帧 20 条（含放大 1.5–1.6×）');
+
+// 3) 编译产后体检
+const vc = validateCompiled(timeline);
+assert.equal(vc.ok, true, vc.errors.join('\n'));
+ok('validateCompiled：通过');
+
+// 4) 音效事件表的基本构成（与 audio.py 对账）
+const count = (k) => sfx.events.filter(e => e.kind === k).length;
+assert.equal(count('key'), 97);   // 长句改为逐词输入法：字母 50 + 选词 10 + 标点 3
+assert.equal(count('mouse'), 6);
+assert.equal(count('qq_msg'), 8);
+assert.equal(count('qq_online'), 1);
+assert.equal(count('glitch'), 1);
+assert.equal(count('boot'), 1);
+assert.equal(count('heartbeat'), 1);
+assert.equal(count('ai_tick'), 0);   // 2026-12-18：AI 流式轻响已取消
+assert.equal(sfx.events.length, 115);
+// RNG 抽样顺序：第一条事件应是 7.0s 的 qq「？」
+assert.equal(sfx.events[0].kind, 'key');
+assert.equal(sfx.events[0].at, 7);
+ok('sfx 事件：115 条（key 97 / mouse 6 / qq_msg 8 / ai_tick 0（已取消）/ 其它）');
+
+// 5) 校验器要能抓住坏剧本
+const bad1 = clone(story); bad1.beats.push({ act: 'fly', at: 1 });
+const r1 = validateStory(bad1);
+assert.equal(r1.ok, false);
+assert.ok(r1.errors.some(e => e.includes('未知动作')));
+ok('validateStory：未知动作被拦截');
+
+const bad2 = clone(story); bad2.beats.push({ act: 'subtitle', at: 1, until: 2, text: '这是一条故意写得很长很长很长很长很长很长很长的字幕用来测试长度限制' });
+const r2 = validateStory(bad2);
+assert.equal(r2.ok, false);
+assert.ok(r2.errors.some(e => e.includes('字幕太长')));
+ok('validateStory：超长字幕被拦截');
+
+const bad3 = clone(story); bad3.beats.push({ act: 'click', at: 5, target: 'nonexistent' });
+const r3 = validateStory(bad3);
+assert.equal(r3.ok, false);
+assert.ok(r3.errors.some(e => e.includes('未知 click target')));
+ok('validateStory：坏的锚点被拦截');
+
+const bad4 = clone(story); bad4.beats = bad4.beats.filter(b => b.act !== 'toast');
+const c4 = compileStory(bad4);
+assert.equal(validateCompiled(c4.timeline).ok, false);
+ok('validateCompiled：缺 toast 时体检失败（T.toastIn 缺失）');
+
+const bad5 = clone(story); bad5.camera.push({ at: 59.9, zoom: 4, focus: 'nowhere' });
+const r5 = validateStory(bad5);
+assert.equal(r5.ok, false);
+assert.ok(r5.errors.some(e => e.includes('zoom')) && r5.errors.some(e => e.includes('focus')));
+ok('validateStory：坏镜头（zoom/focus 越界）被拦截');
+
+// 6) props（模板文字数据化）与字幕自动时长
+assert.equal(timeline.props['toast.title'], '陈屿');
+assert.equal(timeline.props['qq.reply'], '陈屿？');
+assert.equal(Object.keys(timeline.props).length, 89);
+ok('compileStory：89 个 props 进入 TL.props（模板 data-prop 绑定）');
+
+const reg = await import('./templates.mjs');
+{
+  const all = new Set();
+  for (const t of Object.values(reg.TEMPLATES)) for (const k of t.props) all.add(k);
+  for (const k of Object.keys(story.props)) assert.ok(all.has(k), '模板注册表缺少 prop: ' + k);
+  for (const [k, v] of Object.entries(story.props)) assert.equal(reg.PROP_DEFAULTS[k], v);
+  ok('templates.mjs：9 个模板 / ' + all.size + ' 个 prop 键覆盖剧本，默认值一致');
+  const regsrc = fs.readFileSync(path.join(d, '..', 'site', 'js', 'registry.js'), 'utf8');
+  const regObj = JSON.parse(regsrc.slice(regsrc.indexOf('{'), regsrc.lastIndexOf('}') + 1));
+  assert.deepEqual(Object.keys(regObj.anchors).sort(), [...reg.ANCHOR_NAMES].sort());
+  for (const k of Object.keys(reg.CLICK_POINTS)) assert.deepEqual(regObj.clickPoints[k], reg.CLICK_POINTS[k]);
+  assert.equal(regObj.props['toast.title'], '陈屿');
+  ok('registry.js 与 templates.mjs 同步：' + reg.ANCHOR_NAMES.length + ' 个镜头锚点 + ' + Object.keys(reg.CLICK_POINTS).length + ' 个点击锚点 + ' + Object.keys(regObj.props).length + ' props');
+}
+assert.equal(timeline.autoCursor, true);
+assert.equal(timeline.mouse.length, 0);
+assert.equal(timeline.clickTargets.length, 6);
+ok('自动鼠标寻址：无 cursor 关键帧 → autoCursor=true、clickTargets 6 条');
+{
+  const w = clone(story); w.props['no.such.key'] = 'x';
+  assert.ok(validateStory(w).warnings.some(x => x.includes('未在模板注册表')));
+  ok('validateStory：未登记的 props 键给出警告');
+}
+
+const bad6 = clone(story); bad6.props['bad'] = 123;
+assert.equal(validateStory(bad6).ok, false);
+ok('validateStory：props 非字符串被拦截');
+
+const auto = clone(story);
+auto.beats = auto.beats.filter(b => b.act !== 'subtitle');
+auto.beats.push({ act: 'subtitle', at: 1, text: '自动时长字幕测试' });
+const ca = compileStory(auto);
+const lastSub = ca.timeline.subs[ca.timeline.subs.length - 1];
+assert.ok(lastSub[1] > lastSub[0] + 1.3 && lastSub[1] < lastSub[0] + 4.5);
+ok('compileStory：subtitle 不写 until 时自动估时长（' + (lastSub[1] - lastSub[0]).toFixed(2) + 's）');
+
+// 7) 自动排时间（flow 模式）
+{
+  const auto = { meta: { fps: 25, duration: 'auto' }, autoSchedule: true, beats: [
+    { act: 'subtitle', text: '第一句自动字幕' },
+    { act: 'type', target: 'gpt', iv: 0.1, text: '你好' },
+    { act: 'send', target: 'gpt' },
+    { act: 'gpt_reply', segs: ['有三种可能。', { text: '账号被盗。' }] },
+    { act: 'ime', scheme: 'sogou', target: 'gpt', iv: 0.085, pinyin: 'xiexie', groups: ['xie', 'xie'], candidates: ['谢谢', '写写'], commit: '谢谢' },
+    { act: 'fade' },
+  ] };
+  const nm = autoSchedule(auto);
+  assert.equal(nm.beats[0].at, 0);
+  assert.ok(nm.beats[1].at > nm.beats[0].until);
+  assert.ok(nm.beats[3].segs[0].t1 > nm.beats[3].segs[0].t0);
+  assert.ok(nm.beats[4].selectAt > nm.beats[4].at);
+  assert.ok(nm.meta.duration >= 5);
+  const va = validateStory(nm); assert.equal(va.ok, true, va.errors.join('\n'));
+  const cc = compileStory(nm);
+  assert.ok(cc.timeline.ime[0].end > cc.timeline.ime[0].selectAt);
+  ok('autoSchedule：省略 at 自动排程（字幕/打字/回复/输入法/fade，duration=' + nm.meta.duration + 's）');
+}
+
+// 8) lists / images
+assert.equal(timeline.lists['qq.sessions'].length, 4);
+assert.equal(timeline.lists['xp.friends'].length, 9);
+assert.equal(timeline.images['xp.wall'], 'assets/xp_bliss.png');
+ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL');
+{
+  const badL = clone(story); badL.lists['qq.sessions'] = 'x';
+  assert.equal(validateStory(badL).ok, false);
+  ok('validateStory：lists 非数组被拦截');
+}
+
+console.log(`\n全部通过：${n} 项`);

@@ -1,0 +1,44 @@
+/* ============ base：舞台 / 世界 / 字幕 / 光标 / 转场特效 ============ */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+#stage {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  overflow: hidden; background: #000; transform-origin: 0 0;
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: #111;
+  --chen-filter: none;
+}
+/* 镜头层：世界 + 光标 都在这里，随镜头缩放/平移（transform 由 app.js 设置） */
+#camera { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; will-change: transform; }
+.world { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+img { -webkit-user-drag: none; }
+
+/* 字幕 */
+#subtitle {
+  position: absolute; left: 0; right: 0; bottom: 54px; height: 80px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", sans-serif;
+  font-weight: 800; font-size: 50px; letter-spacing: 1.2px; line-height: 1;
+  color: #fff; -webkit-text-stroke: 7px #000; paint-order: stroke fill;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .65);
+  white-space: nowrap; opacity: 0; z-index: 900; pointer-events: none;
+}
+
+/* 光标 */
+#cursor {
+  position: absolute; left: 0; top: 0; z-index: 790; pointer-events: none;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35));
+  will-change: transform;
+}
+#cursor svg { display: block; }
+
+/* 转场特效 */
+#fx-noise { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 800; opacity: 0; pointer-events: none; image-rendering: pixelated; }
+#fx-scan {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 801; opacity: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom,
+    rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, .5) 3px, rgba(0, 0, 0, 0) 4px);
+}
+#fx-flash { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 850; opacity: 0; pointer-events: none; background: #fff; }
+#blackout { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 880; opacity: 0; pointer-events: none; background: #000; }

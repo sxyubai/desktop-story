@@ -1,0 +1,49 @@
+/* ============ 输入法（IME）层 ============ */
+
+/* ---- 现代：搜狗拼音候选框（极简两行：第一行只有拼音 / 第二行候选；无品牌字、无多余装饰） ---- */
+.ime-modern {
+  position: absolute; z-index: 600; display: none; padding: 5px 14px 6px 16px;
+  background: #fff; border: 1px solid #b9cbe4; border-radius: 3px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  color: #2b5fd9; white-space: nowrap; overflow: hidden;
+}
+.ime-modern::after {
+  content: 'S'; position: absolute; right: 10px; top: -8px;
+  font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-style: italic;
+  font-size: 66px; line-height: 1; color: #f2a06a; opacity: .35; pointer-events: none;
+}
+.ime-modern.pos-gpt { left: 700px; top: 874px; }
+.ime-modern.pos-qq { left: 680px; top: 804px; }
+.sg-line1 { position: relative; z-index: 1; font-size: 18px; line-height: 23px; color: #2b5fd9; }
+.sg-pinyin { letter-spacing: .3px; }
+.sg-line2 { position: relative; z-index: 1; display: flex; align-items: center; margin-top: 2px; font-size: 19px; line-height: 26px; }
+.sg-cands { display: inline-flex; align-items: center; white-space: nowrap; }
+.sg-item { margin-right: 11px; color: #2b5fd9; }
+.sg-item i { font-style: normal; font-size: 15px; margin-right: 3px; color: #2b5fd9; }
+.sg-item.sel { color: #ff5a1f; }
+.sg-item.sel i { color: #ff5a1f; }
+.sg-page { margin-left: 6px; color: #a8b8d8; font-size: 15px; letter-spacing: 2px; }
+
+/* ---- XP 老式输入法：灰白候选框 + 状态条 ---- */
+.ime-lcand {
+  position: absolute; z-index: 600; display: none; left: 486px; top: 822px;
+  height: 32px; padding: 0 8px; background: #fff; border: 1px solid #000;
+  box-shadow: 2px 2px 3px rgba(0, 0, 0, .45);
+  font-family: "SimSun", "Microsoft YaHei", sans-serif; font-size: 15px; color: #000;
+  align-items: center; gap: 12px; white-space: nowrap;
+}
+.ime-lcand .lg-item { white-space: nowrap; line-height: 1.2; padding: 1px 2px; }
+.ime-lcand .lg-item i { font-style: normal; font-size: 12px; color: #333; margin-right: 2px; font-family: Arial, sans-serif; }
+.ime-lcand .lg-item.sel { background: #0a246a; color: #fff; }
+.ime-lcand .lg-item.sel i { color: #fff; }
+.ime-lstate {
+  position: absolute; z-index: 600; display: none; left: 1236px; top: 1000px;
+  height: 26px; padding: 0 6px; align-items: center; gap: 6px;
+  background: linear-gradient(180deg, #edf1f7 0%, #c3cddd 50%, #b3bfd2 100%);
+  border: 1px solid #5c6c84; border-radius: 3px;
+  box-shadow: 1px 1px 2px rgba(0, 0, 0, .4);
+  font-family: "SimSun", sans-serif; font-size: 12.5px; color: #111;
+}
+.ime-lstate .lg-on { background: #2f6fd6; color: #fff; padding: 0 3px; border-radius: 2px; }
+.ime-lstate .lg-soft { font-size: 12px; }

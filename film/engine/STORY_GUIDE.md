@@ -1,0 +1,141 @@
+# 给写剧本的 AI：一页说明书（MVP）
+
+> 你只需要写 **一个 JSON 文件**。不要写 HTML / CSS / JS，不要改 `timeline.js`（那是编译产物），不要改 `film/site/`。
+> 你的剧本的完整样板：`film/stories/ep01_first60.json`（60 秒样片，52 个 beat）。**先把它整个读一遍**，照它的结构改写。
+
+## 1. 怎么开工
+
+```
+1) 复制 film/stories/ep01_first60.json 为你自己的文件
+2) 改里面的文本字段（字幕 / 聊天消息 / GPT 回复 / 输入法候选…）与需要的时间
+3) 运行：node film/engine/make.mjs --story film/stories/你的文件.json --check
+4) 把输出的中文错误逐条改掉，直到 ✓ 校验通过
+5) 去掉 --check 重新运行（写出 timeline.js 与 sfx_events.json）
+6) python film/tools/audio.py（重合成音效）
+7) （需要看画面时）node film/tools/shot.mjs --times 8.9,33.3 或 render_parallel.mjs
+```
+
+## 2. JSON 的骨架
+
+```json
+{
+  "meta": { "id": "我的剧本", "title": "标题", "fps": 25, "duration": 60 },
+  "cast": { "bei": { "name": "顾北" }, "chen": { "name": "陈屿" } },
+  "cursor": [ [0, 1240, 600], [2.3, 1240, 600], … ],
+  "beats": [
+    { "act": "subtitle", "at": 0.5, "until": 3.0, "text": "字幕文本" },
+    …
+  ]
+}
+```
+
+- `at` = 动作发生的秒数（0 ≤ at ≤ duration）。`beats` 会按 `at` 升序编译。
+- `cast` / `title` 目前只是登记信息，**界面上显示的名字/文字仍是写死的**（MVP 限制）。
+- `cursor` 是鼠标关键帧 `[t, x, y]`，目前是手写的像素坐标，不要乱改（改了鼠标会乱走）。
+
+## 3. 动作词表（写 `act` 只能用这些）
+
+| act | 你需要写的字段 | 说明 |
+| --- | --- | --- |
+| `subtitle` | `at, until, text` | 底部字幕；一条不超过 24 字（30 字硬上限）；至少 0.8 秒 |
+| `type` | `target(qq/gpt), at, iv, text`（可选 `times` 逐键时间数组、`eraseAt` 退格时刻） | 直接打中文（不经过候选）；`times` 的个数必须 = 字数且递增 |
+| `send` | `target(gpt/qq), at` | 回车发送 |
+| `ime` | `scheme(sogou/legacy), target(gpt/qq/xpqq), at, iv, pinyin, groups, showAt, selectAt, candidates[], commit, tail?{at,text}, end?` | 输入法：敲拼音（at 起每 iv 一个字母）→ showAt 出候选 → selectAt 选词上屏 → commit；`groups` 拼起来必须等于 `pinyin`；`end` 是发送清空时刻（legacy 可不写，留在输入框） |
+| `gpt_reply` | `at, segs:[{t0,t1,text}]` | ChatGPT 回复（流式）；一条回复里可多段；整部片最多 2 个 `gpt_reply` |
+| `gpt_think` | `at, until` | 「正在思考…」停顿 |
+| `toast` | `at, title, body` | QQ 通知（最多 1 次） |
+| `online` | `at, who` | QQ 好友上线（最多 1 次） |
+| `msg` | `chat(qq/qq2009), at, from, text`；qq2009 还要 `time`（如 "19:47:08"） | 一条聊天消息；`from` 写 "北" 表示自己发的（不出提示音） |
+| `typing_indicator` | `at, until` | 「对方正在输入…」（最多 2 段） |
+| `click` | `at, target` | 鼠标点击；target 只能是 `toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt` |
+| `open` | `at, app` | app 只能是 `qq / gpt / qq2009 / qq2009.chat` |
+| `world_switch` | `at, to:"xp", fx:{glitchAt,whiteAt,blackAt,fullAt}` | 现代 → XP 的故障转场（最多 1 次） |
+| `fade` | `at, until` | 结尾淡出到黑 |
+| `heartbeat` | `at, gain?` | 心跳声 |
+
+**当前 MVP 的体检很严**：`make.mjs` 编译完会检查"渲染器需要的字段齐不齐"。少了诸如 `toast/online/click/open/world_switch/fade/send×3/typing_indicator×2/msg(qq2009 若干)` 等，会报「编译后缺少 T.xxx」。**最稳的办法：从 `ep01_first60.json` 整份复制，只改字面内容和时间，不删动作。**
+
+## 3.5 镜头 camera（缩放/聚焦，可选）
+
+`beats` 之外顶层可以写一个 `camera` 数组：**每个元素 = 一个镜头关键帧**（缩放在关键帧之间自动缓动；`focus` 的位置也一起滑过去）：
+
+```json
+"camera": [
+  { "at": 0,     "zoom": 1,   "focus": "center" },
+  { "at": 8.25,  "zoom": 1,   "focus": "center" },
+  { "at": 8.85,  "zoom": 1.5, "focus": "gpt.compose" },
+  { "at": 11.75, "zoom": 1.5, "focus": "gpt.compose" },
+  { "at": 12.55, "zoom": 1,   "focus": "center" }
+]
+```
+
+- 想「到某处停住看一会儿」：在开始时间与结束时间各写一条同样 `zoom/focus` 的关键帧（上面 8.85 与 11.75 就是停在 GPT 输入区）。
+- `zoom`：0.8–3（常用 1–2；1 = 原广角）。
+- `focus`（只能填这些名字）：`center`、`toast`、`gpt.window`、`gpt.compose`、`gpt.input`、`gpt.thread`、`qq.window`、`qq.compose`、`qq.input`、`qq.messages`、`xp.chat`、`xp.chatlog`、`xp.chatinput`、`xp.panel`、`ime.modern`、`ime.legacy`。
+- 规则：`at` 递增；第一条最好 `at:0, zoom:1, focus:"center"`；想让「打字时放大到打字的地方」，就在打字开始前推近到 `gpt.compose` / `qq.compose` / `xp.chatinput`，打完拉回 `center`。
+- 不写 `camera` = 全程 1 倍广角。
+- 字幕、闪白、黑场不受镜头影响（始终全屏居中）；光标会跟着镜头放大。
+
+## 3.6 props（模板文字：可选）
+
+`props` 是顶层对象，把「界面上的固定文字」交给剧本控制（模板 HTML 里对应 `data-prop` 的节点会被覆盖）：
+
+```json
+"props": {
+  "toast.title": "陈屿", "toast.body": "北哥，在吗。",
+  "qq.meName": "小北", "qq.contact": "陈屿", "qq.firstMsg": "北哥，在吗。", "qq.reply": "陈屿？",
+  "gpt.title": "旧硬盘恢复", "gpt.project": "小北的资料", "gpt.userName": "小北",
+  "xp.chatTitle": "与 陈屿 聊天中", "xp.sign": "离高考，还有 361 天", "xp.friend1": "陈屿", "xp.infoLine": "陈屿：暑假还剩好多天 ^_^"
+}
+```
+
+- 值必须是字符串；改这些键，通知标题/现代 QQ 联系人名/ChatGPT 标题/QQ 签名等会跟着变（不用改 HTML）。
+- 没列在表里的文字（其他会话、其他好友、侧栏其他条目…）仍是写死的，改了也不会变。
+- 另外：`subtitle` 的 `until` 可以省略，编译器按时长自动算（每字 0.17 秒，1.4–4.2 秒之间；写了 `until` 就用你的）。
+
+## 3.7 鼠标与注册表（v0.4）
+
+- **`cursor` 可以整个删掉**：不写 `cursor` 数组时自动进入「锚点寻址」模式——编译器把每个 `click` 的 `target` 收集成 `TL.clickTargets`，`app.js` 按注册表里的 `CLICK_POINTS`（`toast / qq.input / gpt.input / taskbar.qq / taskbar.gpt`）自动走位；可选 `"cursorStart": [x, y]` 设起点（默认 `[1240,600]`）。
+- `props` 可用键的名单/默认值在 `film/engine/templates.mjs` → `PROP_DEFAULTS`（9 个模板组件、89 个键）；写了未登记的键会在校验里得到警告。
+- 例：`"props": { "toast.title": "陈屿", "qq.contact": "陈屿", "gpt.placeholder": "询问任何问题", "xp.group.friends": "我的好友 (9/12)" … }`
+
+## 3.8 自动排时间（可选）与 lists/images
+
+- 顶层写 `"autoSchedule": true`，beats 可以**不写 `at`**：按顺序自动排（上一 beat 结束 + gap；`gap` 可在 beat 上覆盖）。可省略：`subtitle.until`、`ime.showAt/selectAt/tail.at/end`、`gpt_reply.segs` 可写 `["一句话", {"text":"两句话","dur":1.2}]`、`gpt_think/typing_indicator.until`、`world_switch.fx`、`fade.until`；`meta.duration` 可写 `"auto"`。当前 ep01 样片仍是显式时间轴。
+- `"lists": { "qq.sessions": [{name,time,preview,avClass,avText}], "xp.friends": [{name,initial,avClass,active}] }` —— 会话列表/好友列表由数据渲染（可增删改）。
+- `"images": { "toast.avatar": "assets/avatars/chenyu.svg", "win11.wall": "assets/w11_wallpaper.jpg", "xp.wall": "assets/xp_bliss.png" }` —— 换头像/壁纸只改路径。
+
+## 4. 常见改法## 4. 常见改法
+
+- **改一句字幕**：找到对应的 `{"act":"subtitle", ...}`，改 `text`（必要时改 `until`）。别让两条字幕时间重叠。
+- **改陈屿的一句话**：找 `chat:"qq2009"` 的 `msg`，改 `text`（短一点，别超过 40 字）；时间戳在 `time`。现代 QQ 那条在 `chat:"qq"`。
+- **改 ChatGPT 的回答**：找 `gpt_reply` 的 `segs`；每段是一句（或一小段）。`t0→t1` 决定打出来的快慢；别让段之间重叠。最多两个 `gpt_reply`。
+- **改输入法**：找 `ime`。例：`pinyin:"chenyu", groups:["chen","yu"], candidates:["陈屿","沈昱",…], commit:"陈屿"`。`groups` 用单引号分组（空格的显示位置）；`commit` 是上屏的字。
+- **改打字快慢**：`type` 的 `iv`（每字秒数）；或给 `times`（每个字的绝对时刻，递增）。
+- **改时间**：改 `at`；同时看 `until`、`t0/t1` 这些相关字段别跨错。`make --check` 会告诉你哪里不合理。
+
+## 5. 校验器会报的错（都是中文，按条改就行）
+
+| 报错关键词 | 意思 / 怎么改 |
+| --- | --- |
+| 未知动作「x」 | `act` 不在词表里；只能选上表里的 |
+| 缺少数字 at | 该 beat 没有写 `at` |
+| 超出 0–60 | `at` 大于 duration |
+| 字幕太长 | 一条字幕超过 30 字（>24 会警告）；拆成两条 |
+| until 必须大于 at | 结束时间没晚于开始 |
+| times 的个数必须等于 text 的字数 | `type.times` 数组长度不对 |
+| groups 拼起来必须等于 pinyin | `ime.groups` 连起来要和 `pinyin` 一模一样 |
+| 未知 click target「x」 | `click.target` 只能用那 5 个 |
+| 未知 app「x」 | `open.app` 只能用那 4 个 |
+| fx 时间顺序应为 glitchAt < whiteAt < blackAt ≤ at < fullAt | `world_switch` 的 fx 时间顺序错了 |
+| 编译后缺少 T.xxx | 缺了某个动作（例如少了 toast / online / fade…）；从模板里把它补回来 |
+| 字幕时间重叠 | 两条字幕的时间重合了 |
+
+## 6. 一条完整的小路子（不要省）
+
+- `node film/engine/make.mjs --story film/stories/ep01_first60.json --check` ✓
+- `node film/engine/make.mjs --story film/stories/ep01_first60.json` 写出 `site/js/timeline.js` + `out/compiled/sfx_events.json`
+- `python film/tools/audio.py` 写出 `out/sfx.wav`
+- 看画面：`node film/tools/shot.mjs --times 17.95,33.3`（截帧）；要整片：`node film/tools/render_parallel.mjs`（4 路并行 ~150 秒）。
+
+> 记住：**你只碰 `film/stories/` 里的 JSON**。界面（`film/site/`）和渲染/音效脚本是"模板/舞台"，由工程师改。
