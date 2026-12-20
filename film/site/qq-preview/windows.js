@@ -171,7 +171,7 @@ window.qqPreview=async function(mode,tiles,props={}){
      const preview=move(txt(93,46,'',18,dim,400,253,'display:block;line-height:26px;'+crop),row)
      const log=move(box(0,0,1205,842),thread)
      const clock=move(txt(542,37,d.time||'',18,dim,400,119,'border-radius:17px;justify-content:center;background:#181818;height:33px'),log)
-     const bubbles=(d.messages||[]).map(m=>{
+     const makeBubble=m=>{
        const line=move(box(0,0,1205,0,'','display:flex;align-items:flex-start;gap:12px;padding:0 13px 0 28px;flex-direction:'+(m.mine?'row-reverse':'row')),log)
        const icon=move(avatar(m.mine?'self':d.avatar||'face',0,0,48),line)
        icon.style.cssText+=';position:relative;flex:none'
@@ -213,9 +213,21 @@ window.qqPreview=async function(mode,tiles,props={}){
          }
        }
        return {m,line,h:bubble.offsetHeight+36,progress}
-     })
-     return {d,row,stamp,preview,log,clock,bubbles}
+     }
+     const bubbles=(d.messages||[]).map(makeBubble)
+     return {d,row,stamp,preview,log,clock,bubbles,makeBubble}
    })
+   // Reconcile the same message list on live input, forward playback and reverse seeks.
+   root.setMessages=(id,messages)=>{
+     const chat=rows.find(r=>r.d.id===id)
+     let i=0
+     while(i<messages.length&&chat.bubbles[i]&&JSON.stringify(chat.bubbles[i].m)===JSON.stringify(messages[i]))i++
+     for(const old of chat.bubbles.splice(i))old.line.remove()
+     if(i<messages.length){
+       chat.log.hidden=false
+       for(;i<messages.length;i++)chat.bubbles.push(chat.makeBubble(messages[i]))
+     }
+   }
    root.renderChat=(id,t)=>{
      const order=[]
      for(const {d,row,stamp,preview,log,clock,bubbles} of rows){

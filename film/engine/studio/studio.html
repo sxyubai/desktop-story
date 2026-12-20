@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>星茫 · 桌面引擎</title>
+<style>
+body{margin:0;background:#10141a;overflow:hidden}
+iframe{position:fixed;inset:0;border:0;width:100%;height:100%;visibility:hidden}
+iframe.active{visibility:visible}
+#boot{position:fixed;inset:0;z-index:5;pointer-events:none;display:grid;place-content:center;text-align:center;background:#10141a;color:#ecf2fa;font:18px "Microsoft YaHei",sans-serif}
+#boot small{margin-top:12px;color:#a3b6c8;font-size:14px}
+</style>
+<body>
+<div id="boot">正在加载桌面…<small>F8 切换系统　·　F11 全屏</small></div>
+<script>
+const systems=new Map()
+window.studio={
+  ready:false,
+  mount(name,url){
+    const frame=document.createElement('iframe')
+    frame.name=name
+    frame.src=url
+    document.body.append(frame)
+    systems.set(name,frame)
+    this.select(name)
+  },
+  select(name){
+    const active=systems.get(name)
+    if(!active)throw Error(name)
+    for(const frame of systems.values())frame.classList.toggle('active',frame===active)
+    this.active=name
+    document.title='星茫桌面引擎 · '+(name==='xp'?'XP':'Win11')+'  |  F8 切换系统'
+    active.focus()
+  },
+  key(key){
+    if(!this.ready)return
+    if(key==='F8'&&systems.size===2)this.select(this.active==='xp'?'w11':'xp')
+    if(key==='F9'&&window.__recording)window.__studioDone=true
+  }
+}
+addEventListener('message',e=>{
+  const active=systems.get(studio.active)
+  if(!active||e.origin!==new URL(active.src).origin)return
+  if(e.data?.studioKey)studio.key(e.data.studioKey)
+  if(window.__recording&&e.data?.studioPoint){
+    const [clientX,clientY]=e.data.studioPoint
+    dispatchEvent(new PointerEvent('pointermove',{clientX,clientY}))
+  }
+})
+</script>
+</body></html>

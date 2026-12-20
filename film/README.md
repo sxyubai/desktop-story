@@ -1,3 +1,7 @@
+## 桌面引擎
+
+[统一启动](桌面引擎.cmd) · F8 切换 Win11 / XP · [自动操作与录制](engine/DESKTOP.md)
+
 ## 常用预览
 
 [QQ 窗口](out/qq-preview/sheet.png) · [浏览器](out/browser-preview/review.png) · [XP 输入法](out/ime-preview/classic-live.png) · [第三版样片说明](out/take3/README.md) · [项目归类](../README.md)

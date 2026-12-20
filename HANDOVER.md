@@ -1,6 +1,10 @@
 # 桌面故事 · 新会话交接
 
+**方向更新，优先于下文旧排期**　暂停正片，先做 XP 和 Win11 双桌面引擎，随后考虑 Win10、Win7。运行、检查与下一步见[桌面引擎](film/engine/DESKTOP.md)。先读[技术选型与验证结果](research/desktop-selection/README.md)。双系统已共用入口，窗口管理和文件服务尚待整合。优先验证 QQ、播放器和资源管理器能否正常交叠。剧本优先通过操作、文件变化和屏幕文字表达，保留需要听辨和分析的声音。CPU 语音已跑通，待试听再决定能否承担正式角色。
+
 **当前进度**　《报平安》[十二稿](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_十二稿.md)已另存。仅[第一集开头 90 秒](样片/报平安/README.md)有可用试拍，v04 尚未通过观感验收。先确定修正方案，再动制作。
+
+手动桌面供实时检验，拍摄默认使用样本校准的自动鼠标，无需用户接管录入轨迹。仅为剧情特别设计犹豫、误点等动作。默认试听声线 02（sid 28）。
 
 ## 从这里接手
 
@@ -31,4 +35,4 @@
 
 本地 main 初始快照 f4d5e1a。旧 Studio 和原型在 legacy/，参考在 references/，均按原设置忽略，另有项目同级本地归档 桌面故事_归档_f4d5e1a.zip。未推送。
 
-开头入口为 film/site/ping/open.js、film/stories/ping_01_qq.json、film/tools/ping.py 和 film/tools/ping_check.py。模板注册见 film/engine/templates.mjs，QQ 皮肤见 film/site/qq-preview/windows.js。
+[桌面预览](film/site/桌面预览.html)支持真实操作和 F8 自动自检。现有《报平安》Win11 交互与自动测试共用同一套桌面，详见[运行和验证说明](film/engine/DESKTOP.md)。尚未重新拍片，XP 远程协助待接入。历史 v04 的界面和时序不代表当前引擎。

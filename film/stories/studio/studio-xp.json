@@ -1,0 +1,7 @@
+[
+  {"label":"妈妈","double":true},{"wait":550},
+  {"label":"2008","double":true},{"wait":600},
+  {"label":"录音清单.txt","double":true},{"wait":550},
+  {"key":"Control+End"},{"key":"Enter"},{"text":"试听记录"},{"wait":500},
+  {"key":"Control+s"}
+]

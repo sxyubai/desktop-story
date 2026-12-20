@@ -1,0 +1,11 @@
+[
+  {"system":"w11"},{"target":"desktop.note","double":true},
+  {"check":{"front":"note"}},{"wait":500},{"target":"note.input"},{"text":"未来"},
+  {"check":{"note":"未来"}},{"snapshot":"modern"},
+  {"wait":650},{"system":"xp"},{"target":"desktop.note","double":true},
+  {"check":{"front":"note"}},{"wait":550},{"target":"note.input"},{"text":"过去"},
+  {"check":{"note":"过去"}},{"snapshot":"past"},
+  {"wait":650},{"system":"w11"},{"check":{"system":"w11","note":"未来"}},
+  {"snapshot":"modern-back"},{"wait":1000},{"system":"xp"},
+  {"check":{"system":"xp","note":"过去"}},{"snapshot":"past-back"},{"wait":800}
+]

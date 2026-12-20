@@ -1,0 +1,89 @@
+// Bind real app controls to the same names in both desktop backends.
+(() => {
+  const xp = !!document.querySelector('#work-space')
+  const $ = (s,root=document) => root.querySelector(s)
+  const all = s => [...document.querySelectorAll(s)]
+  const bind = (el,key) => {
+    if(el && el.dataset.control!==key) el.dataset.control=key
+  }
+  const zh = new Map(Object.entries({
+    'My Computer':'我的电脑','Recycle Bin':'回收站','Notepad':'记事本',
+    'File':'文件','Edit':'编辑','View':'查看','Format':'格式','Help':'帮助',
+    'Favorites':'收藏','Tools':'工具','Back':'后退','Search':'搜索','Folders':'文件夹',
+    'Address':'地址','System Tasks':'系统任务','Other Places':'其它位置','Details':'详细信息',
+    'View System Information':'查看系统信息','Add or remove programs':'添加或删除程序',
+    'Change a setting':'更改一个设置','My Pictures':'图片收藏','My Music':'我的音乐',
+    'My Network Places':'网上邻居','My Documents':'我的文档','Control Panel':'控制面板',
+    'Hard Disk Drives':'硬盘驱动器','Devices with Removable Storage':'有可移动存储的设备',
+    'Files Stored on This Computer':'在这台计算机上存储的文件','Shared Documents':'共享文档'
+  }))
+  function translate(root){
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+    for(let n=walker.nextNode();n;n=walker.nextNode()){
+      const key=n.data.trim()
+      if(zh.has(key)&&!n.parentElement.closest('textarea,script,style,[contenteditable]'))
+        n.data=n.data.replace(key,zh.get(key))
+    }
+  }
+  function refresh(){
+    if(xp){
+      bind($('#start-menu-btn'),'task.start')
+      for(const [id,key] of [['sWTYkZhdpSYCmXP7z6459v','files'],['jAaXPCn3ct7ufPDM1apy5x','note'],
+                              ['8zbKRcb6rGUW9QUoMdtUHY','paint'],['2jpDfV5KSoYMArQnHgux5S','browser']])
+        bind($('[fs-id="'+id+'"]'),'desktop.'+key)
+      for(const win of all('.window[program-id]')){
+        const bar=$('.titlebar',win)
+        if(!bar)continue
+        const icon=$('img',bar)?.src.split('/').pop()
+        const id=({'Notepad.png':'note','MyComputer.png':'files','Paint.png':'paint'})[icon]
+          ||( $('iframe[src*="notepad"]',win)?'note':win.dataset.app||'program')
+        win.dataset.app=id
+        bind(bar,id+'.title')
+        for(const [name,op] of Object.entries({Exit:'close',Minimize:'min',Maximize:'max',Restore:'max'}))
+          bind($('img[src$="/'+name+'.png"]',bar)?.closest('button'),id+'.'+op)
+        bind($('.program-tile[program-id="'+win.getAttribute('program-id')+'"]'),'task.'+id)
+        bind($('iframe[src*="notepad"]',win),'note.input')
+      }
+    }else{
+      for(const [name,id] of Object.entries({explorer:'files',notepad:'note',edge:'browser',
+                                             settings:'settings',calculator:'calc'})){
+        const win=$('#'+name+'App')
+        if(!win)continue
+        win.dataset.app=id
+        bind($('.toolbar .topInfo',win),id+'.title')
+        for(const [payload,op] of Object.entries({mnmz:'min',mxmz:'max',close:'close'}))
+          bind($('.toolbar [data-payload="'+payload+'"]',win),id+'.'+op)
+      }
+      bind($('#textpad'),'note.input')
+      bind($('.dskApp [data-action=EXPLORER]'),'desktop.files')
+      for(const desktop of all('.dskApp')){
+        if(desktop.textContent.trim()==='文件资源管理器')
+          bind($('.dskIcon',desktop),'desktop.explorer')
+      }
+    }
+  }
+  refresh()
+  if(xp)translate($('#desktop'))
+  new MutationObserver(records=>{
+    if(xp)for(const r of records)for(const n of r.addedNodes)
+      if(n.nodeType===1&&n.isConnected)translate(n)
+    refresh()
+  }).observe(document.body,{childList:true,subtree:true})
+  const visible=e=>e.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&
+    !e.closest('[data-hide=true],[data-max=false],.opacity-0')
+  function snapshot(){
+    refresh()
+    const windows=all('[data-app].window,[data-app].floatTab').filter(visible).map(e=>{
+      const {left,top,width,height}=e.getBoundingClientRect()
+      return {app:e.dataset.app,box:[left,top,width,height].map(Math.round),
+              z:Number(getComputedStyle(e).zIndex)||0}
+    }).sort((a,b)=>b.z-a.z)
+    const controls=all('[data-control]').filter(visible).filter(e=>{
+      const b=e.getBoundingClientRect()
+      return e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+    }).map(e=>e.dataset.control)
+    const note=xp?$('iframe[src*="notepad"]')?.contentWindow?.get_content?.():$('#textpad')?.value
+    return {os:xp?'xp':'w11',windows,controls,note:note??null}
+  }
+  window.desktop={snapshot}
+})()

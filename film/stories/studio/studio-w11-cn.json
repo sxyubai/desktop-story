@@ -1,0 +1,7 @@
+[
+  {"target":"task.start"},{"wait":850},
+  {"target":"task.start"},{"wait":400},
+  {"target":"task.files"},{"wait":1250},
+  {"target":"task.files"},{"wait":550},
+  {"target":"task.files"},{"wait":800}
+]

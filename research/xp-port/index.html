@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<title>报平安 · XP 文件操作试验</title>
+<style>
+/* MyComputer / Notepad styles adapted from ShizukuIchi/winXP, see LICENSE */
+*{box-sizing:border-box}
+body{margin:0;background:#326da6;font:13px Tahoma,SimSun,sans-serif;user-select:none;overflow:hidden}
+button{font:inherit;border:1px solid transparent;background:none;padding:4px 7px}
+button:enabled:hover{border-color:#3975b5;background:#d5eaff;color:#111}
+section{position:absolute;display:flex;flex-direction:column;border:3px solid #0754df;border-top:0;border-radius:8px 8px 0 0;overflow:hidden;background:linear-gradient(to right,#edede5,#ede8cd);box-shadow:2px 4px 8px #0004}
+[hidden]{display:none!important}
+section:not(.active){border-color:#7798dd}
+header.title-bar{height:29px;font: bold 14px Tahoma,SimSun;color:white;cursor:default}
+section:not(.active) header{filter:saturate(.55) brightness(1.2)}
+header span{flex:1}
+header button{border:0}
+nav{padding:4px 7px;border-bottom:1px solid white}
+address{display:flex;align-items:center;padding:3px 6px;font-style:normal;color:#666;border-top:1px solid #ccc}
+address span{flex:1;background:white;padding:3px;border:1px solid #789aca;color:black}
+main{flex:1;display:flex;background:white}
+aside{width:188px;background:linear-gradient(#748aff,#4057d3);padding:12px}
+article{background:#d6dff7;color:#20469a;margin-bottom:13px;padding-bottom:8px}
+article b{display:block;background:linear-gradient(90deg,white,#c0cefa);padding:7px;border-radius:4px 4px 0 0}
+article div{padding:9px 9px 2px;line-height:1.6}
+#items{flex:1;padding:12px}
+#items button{vertical-align:top;min-width:100px}
+#items button:focus{background:#316ac5;color:white}
+i{display:block;margin:8px auto;width:43px;height:32px;background:linear-gradient(140deg,#fff1b0,#ffce64);border:1px solid #bf8f36;border-radius:3px;box-shadow:inset 1px 2px white,1px 2px 2px #0002}
+i.folder:before{content:"";display:block;position:relative;top:-6px;left:-1px;width:18px;height:5px;background:#ffdc82;border:1px solid #bf8f36;border-bottom:none;border-radius:3px 6px 0 0}
+i.txt{width:40px;height:40px;background:url(vendor/tango/mimetypes-text-x-generic.png) center/contain;border:0;box-shadow:none;margin:4px auto}
+#files button img{width:24px;vertical-align:middle;margin-right:4px}
+#files button:disabled img{filter:grayscale(1);opacity:.5}
+textarea{flex:auto;outline:none;font:13px/17px 'Lucida Console',SimSun,monospace;resize:none;padding:2px;overflow-y:scroll;border:1px solid #96abff}
+footer{position:fixed;inset:auto 0 0;display:flex;height:32px;background:linear-gradient(#4996fa,#235dda 22%,#245de0 85%,#1541ab);color:white;align-items:center}
+footer button{color:white;background:#397ff1;border-radius:4px;margin-right:3px;min-width:136px;text-align:left}
+footer .active{background:#1543ab;box-shadow:inset 2px 2px 4px #102e81}
+footer button:first-child{background:linear-gradient(#78c26f,#368f32 60%,#236e20);font:bold italic 16px SimSun;min-width:94px;text-align:center;border-radius:0 12px 12px 0}
+small{margin-left:auto;padding-right:12px;font-size:12px}
+</style>
+<link rel="stylesheet" href="vendor/xp.css/xp.css">
+<button id="disk" style="color:white;margin:14px"><i class="folder"></i>旧硬盘备份</button>
+<section id="files">
+ <nav>文件(F)　编辑(E)　查看(V)　收藏(A)　工具(T)　帮助(H)</nav>
+ <div><button id="back"><img src="vendor/tango/actions-go-previous.png" alt="">后退</button><button id="next"><img src="vendor/tango/actions-go-next.png" alt="">前进</button><button id="up"><img src="vendor/tango/actions-go-up.png" alt="">向上</button></div>
+ <address>地址(D)　<span id="path"></span></address>
+ <main><aside><article><b>其它位置</b><button id="root">旧硬盘备份</button></article><article><b>详细信息</b><div id="info"></div></article></aside><div id="items"></div></main>
+</section>
+<section id="note"><div><button id="save">保存(S)</button><button id="wrap">自动换行(W)</button></div><textarea spellcheck="false"></textarea></section>
+<footer><button id="start">开始</button><button id="t-files"></button><button id="t-note"></button><small>操作试验 · 数据仅保留到刷新　20:31</small></footer>
+<script src="../../film/site/ping/desktop.js"></script>
+<script src="vendor/web-xp/vfsUtils.js"></script>
+<script src="vendor/web-xp/vfs/nodeStore.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const layout={files:{x:95,y:78,w:674,h:443,scale:1},note:{x:345,y:202,w:488,h:304,scale:1}}
+const engine=createDesktopEngine(layout,[{id:'demo',messages:[]}])
+const s=engine.initial()
+s.stack=[]
+const store=new NodeStore()
+const base='D:/旧硬盘备份'
+for(const [path,content] of [
+ [base],[base+'/妈妈'],[base+'/妈妈/2008'],
+ [base+'/妈妈/2008/录音清单.txt','01.wav    00:07\r\n02.wav    01:36'],
+ [base+'/妈妈/2008/备注.txt','待整理'],[base+'/说明.txt','操作试验，内容为虚构样例。']
+]) store.set({...makeVfsNode(path,content===undefined?'folder':'file',{at:0}),content})
+let trail=[base],pos=0,doc=null,tick=0
+const area=document.querySelector('textarea')
+function send(target,props={}){
+ engine.dispatch(s,{target,at:++tick,...props})
+ paint()
+}
+function paint(){
+ for(const [id,l] of Object.entries(layout)){
+  const w=s.windows[id],el=$(id),task=$('t-'+id)
+  const active=s.stack.at(-1)===id
+  el.hidden=!s.stack.includes(id)
+  task.hidden=w.closed
+  for(const node of [el,task]) node.classList.toggle('active',active)
+  task.textContent=el.querySelector('span').textContent=id==='files'?getBaseName(trail[pos]):(doc?.name||'无标题')+' - 记事本'
+  el.querySelectorAll('header button')[1].ariaLabel=w.max?'Restore':'Maximize'
+  const width=Math.min(innerWidth,l.w),height=Math.min(innerHeight-32,l.h)
+  Object.assign(el.style,{zIndex:1+s.stack.indexOf(id),width:w.max?'100%':width+'px',height:w.max?'calc(100% - 32px)':height+'px',
+    left:w.max?0:Math.max(0,Math.min(w.x,innerWidth-width))+'px',top:w.max?0:Math.max(0,Math.min(w.y,innerHeight-32-height))+'px'})
+ }
+}
+for(const id of Object.keys(layout)){
+ const el=$(id),head=document.createElement('header')
+ head.className='title-bar'
+ head.innerHTML='<span class="title-bar-text"></span><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Maximize"></button><button aria-label="Close"></button></div>'
+ el.prepend(head)
+ el.onpointerdown=()=>send(id+'.front')
+ head.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>send(id+'.'+['min','max','close'][i]))
+ head.ondblclick=e=>{if(!e.target.closest('button')) send(id+'.max')}
+ head.onpointerdown=e=>{
+  if(e.target.closest('button')||s.windows[id].max)return
+  send(id+'.title',{begin:true})
+  head.setPointerCapture(e.pointerId)
+  const drag=(p,end)=>send(id+'.title',{move:[p.clientX-e.clientX,p.clientY-e.clientY],end})
+  head.onpointermove=p=>drag(p,false)
+  head.onpointerup=head.onpointercancel=p=>{head.onpointermove=null;drag(p,true)}
+ }
+ $('t-'+id).onclick=()=>send('task.'+id)
+}
+function show(){
+ const folder=trail[pos],entries=store.childrenOf(folder)
+ $('path').textContent=displayPath(folder)
+ $('back').disabled=!pos
+ $('next').disabled=pos===trail.length-1
+ $('up').disabled=folder===base
+ $('info').textContent=entries.length+' 个对象'
+ $('items').replaceChildren()
+ for(const {name,path,type} of entries){
+  const b=document.createElement('button'),icon=document.createElement('i')
+  const file=type==='file'
+  icon.className=file?'txt':'folder'
+  b.append(icon,name)
+  b.onclick=()=>$('info').textContent=name+'　'+(file?'文本文档':'文件夹')
+  b.ondblclick=()=>{
+   if(!file)return visit(path)
+   doc=store.get(path)
+   area.value=doc.content
+   send('menu.note')
+   area.focus()
+  }
+  $('items').append(b)
+ }
+ paint()
+}
+function visit(path){trail.splice(++pos,Infinity,path);show()}
+$('back').onclick=()=>{pos--;show()}
+$('next').onclick=()=>{pos++;show()}
+$('up').onclick=()=>visit(getParentPath(trail[pos]))
+$('root').onclick=()=>visit(trail[0])
+$('disk').ondblclick=$('start').onclick=()=>{visit(trail[0]);send('menu.files')}
+$('save').onclick=()=>{store.set({...doc,content:area.value});area.focus()}
+$('wrap').onclick=()=>area.wrap=area.wrap==='off'?'soft':'off'
+area.onkeydown=e=>{
+ if(e.key==='Tab'){e.preventDefault();area.setRangeText('\t',area.selectionStart,area.selectionEnd,'end')}
+ if(e.ctrlKey&&e.key.toLowerCase()==='s'){e.preventDefault();$('save').click()}
+}
+window.onresize=paint
+show()
+send('menu.files')
+</script></html>

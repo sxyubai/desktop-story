@@ -1,0 +1,20 @@
+{
+  "profile": "fast",
+  "version": "m0-1",
+  "sample_hz": 4.0,
+  "analysis_width": 640,
+  "grid_rows": 6,
+  "grid_cols": 6,
+  "changed_block_thresh": 5.0,
+  "active_diff": 2.0,
+  "active_changed": 0.04,
+  "cut_diff": 14.0,
+  "cut_changed": 0.40,
+  "big_changed": 0.50,
+  "event_context_ms": 500,
+  "merge_gap_ms": 900,
+  "max_events_per_min": 3.0,
+  "baseline_ms": 10000,
+  "baseline_occlusion_ms": 2500,
+  "jpeg_quality": 86
+}

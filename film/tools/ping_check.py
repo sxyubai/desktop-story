@@ -1,20 +1,20 @@
 """Check pilot DOM at each frame, then decode the encoded video."""
-import json,subprocess
+import subprocess
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from scipy.io import wavfile
 import numpy as np
-from PIL import Image
 root=Path(__file__).resolve().parents[1]
 site=root/'site'
-out=root/'out/ping/v04'
+out=root/'out/ping/unified'
 ff=str(root/'tools/bin/ffmpeg.exe')
 with sync_playwright() as pw:
     b=pw.chromium.launch(channel='msedge')
     p=b.new_page(viewport={'width':2560,'height':1440},device_scale_factor=1)
-    p.goto((site/'index.html').as_uri()+'?t=0')
-    for f in ['qq-preview/windows.js','ping/open.js']:p.add_script_tag(path=str(site/f))
-    p.evaluate('args=>pilot(...args)',[json.loads((site/'qq-preview/tiles.json').read_text()),json.loads((root/'stories/ping_01_qq.json').read_text(encoding='utf-8-sig')),[0]*700])
+    p.goto((site/'桌面预览.html').as_uri()+'?driver')
+    events=p.evaluate('()=>bootDesktop(undefined,true)')
+    assert [at for at,kind in events if kind in ('recording','replay')]==[68.5,76.4]
+    assert [at for at,kind in events if kind=='scan']==[23.76,53.04]
     info=p.evaluate("""()=>{
       let ime=document.querySelector('#ime-modern'),visible=0,cut=[],errors=[]
       let prev,peak=0,streamEnd,still=0
@@ -46,12 +46,18 @@ with sync_playwright() as pw:
           if(!ime.querySelector('.sel')||ime.innerText.includes('undefined'))errors.push(i)
         }
       }
+      const expected=JSON.stringify(desktop.snapshot())
+      const end=desktop.snapshot()
+      if(end.thread[1]!=='我爸停的地方，是不是剪掉了一截？'||!end.attached||end.width!==931||
+         end.gpt!=='我当时以为他明天还会接着唱。'||end.messages.yao.length!==5)errors.push('end')
+      for(const t of [57.5,13,68.35,0,2699/30])__setTime(t)
+      if(JSON.stringify(desktop.snapshot())!==expected)errors.push('seek')
       return {visible,cut,errors,peak,still,streamEnd}
     }""")
     print(info)
     assert info['peak']<12 and info['streamEnd']<79.6 and not info['errors'] and not info['cut']
     b.close()
-movie=out/'七秒_试拍04.mp4'
+movie=out/'七秒_引擎测试.mp4'
 if movie.exists():
     args=[ff,'-v','error','-xerror','-i',str(movie)]
     data=subprocess.check_output(args+['-vf','scale=160:90','-pix_fmt','gray','-f','rawvideo','-'])

@@ -9,3 +9,5 @@ out/test-*/
 .edge-profile/
 
 out/ping/v04/
+out/ping/unified/
+out/studio/

@@ -1,0 +1,6 @@
+[
+  {"target":"chat.yao"},{"wait":500},
+  {"target":"qq.input"},{"text":"这是桌面操作测试。"},{"wait":700},
+  {"target":"qq.send"},{"wait":600},
+  {"target":"task.gpt"}
+]

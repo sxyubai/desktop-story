@@ -1,0 +1,45 @@
+body { background:#090e16; user-select:none; }
+.xp-story .send-hit {left:1162px;top:1078px;width:154px;height:64px}
+.xp-story .qq-controls {top:14px;right:9px;width:170px;height:54px}
+.xp-story .handle {height:74px}
+
+
+#world-w11 { overflow:visible }
+.w11-taskbar { z-index:20000 }
+body:not(.automatic) :is(.w11-icon,.tb-btn,[data-conversation],.hot,.start-menu button):hover {background-color:#ffffff22!important}
+.tb-btn,.w11-icon,.hot,[data-conversation],.tb-search {cursor:pointer}
+.tb-btn.running:not(.active)::after {content:"";position:absolute;bottom:2px;width:7px;height:3px;border-radius:3px;background:#bac5ce}
+.handle {position:absolute;left:0;top:0;z-index:90;touch-action:none;cursor:default;width:100%;height:47px;display:flex;justify-content:flex-end}
+.handle button {width:52px;background:transparent;border:none;color:inherit;font-size:20px;cursor:default}
+.handle button:hover {background:#8885}
+.handle button:last-child:hover {background:#c42b1c;color:white}
+#qq-proof .handle {height:56px;width:calc(100% - 380px)}
+#qq-proof .handle button {display:none}
+#gpt-window .winb,.br-winctl {visibility:hidden}
+.gptw-tr {padding-right:80px}
+.gpt-thread {overflow:auto}
+.g-ub {overflow-wrap:anywhere;white-space:pre-wrap}
+.gpt-input,#chat-draft,[contenteditable]{outline:0;user-select:text;cursor:text;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
+.gpt-input {max-height:125px}
+[contenteditable]:empty:before {content:attr(aria-placeholder);color:#929292;pointer-events:none}
+#chat-draft {height:120px!important;width:978px!important;line-height:32px}
+.start-menu {position:absolute;bottom:78px;left:690px;z-index:22000;background:#1d2331f7;color:white;padding:28px;border-radius:15px;border:1px solid #ffffff26;box-shadow:0 16px 56px #0006;width:540px}
+.start-menu button {display:block;border:none;color:white;font:20px Microsoft YaHei UI;padding:14px 20px;background:transparent;text-align:left;width:100%;border-radius:6px}
+.start-menu small {display:block;margin:18px 18px 0;color:#aec6da;font-size:16px}
+#notice {position:absolute;bottom:82px;right:24px;z-index:23000;max-width:450px;background:#222b38;padding:20px 26px;border:1px solid #46505d;border-radius:12px;color:#eee;font-size:19px;pointer-events:none}
+#notice:empty {display:none}
+#gpt-window .handle {color:#ddd;height:54px}
+#app-browser .handle {height:42px}
+
+
+.qq-controls {position:absolute;right:0;top:0;width:175px;height:55px;display:flex;z-index:99}
+.qq-controls button {border:0;background:transparent;flex:1}
+.qq-controls button:hover {background:#8885}
+.send-hit {position:absolute;left:1506px;top:1134px;width:149px;height:56px}
+[data-control="scan.crop"] {cursor:ew-resize;touch-action:none}
+[data-control="files.audio"] {touch-action:none}
+#gpt-thread .play,#gpt-thread .replay {position:absolute;right:106px;top:9px;font-size:17px;color:#ddd;background:#363636;border:0;border-radius:12px;padding:5px 16px}
+#gpt-thread .replay {right:24px}
+#cursor,#ime-modern {pointer-events:none}
+body.automatic {cursor:none}
+[data-control="scan.crop"] {z-index:2}

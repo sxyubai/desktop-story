@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>桌面故事 · Windows XP</title>
+<link rel="stylesheet" href="/vendor/jquery-ui-dist/jquery-ui.min.css">
+<link rel="stylesheet" href="/_app/immutable/assets/__layout-390ddfaf.css">
+<link rel="stylesheet" href="/_app/immutable/assets/system_tray-0cb31e91.css">
+<style>
+body{overflow:hidden;margin:0}
+#desktop .font-MSSS,.window,.titlebar{font-family:Tahoma,SimSun,sans-serif}
+#start-menu-btn{position:relative}
+#start-menu-btn::after{content:"开始";position:absolute;inset:1px 9px 1px 31px;background:linear-gradient(#67b667,#35933a 27%,#35933a 70%,#277729);color:white;font:bold italic 17px/28px SimSun;text-shadow:1px 1px #184912;text-align:center}
+</style>
+<script src="/vendor/jquery/jquery.min.js"></script>
+<script src="/vendor/jquery-ui-dist/jquery-ui.min.js"></script>
+<body><div id="stage"></div>
+<script type="module">
+// win32.run 9ca31a7. Mount the real Svelte desktop with a fresh virtual disk per take.
+import {h as disk,w as wallpaper,v as bliss} from '/_app/immutable/chunks/store-29c9b638.js'
+window.loadjs=urls=>{
+  for(const url of [urls].flat())if(url.startsWith('/js/')){
+    const script=document.createElement('script')
+    script.src=url;document.head.append(script)
+  }
+}
+const drive=await (await fetch('/json/hard_drive.json')).json()
+const names={'My Computer':'我的电脑',Notepad:'记事本',Paint:'画图',Minesweeper:'扫雷',Games:'游戏'}
+for(const item of Object.values(drive)){
+  item.children??=[...(item.files||[]),...(item.folders||[])]
+  item.date_created??=item.date_modified??=Date.UTC(2008,0,1)
+  item.sort_option??=0;item.sort_order??=0
+  if(Object.hasOwn(names,item.basename)){
+    item.basename=names[item.basename];item.name=item.basename+(item.ext||'')
+  }
+}
+disk.set(drive);wallpaper.set(bliss)
+const {default:Desktop}=await import('/_app/immutable/pages/xp/desktop.svelte-c1e872ea.js')
+new Desktop({target:document.querySelector('#stage')})
+document.addEventListener('contextmenu',e=>e.preventDefault())
+</script></body></html>

@@ -1,0 +1,18 @@
+[
+  {"target":"desktop.files","double":true},
+  {"check":{"front":"files","control":"files.min"}},
+  {"wait":600},{"snapshot":"files"},
+  {"target":"files.min"},
+  {"wait":450},{"check":{"absent":"files"}},
+  {"target":"desktop.note","double":true},
+  {"check":{"front":"note","control":"note.input"}},
+  {"wait":450},{"target":"note.input"},
+  {"text":"我到家了。"},{"key":"Enter"},{"text":"你呢？"},
+  {"check":{"note":"我到家了。\n你呢？"}},{"snapshot":"draft"},
+  {"wait":600},{"target":"note.min"},{"wait":450},
+  {"target":"task.qq"},{"wait":380},{"check":{"front":"qq","control":"qq.input"}},
+  {"target":"qq.input"},
+  {"target":"qq.input","compose":[["wo","我","握","窝","卧"],["dao","到","道","倒","岛"],["jia","家","加","佳","假"],["le","了","乐","勒"],["","。"]]},
+  {"wait":400},{"target":"qq.send"},{"check":{"sent":"我到家了。"}},
+  {"snapshot":"sent"},{"wait":900}
+]

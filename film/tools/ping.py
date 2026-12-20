@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 import audio
 root=Path(__file__).resolve().parents[1]
 site=root/'site'
-out=root/'out/ping/v04'
+out=root/'out/ping/unified'
 out.mkdir(exist_ok=True,parents=True)
 ff=str(root/'tools/bin/ffmpeg.exe')
 R=48000
@@ -43,21 +43,20 @@ def sound(events):
     audio.mix=np.zeros(R*90,dtype='f')
     g=random.Random(32)
     audio.add(signal.lfilter([.06],[1,-.96],rng.normal(size=len(audio.mix))),0,.016)
-    audio.add(clip,68.5,.48)
-    audio.add(clip[int(R*3):int(R*5)],76.4,.42)
-    for t in [11.8,17.45,40]:
-        audio.add(audio.make_qq(),t,.07)
-    for t in [26.1,26.31,55.06,55.27]:
-        audio.add(audio.tone(1150,.1,.05),t,.084)
-    for t in [23.76,53.04]:
-        u=np.arange(int(R*1.96))/R
-        audio.add(np.sin(2*np.pi*(160*u+6*u*u))*np.sin(u*1.6),t,.017)
     banks={}
     for k in ['key','enter']:
         a=np.frombuffer(subprocess.check_output([ff,'-loglevel','error','-i',str(root/'assets_audio_src/take3'/(k+'.mp3')),'-ac','1','-ar','48000','-f','f32le','-']),np.float32)
         banks[k]=a[max(0,np.argmax(abs(a)>.1*max(abs(a)))-30):]/max(abs(a))
     for t,k in events:
         if k=='click': audio.add_mouse_sample(t,.15,g)
+        elif k=='recording': audio.add(clip,t,.48)
+        elif k=='replay': audio.add(clip[3*R:5*R],t,.42)
+        elif k=='qq': audio.add(audio.make_qq(),t,.07)
+        elif k=='scan':
+            u=np.arange(int(R*1.96))/R
+            audio.add(np.sin(2*np.pi*(160*u+6*u*u))*np.sin(u*1.6),t,.017)
+            for offset in (2.02,2.23):
+                audio.add(audio.tone(1150,.1,.05),t+offset,.084)
         else:
             audio.add_key_sample(t,.076,'long' if k=='enter' else 'letter',g)
             audio.add(speed(banks[k],g.uniform(.87,1.13)),t,g.uniform(.05,.083))
@@ -69,9 +68,8 @@ def render(index,preview=False):
         b=pw.chromium.launch(channel='msedge',args=['--disable-background-timer-throttling','--disable-extensions'])
         p=b.new_page(viewport={'width':2560,'height':1440},device_scale_factor=1)
         p.on('pageerror',lambda e:print(str(e),flush=True))
-        p.goto((site/'index.html').as_uri()+'?t=0')
-        for f in ['qq-preview/windows.js','ping/open.js']:p.add_script_tag(path=str(site/f))
-        ev=p.evaluate('args=>pilot(...args)',[json.loads((site/'qq-preview/tiles.json').read_text()),json.loads((root/'stories/ping_01_qq.json').read_text(encoding='utf-8-sig')),np.abs(clip).reshape(700,-1).max(1).tolist()])
+        p.goto((site/'桌面预览.html').as_uri()+'?driver')
+        ev=p.evaluate('wave=>bootDesktop(wave,true)',np.abs(clip).reshape(700,-1).max(1).tolist())
         if index==0:sound(ev); (out/'events.json').write_text(json.dumps(ev))
         c=p.context.new_cdp_session(p)
         if preview:
@@ -108,4 +106,4 @@ if __name__=='__main__':
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             list(pool.map(render,[int(x) for x in sys.argv[1:]] or range(6)))
         (out/'list.txt').write_text(''.join(f"file 'chunk{i}.mp4'\n" for i in range(6)))
-        subprocess.run([ff,'-y','-loglevel','error','-f','concat','-safe','0','-i',str(out/'list.txt'),'-i',str(out/'mix.wav'),'-c:v','copy','-c:a','aac','-b:a','224k','-movflags','+faststart',str(out/'七秒_试拍04.mp4')],check=True)
+        subprocess.run([ff,'-y','-loglevel','error','-f','concat','-safe','0','-i',str(out/'list.txt'),'-i',str(out/'mix.wav'),'-c:v','copy','-c:a','aac','-b:a','224k','-movflags','+faststart',str(out/'七秒_引擎测试.mp4')],check=True)

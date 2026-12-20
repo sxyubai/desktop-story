@@ -1,0 +1,7 @@
+[
+  {"target":"task.gpt"},{"wait":350},{"check":{"front":"gpt","control":"gpt.input"}},
+  {"target":"gpt.input"},{"text":"这段录音有多长？"},{"key":"Enter"},
+  {"check":{"prompt":"这段录音有多长？"}},
+  {"target":"gpt.attach"},{"wait":300},{"snapshot":"attachment"},
+  {"target":"gpt.play"},{"check":{"playing":true}},{"wait":1300},{"snapshot":"playing"}
+]
