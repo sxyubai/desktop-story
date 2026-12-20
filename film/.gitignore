@@ -7,3 +7,6 @@ out/showcase_diff_*.png
 out/verify/
 out/test-*/
 .edge-profile/
+
+out/ping/v04/
+out/ping/series/

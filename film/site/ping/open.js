@@ -96,7 +96,7 @@ const qx=iconX(7),gx=iconX(5),fx=iconX(2)
 // Each phrase commits on space. Punctuation is direct input.
 const sessions=[
  [14.92,16.63,16.88,'liu 留 流 刘 六 柳|zhe 着 这 者 折 车|ne 呢 哪 那 内 讷',draft],
- [21.36,24.24,25.06,'zhidao 只到 知道 直到 指导 制导|sdb 十点半 山东省 上大班 水电表|，|lq 来前 领取 离去 力气 两千|xianzai 先在 现在 先再 显在 现宰|zl 这里 资料 质量 重量 种类|qr 确认 亲人 前日 全日 情人',reply],
+ [22.08,24.85,25.32,'zhidao 只到 知道 直到 指导 制导|sdb 十点半 山东省 上大班 水电表|，|lq 来前 领取 离去 力气 两千|xianzai 先在 现在 先再 显在 现宰|zl 这里 资料 质量 重量 种类|qr 确认 亲人 前日 全日 情人',reply],
  [32.19,38.5,38.82,'boli 玻璃 剥离 薄利 柏丽 玻利|bs 边上 表示 不是 本身 比赛|nd 那道 难道 能到 那点 年代|hz 还在 或者 孩子 汉字 后者|。|n 你 那 能 呢 年|mt 明天 每天 媒体 面谈 木头|dzh 带张 大众 导致 打折 地址|dade 大的 打的 大德 达德 打得|l 来 了 里 啦 老|ss 试试 实施 事实 说说 时间|。',draft],
  [43.57,48.82,49.12,'gw 给我 国外 各位 岗位 购物|yg 一个 应该 阳光 英国 员工|jx 就行 继续 进行 教学 精选|，|lyg 另一个 连云港 老员工|g 给 个 更 刚 过|bt 帮她 不同 白天 半天 标题|gzw 改作文 工作网 工资外|d 的 得 地 到 都|。',draft],
  [62.1,67.29,68.35,'wb 我爸 微博 外部 文本 网吧|td 停的 听到 他的 特点 态度|df 地方 对方 东方 大夫 豆腐|，|sbs 是不是 上班时 算不算 说不说|jd 剪掉 见到 简单 记得 觉得|le 了 乐 勒 雷 类|yj 一截 已经 意见 以及 研究|？',gText]
@@ -118,54 +118,94 @@ for(const [start,end,send,str,target] of sessions){
  if(target!=reply)events.push([send,'enter'])
  keys.push({start,end,send,target,states,txt})
 }
-const clicks=[14.5,14.86,20.46,20.92,21.28,25.06,25.48,27.43,31.87,32.11,50.7,51.44,52.32,52.6,55.57,56.97,61.94]
+const clicks=[13.68,14.82,19.97,21.08,21.98,25.32,26.04,27.43,31.27,32.11,50.7,51.44,52.24,53.04,55.57,56.97,61.94]
 clicks.forEach(t=>events.push([t,'click']))
-const points=[[0,1234,360],[2,1234,360],[3,1524,585],[12.9,1524,585],[14.48,765,256],[14.86,1121,868],[16.92,1121,868],[18.1,1400,640],[19.92,1400,640],[20.46,iconX(3),1048],[20.9,1297,382],[21.27,920,770],[24.5,920,770],[25.05,1312,857],[25.47,iconX(4),1048],[25.73,1334,842],[27.08,1144,538],[27.43,1144,538],[28.06,1120,538],[29,1120,538],[30.75,920,731],[31.85,qx,1048],[32.1,1136,866],[33,1510,704],[49.95,1510,740],[50.69,gx,1051],[51.4,1503,879],[52.3,iconX(4),1048],[52.59,1334,840],[53.12,1162,779],[55,1162,779],[55.56,fx,1050],[56.95,692,557],[57.26,692,557],[58.4,1320,845],[59.2,1320,845],[61.93,736,831],[62.8,1444,740],[68.6,1444,740],[69.5,1290,724],[73,1290,724],[74,1164,584],[79,1164,584],[80,1412,769]]
-// Keep the whole dialogue and composer in one composition. Camera positions
-// interpolate in screen space so clipping at desktop edges cannot cause a snap.
-const cams=[
- [0,1,960,540],[8,1,960,540],
- [12.2,1.27,1151,565],[17.3,1.27,1151,565],
- [20.46,1.12,1015,597],[25.6,1.12,1015,597],
- [28.65,1.17,960,611],[31.87,1.17,960,611],
- [35.15,1.32,1185,577],[47.35,1.32,1185,577],
- [50.7,1,960,540],[57.6,1,960,540],
- [62,1.29,1098,630],[66.1,1.29,1098,630],
- [70,1.53,1098,515],[90,1.53,1098,515]
-].map(([time,z,cx,cy])=>[time,z,Math.min(0,Math.max(1920*(1-z),960-cx*z)),Math.min(0,Math.max(1080*(1-z),540-cy*z))])
+// Movement starts and arrivals are separate from button events.
+const points=[[0,1234,360],[2,1234,360],[2.82,1524,585]]
+function move(start,end,x,y){
+ points.push([start,...points.at(-1).slice(1)],[end,x,y])
+}
+move(12.43,13.46,765,256)
+move(13.77,14.64,1121,868)
+move(17.1,17.7,1400,640)
+move(18.91,19.77,iconX(3),1048)
+move(20.01,20.88,1297,382)
+move(21.12,21.81,920,770)
+move(24.46,25.09,1312,857)
+move(25.37,25.88,iconX(4),1048)
+move(26.12,26.54,1334,842)
+move(26.65,27.21,1144,538)
+move(27.43,28.06,1120,538)
+move(29,29.6,920,731)
+move(30.42,31.06,qx,1048)
+move(31.38,31.91,1136,866)
+move(32.38,33.1,1510,704)
+move(49.62,50.49,gx,1051)
+move(50.75,51.28,1503,879)
+move(51.48,52.06,iconX(4),1048)
+move(52.32,52.84,1334,840)
+move(53.15,53.62,1162,779)
+move(54.6,55.36,fx,1050)
+move(55.77,56.76,692,557)
+move(57.21,58.4,1320,845)
+move(60.56,61.68,736,831)
+move(62.03,63.06,1444,740)
+move(68.61,69.14,1290,724)
+move(73.25,73.76,1164,584)
+move(79.91,80.52,1412,769)
+
+// Fit the reading area, keeping the taskbar reachable until the last shot.
+const focus=(t,x,y,w,h)=>{
+ const z=Math.min(1920/w,1080/h)
+ return [t,z,960-z*x,540-z*y]
+}
+const wide=t=>focus(t,960,540,1920,1080)
+const chat=t=>focus(t,1080,610,1680,945)
+const composeShot=t=>focus(t,1098,620,1616,909)
+const audio=t=>focus(t,1098,515,1344,756)
+const cams=[wide(0),wide(3.6),chat(5.05),chat(17.98),wide(19.51),
+ wide(58.83),composeShot(61.15),composeShot(68.45),audio(70.68),audio(90)]
 function between(a,t){
  const i=a.findIndex(q=>q[0]>t)
  if(i<0)return a.at(-1).slice(1)
  if(!i)return a[0].slice(1)
- let u=a[i-1],v=a[i],f=(t-u[0])/(v[0]-u[0]);f=f*f*(3-2*f)
+ let u=a[i-1],v=a[i],f=(t-u[0])/(v[0]-u[0]);f=a===points ? f*f*(6-8*f+3*f*f) : f*f*(3-2*f)
  return u.slice(1).map((x,j)=>x+(v[j+1]-x)*f)
 }
 function show(n,b){n.style.display=b?'':'none'}
 function limit(a){return Math.max(0,Math.min(1,a))}
+const ranges=[[0,55.57],[0,19.97,31.27,50.7],[19.97,26.04],[50.7,52.24,55.57,91],[55.57,58.4]]
 window.__setTime=t=>{
  let [z,tx,ty]=between(cams,t)
  cam.style.transform='translate('+tx+'px,'+ty+'px) scale('+z+')'
  let [x,y]=between(points,t)
- let seg=points.findIndex(q=>q[0]>t)
- if(seg>0&&t<57&&t!=28){let a=points[seg-1],b=points[seg];y+=Math.min(32,Math.abs(a[1]-b[1])*.09)*Math.sin(Math.PI*(t-a[0])/(b[0]-a[0]))*(seg%2?1:-1)}
  let pressed=clicks.some(v=>t>=v&&t<v+.11)||(t>=27.43&&t<28.06)||(t>=56.97&&t<58.4)
  cur.style.transform='translate('+(x-4)+'px,'+(y-2)+'px) scale('+(pressed?.85:1)+')'
  $('.w11-clock').firstElementChild.textContent=t<42?'20:31':'20:32'
- icons.forEach((ic,i)=>ic.classList.toggle('active',i===(t<20.46||t>=31.87&&t<50.7?7:t<25.48?3:t<50.7?4:t>=55.57&&t<58.4?2:t<52.32||t>=55.57?5:4)))
- const qActive=t<20.46||(t>=31.87&&t<50.7)
- show(qq,qActive);show(shop,t>=20.46&&t<25.48);show(gpt,t>=50.7&&t<52.32||t>=55.57)
- show(folder,t>=55.57&&t<58.4);show(scan,t<55.57)
+ icons.forEach((ic,i)=>ic.classList.toggle('active',i===(t<19.97||t>=31.27&&t<50.7?7:t<26.04?3:t<50.7?4:t>=55.57&&t<58.4?2:t<52.24||t>=55.57?5:4)))
+ const qActive=t<19.97||(t>=31.27&&t<50.7)
+ const fades=world.map((n,i)=>{
+   const r=ranges[i]
+   let opacity=0
+   for(let k=0;k<r.length;k+=2){
+     const fadeIn=r[k]===0?1:limit((t-r[k])/.14)
+     opacity=Math.max(opacity,Math.min(fadeIn,limit((r[k+1]+.14-t)/.14)))
+   }
+   show(n,opacity>0)
+   n.style.opacity=opacity
+   return opacity
+ })
  world.forEach((n,i)=>n.style.zIndex=101+i)
- qq.renderChat(t<14.5?'mom':'yao',t)
+ qq.renderChat(t<13.68?'mom':'yao',t)
  crop.style.width=955-24*limit((t-27.43)/.63)+'px'
- show(receipt,t>=52.6);show(crop,t<52.6);show(line,t<52.6)
- const s=t<52.6?23.76:52.6
+ show(receipt,t>=53.04);show(crop,t<53.04);show(line,t<53.04)
+ const s=t<53.04?23.76:53.04
  const f=limit((t-s)/2)
  show(swept,t>=s&&f<1);swept.style.top=123+720*f+'px';swept.style.height=720*(1-f)+'px'
  scanBtn.textContent=f>0&&f<1?'停止':'预览'
- status.textContent=f>0&&f<1?'正在预览　'+Math.floor(f*100)+' %':(t>=52.6?'收条_0417.tif':'南湾小学_2002_06.tif')+'　　　 600 dpi　　RGB　　24 位'
- mark.textContent=t<20.92?'标记扫描仪':'✓ 扫描仪已留'
- reply.textContent=t>=25.06?'已回复　只到十点半，来前先在这里确认':''
+ status.textContent=f>0&&f<1?'正在预览　'+Math.floor(f*100)+' %':(t>=53.04?'收条_0417.tif':'南湾小学_2002_06.tif')+'　　　 600 dpi　　RGB　　24 位'
+ mark.textContent=t<21.08?'标记扫描仪':'✓ 扫描仪已留'
+ reply.textContent=t>=25.32?'已回复　只到十点半，来前先在这里确认':''
  draft.textContent='';gText.textContent=''
  ime.style.display='none'
  let active=keys.find(k=>t>=k.start&&t<k.send)
@@ -198,7 +238,7 @@ window.__setTime=t=>{
  answer.textContent=answerText.slice(0,stream.filter(([time])=>time<=t).at(-1)?.[1]??0)
  const cap=[[68.82,72.68,'黄豆黄豆，躲进鞋口……'],[73.13,74.9,'老许，关了。'],[86.02,89.95,'我当时以为他明天还会接着唱。']].find(a=>t>=a[0]&&t<a[1])
  sub.style.opacity=cap?1:0;sub.textContent=cap?.[2]||''
- return [cam.style.transform,cur.style.transform,keytime,sub.textContent,t>=6.4,answer.textContent,time,f,mark.textContent,t<14.5,qActive,reply.textContent,t>=40,t>=17.45,t>=38.82,t>=16.88,t>=49.12,t>=51.44,t>=58.4,t>=68.35,t>=75.86,t>=11.8,t>=25.48,t>=55.57,t>=52.32,t>=52.6,t>=42].join('/')
+ return [...fades,cam.style.transform,cur.style.transform,keytime,sub.textContent,t>=6.4,answer.textContent,time,f,mark.textContent,t<13.68,qActive,reply.textContent,t>=40,t>=17.45,t>=38.82,t>=16.88,t>=49.12,t>=51.44,t>=58.4,t>=68.35,t>=75.86,t>=11.8,t>=26.04,t>=55.57,t>=52.24,t>=53.04,t>=42].join('/')
 }
 return events
 }

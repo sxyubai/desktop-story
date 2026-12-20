@@ -8,12 +8,12 @@ from playwright.sync_api import sync_playwright
 import audio
 root=Path(__file__).resolve().parents[1]
 site=root/'site'
-out=root/'out/ping'
+out=root/'out/ping/v04'
 out.mkdir(exist_ok=True,parents=True)
 ff=str(root/'tools/bin/ffmpeg.exe')
 R=48000
 def load(name):
-    sr,a=wavfile.read(out/(name+'.wav'))
+    sr,a=wavfile.read(out.parent/(name+'.wav'))
     x=signal.resample_poly(a.astype(float),320,147)
     return x/max(abs(x))
 def speed(x,s):
@@ -47,9 +47,9 @@ def sound(events):
     audio.add(clip[int(R*3):int(R*5)],76.4,.42)
     for t in [11.8,17.45,40]:
         audio.add(audio.make_qq(),t,.07)
-    for t in [26.1,26.31,54.62,54.83]:
+    for t in [26.1,26.31,55.06,55.27]:
         audio.add(audio.tone(1150,.1,.05),t,.084)
-    for t in [23.76,52.6]:
+    for t in [23.76,53.04]:
         u=np.arange(int(R*1.96))/R
         audio.add(np.sin(2*np.pi*(160*u+6*u*u))*np.sin(u*1.6),t,.017)
     banks={}
@@ -108,4 +108,4 @@ if __name__=='__main__':
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             list(pool.map(render,[int(x) for x in sys.argv[1:]] or range(6)))
         (out/'list.txt').write_text(''.join(f"file 'chunk{i}.mp4'\n" for i in range(6)))
-        subprocess.run([ff,'-y','-loglevel','error','-f','concat','-safe','0','-i',str(out/'list.txt'),'-i',str(out/'mix.wav'),'-c:v','copy','-c:a','aac','-b:a','224k','-movflags','+faststart',str(out/'七秒_试拍03.mp4')],check=True)
+        subprocess.run([ff,'-y','-loglevel','error','-f','concat','-safe','0','-i',str(out/'list.txt'),'-i',str(out/'mix.wav'),'-c:v','copy','-c:a','aac','-b:a','224k','-movflags','+faststart',str(out/'七秒_试拍04.mp4')],check=True)

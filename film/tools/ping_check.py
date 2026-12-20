@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 root=Path(__file__).resolve().parents[1]
 site=root/'site'
-out=root/'out/ping'
+out=root/'out/ping/v04'
 ff=str(root/'tools/bin/ffmpeg.exe')
 with sync_playwright() as pw:
     b=pw.chromium.launch(channel='msedge')
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
           if(!b.width)continue
           if(Math.abs((b.top+b.bottom-l.top-l.bottom)/2)>1||Math.abs(b.left+b.right-l.left-l.right)>2||l.width>b.width)errors.push(i)
         }
-        if(i===420&&!rows[0].innerText.includes('十点半'))errors.push(i)
+        if(i===390&&!rows[0].innerText.includes('十点半'))errors.push(i)
         if(i===540&&(!rows[1].innerText.includes('明早自己搬')||rows[1].offsetTop!==3))errors.push(i)
         if(i>2350&&!streamEnd&&document.body.innerText.includes('还是后来截短。'))streamEnd=i/30
         if(ime.style.display==='block'){
@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     print(info)
     assert info['peak']<12 and info['streamEnd']<79.6 and not info['errors'] and not info['cut']
     b.close()
-movie=out/'七秒_试拍03.mp4'
+movie=out/'七秒_试拍04.mp4'
 if movie.exists():
     args=[ff,'-v','error','-xerror','-i',str(movie)]
     data=subprocess.check_output(args+['-vf','scale=160:90','-pix_fmt','gray','-f','rawvideo','-'])
