@@ -21,6 +21,19 @@ const v = validateStory(story);
 assert.equal(v.ok, true, v.errors.join('\n'));
 ok('validateStory：ep01_first60 通过（beats=' + story.beats.length + '，警告=' + v.warnings.length + '）');
 
+{
+  const mixed = clone(story);
+  const xp = mixed.beats.filter(b => b.act === 'ime' && b.target === 'xpqq');
+  xp[0].scheme = 'classic';
+  assert.equal(validateStory(mixed).ok,true);
+  const compiled = compileStory(mixed);
+  assert.deepEqual(compiled.timeline.ime.filter(b => b.target === 'xpqq').slice(0,2).map(b => b.scheme), ['classic','legacy']);
+  assert.deepEqual(compiled.sfx,compileStory(story).sfx);
+  xp[0].target = 'gpt';
+  assert.equal(validateStory(mixed).ok,false);
+  ok('XP 双框和旧版可逐条切换，保留原按键时序');
+}
+
 // 2) 编译产物必须与基线快照深相等（快照 = 当前 v2 剧本的编译结果；改剧本后要同步重生成）
 const { timeline, sfx } = compileStory(story);
 const exp = JSON.parse(fs.readFileSync(path.join(d, 'tests', 'expected_ep01_first60.json'), 'utf8'));
@@ -622,4 +635,16 @@ ok('lists/images：4 个其他会话、9 个好友、3 个图片资源进入 TL'
   ok('S6 模板注册表：TEMPLATES 共 16 个（原 9 + 7 新模板），APP_WINDOWS 含全部 7 个');
 }
 
+for (const [target, scheme, groups, pass] of [
+  ['xpqq','classic',['h','j'],false], ['xpqq','legacy',['hui','j'],false],
+  ['xpqq','classic',['hui','jia'],true], ['qq','sogou',['h','j'],true],
+]) {
+  const item = clone(story);
+  const beat = item.beats.find(b=>b.act==='ime' && b.target===target);
+  Object.assign(beat,{scheme, groups, pinyin:groups.join(''), commit:'回家', candidates:['回家']});
+  const result = validateStory(item);
+  assert.equal(result.ok,pass,result.errors.join(' / '));
+  if (!pass) assert.ok(result.errors.some(e=>e.includes('XP 中文须用全拼')));
+}
+ok('XP 全拼，现代允许简拼');
 console.log(`\n全部通过：${n} 项`);

@@ -88,6 +88,12 @@
     if (im.tail && t >= im.tail.at) s += im.tail.text;
     return s;
   }
+  // Optional preview override. Keep the authored choice for final rendering.
+  const xpOverride = new URLSearchParams(location.search).get('xpIme');
+  function imeScheme(im) {
+    if (im?.target === 'xpqq' && ['classic','legacy'].includes(xpOverride)) return xpOverride;
+    return im?.scheme;
+  }
   function activeIme(t) {
     if (!TL.ime) return null;
     for (const im of TL.ime) if (t >= im.showAt && t < im.selectAt) return im;
@@ -113,7 +119,9 @@
       if (im.target !== target) continue;
       if (t < im.start) continue;
       if (im.end != null && t >= im.end) continue;   // 已发送清空
-      if (t < im.selectAt) out += imePinyinShown(im, t);
+      if (t < im.selectAt) {
+        if (imeScheme(im) !== 'classic') out += imePinyinShown(im, t);
+      }
       else out += imeCommitted(im, t);
     }
     return out;
@@ -547,7 +555,7 @@
 
     /* ---- 输入法：候选条 / 状态条 ---- */
     const im = activeIme(t);
-    if (im && im.scheme === 'sogou') {
+    if (imeScheme(im) === 'sogou') {
       imeModern.className = 'ime-modern pos-' + im.target;
       imeModern.style.display = 'block';
       sogouPinyin.textContent = imePinyinShown(im, t);
@@ -558,7 +566,7 @@
     } else {
       imeModern.style.display = 'none';
     }
-    if (im && im.scheme === 'legacy') {
+    if (imeScheme(im) === 'legacy') {
       imeLegacyCand.style.display = 'flex';
       if (im !== lastImeKey) {
         imeLegacyCand.innerHTML = im.candidates.map((c, i) =>
@@ -568,7 +576,9 @@
       imeLegacyCand.style.display = 'none';
     }
     if (im) lastImeKey = im;
-    imeLegacyState.style.display = (t >= TL.imeLegacyStateOn) ? 'flex' : 'none';
+    const xpMode = (TL.ime || []).reduce((last, event) =>
+      event.target === 'xpqq' && event.start <= t && (!last || event.start >= last.start) ? event : last, null);
+    imeLegacyState.style.display = (xpMode ? imeScheme(xpMode) === 'legacy' : t >= TL.imeLegacyStateOn) ? 'flex' : 'none';
 
     /* ============ 旧线 ============ */
     if (T.panelIn != null && t >= T.panelIn) {
@@ -593,6 +603,14 @@
 
     /* ---- 镜头：缩放/平移（放在最后：窗口显隐已更新，锚点才量得准） ---- */
     camera.style.transform = 'none';
+    if (imeScheme(im) === 'classic') {
+      const caret = document.createElement('span');
+      caret.style.cssText = 'display:inline-block;height:17px;vertical-align:middle;border-right:1px solid black';
+      qqcInput.append(caret);
+      window.classicComposition(xp, caret, {pinyin:imePinyinShown(im,t), candidates:im.candidates});
+    } else {
+      xp.querySelector('.classic-composition')?.remove();
+    }
     refreshHiddenAnchors();
     {
       const c = cameraAt(t);

@@ -1,79 +1,54 @@
-# Desktop Story Studio
+# 桌面故事 · 文件归类与接手指南
 
-程序化桌面剧情视频引擎：用代码模拟桌面，由 Story JSON 驱动窗口、聊天、鼠标、输入法与剧情事件，确定性渲染为 MP4；后续由 AI 按自然语言生成剧情 JSON 自动出片。
+项目用一个电脑桌面讲述短剧。当前审稿版为《报平安》十一稿、《给姐姐的》六稿和《明早我自己来》调查篇三稿，制作引擎用《离线十年》第一集的 60 秒片段做对照。
 
-**当前定位（双时代嵌套）**：现代 Windows 11 主机（Host）经远程控制软件（Remote Session）连入一台过去的 Windows XP 电脑（Guest），现代 AI 与年代差构成剧情爽点。完整路线、架构与约束见 [`docs/plan/ROADMAP.md`](docs/plan/ROADMAP.md)。
+**《陨星之茫》篇幅约定**　每集成片至少 5 分钟，每部集数和总时长不限。先讲完整故事，再按剧情分集。现稿集号仅供定位，60 秒引擎样片另计。
 
-## 环境要求
+## 打开作品
 
-- Node.js >= 20（当前开发机：v22.23.2）
-- pnpm 9.x（当前：9.15.9）
-- Windows 开发环境
+《报平安》第一集　[七秒试拍与复现说明](样片/报平安/README.md) · [导演分镜](作品/陨星之茫/报平安/制作/第01集_导演分镜.md) · [十一稿审稿清单](作品/陨星之茫/报平安/制作/第01-03集_审稿清单_20261220.md)
 
-## 技术栈（当前阶段）
+当前先读[第一部开拍前的系列框架](作品/陨星之茫/系列设定/第一部开拍前的系列框架.md)。第三部暂停分场，优先验证《报平安》第一集。
 
-- React 18 + TypeScript 5.6 + Vite 5 / Electron 32
-- pnpm 9 workspace Monorepo
-- 纯函数时间轴 reducer（确定性状态计算，可按帧 seek）
-- 质量工具：ESLint 8 + Prettier 3 + Vitest 2
-- 统一日志接口（core，区分 main / preload / renderer / runtime）
-- 后续里程碑接入：Remotion + FFmpeg（出片）、Playwright（端到端测试）
+前两部先看[六集审稿与试排](作品/陨星之茫/系列设定/前两部六集审稿与试排.md)。第三部幕后推演见[沈维舟两次干预与画的来源](作品/陨星之茫/系列设定/沈维舟两次干预与画的来源.md)。三部联审再看[一张画与四秒钟](作品/陨星之茫/系列设定/三部联审_一张画与四秒钟.md)。前两部旧稿对照见 [XAST 两部八集联审](作品/陨星之茫/系列设定/XAST_两部八集联审.md)。旧稿见 [两部八集连续性总表](作品/陨星之茫/系列设定/两部八集连续性总表.md)。
 
-## 目录结构
+系列选题与下一部见[系列方向与第三部周遥提案](作品/陨星之茫/系列设定/系列方向与第三部周遥提案.md)。世界观接手先读 [星茫时空公理 · XAST](作品/陨星之茫/系列设定/星茫时空公理.md)。旧稿背景见 [时空规则与世界线收束讨论](作品/陨星之茫/系列设定/时空规则与世界线收束讨论.md)，再查 [陨星锚点与势力线](作品/陨星之茫/系列设定/陨星锚点与势力线.md)。
 
-```
-apps/studio/            React 渲染入口（预览舞台、窗口壳、内置应用、Electron 外壳）
-packages/
-  core/                 基础类型契约 + 统一日志接口
-  app-runtime/          应用插件注册表（AppDefinition / AppRenderer）
-  theme-runtime/        主题注册表与主题参数
-  story-schema/         Story JSON 与 Zod schema
-  window-manager/       窗口层级/焦点/几何纯函数状态机
-  desktop-runtime/      桌面状态模型（图标 + WM 聚合）
-  story-runtime/        剧情加载、事件调度、纯函数状态计算
-  project/              项目读写与版本迁移（占位）
-  timeline/             时间轴与帧计算（占位）
-  anomaly-engine/       悬疑异常分类事件（占位）
-  asset-manager/        资源解析（占位）
-  ai-gateway/           模型 API 与结构化输出（占位）
-  render-core/          Remotion 组合与渲染适配（占位）
-  audio-runtime/        音轨与混音（占位）
-plugins/themes|apps|effects/   主题/应用/特效插件包
-examples/               示例剧情
-schemas/  tests/  docs/
-```
+创作复盘见 [《命运石之门》世界线争论 · 生鲜鱼白与 MABO](作品/陨星之茫/系列设定/命运石之门世界线争论_生鲜鱼白与MABO.md)。
 
-## 常用命令
+| 作品 | 入口 |
+| --- | --- |
+| 陨星之茫 · 报平安 | [十一稿全文](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_十一稿.md) · [十稿全文](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_十稿.md) · [九稿全文](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_九稿.md) · [八稿全文](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_八稿.md) · [七稿全文](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_七稿.md) · [六稿全文](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_六稿.md) · [五稿全文](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_五稿.md) · [五稿核心场](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_五稿核心场.md) · [四稿](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_四稿.md) · [三稿](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_三稿.md) · [二稿](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_二稿.md) · [初稿](作品/陨星之茫/报平安/剧本/陨星之茫_报平安_初稿.md) · [系列创作思路](作品/陨星之茫/系列设定/陨星之茫_创作思路_反派与时间优势.md) |
+| 陨星之茫 · 给姐姐的 | [六稿全文](作品/陨星之茫/给姐姐的/剧本/给姐姐的_六稿.md) · [五稿全文](作品/陨星之茫/给姐姐的/剧本/给姐姐的_五稿.md) · [空间版桌面](作品/陨星之茫/给姐姐的/制作/岸OS_空间复核台.png) · [四稿全文](作品/陨星之茫/给姐姐的/剧本/给姐姐的_四稿.md) · [岸 OS 预览](作品/陨星之茫/给姐姐的/制作/岸OS_复核台.png) · [三稿全文](作品/陨星之茫/给姐姐的/剧本/给姐姐的_三稿.md) · [二稿全文](作品/陨星之茫/给姐姐的/剧本/给姐姐的_二稿.md) · [一稿](作品/陨星之茫/给姐姐的/剧本/给姐姐的_一稿.md) · [旧版因果校对](作品/陨星之茫/系列设定/两部因果校对.md) · [早期大纲](作品/陨星之茫/给姐姐的/剧本/给姐姐的_分集大纲.md) · [早期时间线](作品/陨星之茫/系列设定/双世界与因果时间线.md) |
+| 陨星之茫 · 明早我自己来 | [调查篇三稿（前五集）](作品/陨星之茫/明早我自己来/剧本/明早我自己来_调查篇_三稿.md) |
+| 离线十年 | [全季大纲](作品/离线十年/离线十年_全季大纲.md) · [分场剧本](作品/离线十年/离线十年_分场剧本.md) · [四版样片](样片/离线十年/README.md) |
+| 第一志愿 | [大纲](作品/第一志愿/剧情大纲_第一志愿_v2.md) · [完整版](作品/第一志愿/剧本_第一志愿_完整版.md) |
+| 早期构思 | [旧设定](作品/早期构思/PLOT_BIBLE.md) · [讨论摘录](作品/早期构思/PLOT_RAW_MESSAGES.md)，按当时的创意背景阅读 |
 
-```bash
-pnpm install          # 安装全部 workspace 依赖（锁定 lockfile）
-pnpm dev              # 启动 studio 预览（默认 5173，占用则自动顺延）
-pnpm build            # 类型检查 + 生产构建
-pnpm typecheck        # 全仓 tsc 类型检查
-pnpm lint             # ESLint 检查（0 警告）
-pnpm format:check     # Prettier 格式检查
-pnpm format           # Prettier 自动格式化
-pnpm test             # Vitest 单元测试（单次运行）
-pnpm test:watch       # Vitest 监听模式
-```
+## 新文件放哪里
 
-## 当前里程碑进度
+| 内容 | 位置与归类方法 |
+| --- | --- |
+| 世界观、跨集规则、反派构思 | 作品/系列名/系列设定/。标明哪些已采用，哪些是候选想法 |
+| 大纲、人物、分场、对白 | 作品/系列名/作品名/剧本/。独立作品可直接放在作品/作品名/。修订稿标注版本，在上表链接当前稿 |
+| 某部戏的分镜、素材清单、时间线核对、验收意见 | 作品/系列名/作品名/制作/，按集数命名。例为 作品/陨星之茫/报平安/制作/第01集_分镜.md |
+| 引擎读取的演出时间轴、收藏夹配置 | [film/stories](film/stories/)，新文件名带作品和集数。现有 [60 秒场景](film/stories/ep01_first60.json) 是编译输入 |
+| 公用程序与界面 | [film/engine](film/engine/README.md) 管编译、校验和测试，film/templates 放舞台模板，film/site 放界面代码和预览，film/tools 放渲染及检查工具 |
+| 用于制作的图标、壁纸、头像和声音 | film/site/assets/ 放画面素材，film/assets_audio_src/ 放音频原件和切片。写明来源、授权及用途，参见 [音效记录](film/assets_audio_src/SOURCES.md) |
+| 截图、编译结果、混音、渲染视频 | film/out/。调试截图放 shots/，界面预览按组件放到对应的预览目录。site/js/timeline.js 由引擎生成，修改时间轴请编辑场景 JSON |
+| 供审片、比较或发布的版本 | 样片/作品名/，索引注明版本、用途和视频位置。需要长期保留的版本用「作品名_集数_版本_用途.mp4」另存，避免重渲覆盖 |
+| 外部作品、界面截图、抽帧和参考工程 | references/，按来源分目录，附出处。通用写作技巧和调研放 [research](research/writing-skills/) |
+| 退役工程和独立实验 | legacy/studio、legacy/prototypes、legacy/实验。归档前检查主线有无素材或脚本依赖，保留原说明和相对目录 |
 
-- [x] M0 工程基础：pnpm workspace、Electron + 安全隔离、TS/ESLint/Prettier/Vitest/日志/Git 基线
-- [x] M1 核心运行时：Story Runtime、App Runtime、Window Manager、Desktop Runtime、确定性状态与应用生命周期（107 测试绿）
-- [ ] M2 Dual OS Visual Foundation：Win11 Host 桌面、远程软件外观、XP Guest 桌面、双系统嵌套演示（架构评审中，未编码）
-- [ ] M3 Remote Session + App Runtime：双实例隔离、输入转发、坐标换算、Guest 内应用交互
-- [ ] M4 Story Project + Timeline：双系统剧情 Schema 与三类事件编排
-- [ ] M5 Deterministic Video Renderer：嵌套确定性渲染与 MP4 导出
-- [ ] M6 AI-Assisted Story Creation（零 API）
-- [ ] M7 AI Asset Workflow
-- [ ] M8 Visual QA + Human Review
-- [ ] M9 Studio 创作界面
-- [ ] M10 产品发布
+## 制作与交接
 
-## 备注
+从 [引擎说明和界面预览](film/README.md)、[场景编写指南](film/engine/STORY_GUIDE.md) 和 [开发计划](film/ROADMAP.md) 进入。以下命令在项目根目录运行。
 
-- `docs/HANDOFF_FOR_AI.md`：固定交付稿，纯文字自包含，每次整段复制给外部 AI；`docs/handoffs/` 按里程碑归档各步交接稿快照。
-- M0 / M1 历史过程报告与方案归档在 [`docs/archive/`](docs/archive/)；活跃信息以 `docs/plan/ROADMAP.md` 为准。
-- 旧原型目录 `engine/`、`xp_web/`、`render/` 为迁移前的历史产物，已在 `.gitignore` 排除，未接入新 workspace。
-- 出片所需 FFmpeg、Remotion 尚未安装，留待 M5。
+~~~powershell
+node film/engine/make.mjs --check
+node film/engine/test.mjs
+~~~
+
+新增作品或确定新稿时，同步更新本页入口。根目录散落的检查图归入 film/out/shots/。旧文档中的 film/story/ 对应现在的作品目录，两个独立实验已移到 legacy/实验/。
+
+Git 忽略 legacy/、references/、film/tools/bin/ 和部分临时输出。换电脑时另行交接本地归档、参考资料和渲染工具。旧版首页保存在 legacy/项目总览_20261217.md。

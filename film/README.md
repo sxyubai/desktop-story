@@ -1,7 +1,13 @@
+## 常用预览
+
+[QQ 窗口](out/qq-preview/sheet.png) · [浏览器](out/browser-preview/review.png) · [XP 输入法](out/ime-preview/classic-live.png) · [第三版样片说明](out/take3/README.md) · [项目归类](../README.md)
+
+以下为早期样片的技术记录，后续开发见 [路线图](ROADMAP.md)。
+
 # film/ — 《离线十年》样片工程（轻管线）
 
 > 当前状态（2026-12-17）：60 秒样片已出（`out/样片_离线十年_60s.mp4`）。
-> 完整剧本 v1.0（2026-12-18）见 `story/离线十年_分场剧本.md`（全片约 7:15，11 幕 + 片尾；目前拍了 0:00–1:00 这一段，外加输入法演示）。
+> 完整剧本 v1.0（2026-12-18）见 `../作品/离线十年/离线十年_分场剧本.md`（全片约 7:15，11 幕 + 片尾；目前拍了 0:00–1:00 这一段，外加输入法演示）。
 > 引擎（2026-12-18 MVP）：`engine/` 已跑通「剧本 JSON → 校验 → timeline.js + sfx_events.json」；60 秒样片的剧本源在 `stories/ep01_first60.json`。详见 `engine/README.md` 与 `engine/STORY_GUIDE.md`。
 
 ## 一、这是什么
@@ -50,8 +56,8 @@ out/样片_离线十年_60s.mp4  +  out/sfx.wav（tools/audio.py 读 sfx_events.
 | `tools/bin/ffmpeg.exe` | 自带 ffmpeg（原从旧工程 node_modules 的 ffmpeg-static 拷来，79MB） |
 | `out/` | `样片_离线十年_60s.mp4`、`sfx.wav`、`previews/`（预览图 + 试听）、`shots/`（调试截图，忽略） |
 | `assets_audio_src/` | 音频源：`user_typing.mp3/.wav`（用户提供）、`user_keys/`（70 个单键）、`mouse.opus/.wav` + `mouse_keys/`（14 个点击：按下+回弹）、`packs.rs`（切片区间）、`_alternates/`（备选机械轴 mechanical/deep）、`SOURCES.md` |
-| `story/离线十年_分场剧本.md` | 完整剧本 v1.0（2026-12-18）：11 幕 + 片尾；逐镜时间码、聊天原文、字幕、音效、素材清单、伏笔回收、全片字幕总表 |
-| `story/离线十年_全季大纲.md` | 全季 8 集大纲（纯桌面剧）：EP02–EP08 的屏幕动作、结尾钩子、跨集伏笔、新界面/素材预算、制作顺序 |
+| `../作品/离线十年/离线十年_分场剧本.md` | 完整剧本 v1.0（2026-12-18）：11 幕 + 片尾；逐镜时间码、聊天原文、字幕、音效、素材清单、伏笔回收、全片字幕总表 |
+| `../作品/离线十年/离线十年_全季大纲.md` | 全季 8 集大纲（纯桌面剧）：EP02–EP08 的屏幕动作、结尾钩子、跨集伏笔、新界面/素材预算、制作顺序 |
 
 > 运行 `shot.mjs` / `render*.mjs` 会在 `film/` 下生成 `.edge-profile*/` 缓存目录（已忽略），可随时删除。
 

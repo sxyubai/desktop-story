@@ -156,3 +156,15 @@
 - 看画面：`node film/tools/shot.mjs --times 17.95,33.3`（截帧）；要整片：`node film/tools/render_parallel.mjs`（4 路并行 ~150 秒）。
 
 > 记住：**你只碰 `film/stories/` 里的 JSON**。界面（`film/site/`）和渲染/音效脚本是"模板/舞台"，由工程师改。
+
+### XP 输入法切换与 Edge 收藏夹
+
+在剧本每条 xpqq 输入动作中设置 scheme。legacy 保留原来的白底候选条和状态条，classic 使用独立拼音框、红色光标和灰色候选条。两者共用拼音、候选、提交及键声时间。现代输入仍用 sogou。
+
+预览可直接打开 site/index.html?t=54.1&xpIme=classic 或 site/index.html?t=54.1&xpIme=legacy。省略 xpIme 时使用剧本设置。运行 python film/tools/check_ime_switch.py 检查切换和回退。
+
+Edge 新标签页预览接受 data.bookmarks 字符串数组，未提供时显示《离线十年》示例文件夹。运行 python film/tools/browser_preview.py 生成静帧。浏览器预览尚未绑定剧本时间轴。
+
+### XP 中文输入
+
+XP 会话的 ime 动作使用完整拼音，groups 逐字拆分。例如“回家”填写 pinyin 为 huijia，groups 为 ["hui","jia"]。现代搜狗允许 hj。校验按音节表和汉字数进行，不判断多音字及每字读音是否正确。输入中途可以显示尚未敲完的拼音，选词时要敲全。

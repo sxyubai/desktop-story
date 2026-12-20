@@ -22,3 +22,4 @@
 ## 合成音效（无外部素材，全部由 `film/tools/audio.py` 生成）
 
 - 鼠标点击、QQ 消息提示音、上线提示音、故障转场噪声、类 XP 开机上行和弦、心跳低频
+台词外的键盘声 take3/key.mp3 和 take3/enter.mp3 来自 legacy/实验/rebuild60，原样片说明记录为 G.M_Isaac，Freesound 860241 和 860239，CC0。

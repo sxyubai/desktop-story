@@ -1,19 +1,14 @@
+# 归档 / 参考（只留在本地，不进版本库）
+legacy/
+references/
+
+# 依赖与缓存
 node_modules/
-dist/
-out/
-coverage/
-*.tsbuildinfo
-.tmp/
+.edge-profile*/
+__pycache__/
 *.log
 
-# 历史原型产物（暂不纳入版本管理，确认后清理）
-engine/
-xp_web/
-render/
-
-# 开源复刻标杆（只读参考，不进编译/版本库；白名单素材按需拷入 src/assets）
-_reference/
-
-# 编辑器/系统
-.DS_Store
-Thumbs.db
+# 渲染中间产物
+film/out/frames/
+film/out/shots/
+film/tools/bin/

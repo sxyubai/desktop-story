@@ -1,3 +1,4 @@
+import { checkXpPinyin } from './xp-pinyin.mjs';
 // 《离线十年》剧本校验器（引擎 MVP）
 // 给 AI 写的故事做"写前检查"：动作白名单、字段、时间范围、引用、长度估算。
 // 返回 { ok, errors, warnings }，错误文案尽量写成人话。
@@ -83,7 +84,12 @@ export function validateStory(story) {
         break;
       }
       case 'ime': {
-        if (!['sogou', 'legacy'].includes(b.scheme)) errors.push(tag + '：scheme 只能是 sogou / legacy');
+        if (b.target === 'xpqq' || b.scheme === 'legacy' || b.scheme === 'classic') {
+          const issue = checkXpPinyin(b);
+          if (issue) errors.push(tag + '：' + issue);
+        }
+        if (!['sogou', 'legacy', 'classic'].includes(b.scheme)) errors.push(tag + '：scheme 只能是 sogou / legacy / classic');
+        if (b.scheme === 'classic' && b.target !== 'xpqq') errors.push(tag + '：classic 仅支持 xpqq');
         if (!['gpt', 'qq', 'xpqq'].includes(b.target)) errors.push(tag + '：target 只能是 gpt / qq / xpqq');
         if (!(isNum(b.iv) && b.iv > 0)) errors.push(tag + '：iv 必须是正数');
         if (!isStr(b.pinyin)) errors.push(tag + '：pinyin 不能为空');
