@@ -54,3 +54,44 @@
 .sys-bell svg{width:17px;height:17px}
 .sys-bell[hidden]{display:none}
 .sys-bell:hover{background:#ffffff20}
+
+.sys-window .view-stage{flex:1;min-width:0;min-height:0;overflow:auto;position:relative;background:#131415}
+.sys-window .view-stage video{display:block;width:100%;height:100%;background:black}
+.sys-window .view-empty{text-align:center;color:#a2a2a2;position:absolute;inset:44% 0 auto;font-size:15px}
+.sys-window .photo-canvas{position:relative;overflow:hidden}
+.sys-window .photo-canvas img{max-width:none;position:absolute;left:50%;top:50%;cursor:grab}
+.sys-window[data-app=reader] .view-stage{background:#44464a;padding:18px;user-select:text}
+.reader-paper{box-sizing:border-box;min-height:100%;width:max-content;min-width:min(540px,100%);max-width:100%;margin:auto;overflow:auto;background:white;box-shadow:0 2px 10px #0004;color:#202327;font:15px/1.8 "Microsoft YaHei UI",sans-serif;padding:32px 40px;white-space:pre-wrap;overflow-wrap:anywhere}
+.reader-paper:has(>img){padding:0}
+.reader-paper img{display:block;max-width:100%}
+.reader-paper p{margin:0 0 .7em}
+.reader-paper h2{font-size:1.4em;margin:0 0 1em;line-height:1.3}
+.reader-paper pre,.reader-paper code{background:#f3f4f5!important}
+.reader-paper table{font-size:14px;white-space:pre;border-collapse:collapse}
+.reader-paper td{padding:4px 10px;min-width:62px;border:1px solid #dce0e4}
+.reader-paper tr:first-child{background:#e8eff3;font-weight:600}
+
+.sys-window .exit-full{display:none}
+.sys-window.video-full{inset:0!important;width:100vw!important;height:100vh!important;z-index:100009;border:0;border-radius:0;clip-path:none!important}
+.sys-window.video-full > header,.sys-window.video-full .sys-tools,.sys-window.video-full .sys-info,.sys-window.video-full > i{display:none}
+.sys-window.video-full .exit-full{display:block;position:absolute;right:18px;top:16px;background:#111a;color:white;opacity:0}
+.sys-window.video-full .exit-full:hover,.sys-window.video-full .exit-full:focus-visible{opacity:1}
+
+.web-tabs,.web-tabs div,.web-favorites,.web-row,.web-drawer header{display:flex;align-items:center;gap:3px}
+.web-tabs,.web-favorites{padding:4px 7px 0;background:var(--raised);overflow-x:auto;scrollbar-width:thin;flex:none}
+.web-tabs div{width:190px;max-width:35%;border-radius:6px 6px 0 0}
+.web-tabs .active{background:var(--hover);box-shadow:inset 0 -2px var(--accent)}
+.web-tabs div button:first-child,.web-row button:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;flex:1}
+.sys-window .web-favorites{padding:1px 7px}
+.sys-window .web-page{flex:1;overflow:auto;user-select:text;line-height:1.8;background:#fff;color:#1e242e;padding:32px clamp(28px,6vw,100px);font-size:16px;overflow-wrap:anywhere}
+.web-page h1{font-size:26px;line-height:1.45;margin:12px 0 18px}
+.web-page small{color:#536655}
+.web-page article{margin:21px 0;max-width:720px}
+.web-page article p{margin:0;color:#414650;font-size:14px}
+.sys-window .web-page button{display:block;color:#1855a1;padding:5px 0;text-align:left;white-space:normal;font-size:18px}
+.sys-window .web-page button:hover{text-decoration:underline}
+.sys-window .web-page input{display:block;width:min(95%,650px);border:1px solid #a4adbf;padding:8px 16px;background:#fff;border-radius:24px}
+.sys-window .web-page pre,.sys-window .web-page code{background:#eee!important}
+.web-page img{display:block;max-width:100%;max-height:300px;margin:8px 0}
+.web-drawer{position:absolute;top:76px;right:8px;width:min(350px,80%);max-height:72%;overflow:auto;border:1px solid var(--line);border-radius:8px;box-shadow:0 5px 20px #0004;background:var(--raised);padding:12px}
+.web-drawer header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}

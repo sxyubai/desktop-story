@@ -24,7 +24,24 @@
      new:'ui/new',cut:'ui/cut',copy:'ui/copy',paste:'ui/paste',rename:'ui/rename',properties:'win/info'}
   const url=id=>(xp?'/images/xp/icons/':'/img/icon/')+icons[id]+'.png'
   const kind=v=>v.drive?'drive':v.dir?special.get(v.path)||'folder':/\.(wav|mp3|flac|ogg)$/i.test(v.name)?'audio':/\.txt$/i.test(v.name)?'txt':'file'
-  const type=v=>v.drive?'本地磁盘':v.dir?'文件夹':kind(v)==='audio'?'音频文件':kind(v)==='txt'?'文本文档':'文件'
+  const type=v=>v.drive?'本地磁盘':v.dir?'文件夹':kind(v)==='audio'?'音频文件':kind(v)==='txt'?'文本文档':
+    ({photo:'图片',video:'视频',reader:'文档'})[host.apps.resolve(v)]||'文件'
+  function fileIcon(v,thumbnail=false){
+    if(v.dir||v.original)return image(kind(v))
+    const app=host.apps.resolve(v)
+    if(thumbnail&&app==='photo'&&v.actualSize<12*1024*1024){
+      const img=node('img','zf-thumb')
+      const url=URL.createObjectURL(new Blob([fs.read(v.path)]))
+      img.onload=img.onerror=()=>{
+        URL.revokeObjectURL(url)
+        if(!img.naturalWidth)img.replaceWith(image('file'))
+      }
+      img.src=url;img.draggable=false
+      return img
+    }
+    const icon=host.icons.entries().find(entry=>entry.id==='desktop.'+app)?.icon
+    return icon&&kind(v)==='file'?icon.cloneNode(true):image(kind(v))
+  }
   const size=n=>n<1024?n+' 字节':(n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB')
   const date=t=>new Date(t).toLocaleString('zh-CN',{hour12:false})
   const node=(tag,cls='',text='')=>{
@@ -64,7 +81,7 @@
   function properties(v){
     const body=node('div','zf-props')
     const name=node('div','zf-propname',v.name)
-    name.prepend(image(kind(v)))
+    name.prepend(fileIcon(v))
     body.append(name)
     const row=(k,val)=>body.append(node('span','',k),node('span','',val))
     row('类型',type(v))
@@ -200,6 +217,7 @@
       entry.icon=image('bin')
       entry.launch=()=>launch(BIN)
     }
+    if(entry.id==='browser')entry.launch=()=>host.apps.send('web','launch')
     if(entry.id==='files'||entry.id==='explorer')entry.launch=()=>launch(PC)
     host.icons.register({...entry,order:entry.id==='files'||(!xp&&entry.id==='bin')?0:2})
   }
@@ -254,7 +272,7 @@
         item.dataset.control=v.launch?v.id:(background?'desktop.item.':'files.item.')+(v.drive?v.path[0]:v.name)
         item.title=v.name+(v.dir||v.launch?'':'\n'+size(v.size)+'\n修改时间: '+date(v.modified))
         if(background)item.setAttribute('role','button')
-        const icon=v.id==='desktop.bin'?image(fs.trash().length?'full':'bin'):v.icon||image(kind(v))
+        const icon=v.id==='desktop.bin'?image(fs.trash().length?'full':'bin'):v.icon||fileIcon(v,!details)
         item.append(icon,node('span','zf-label',v.name))
         if(details)item.append(node('span','',date(v.modified)),node('span','',type(v)),node('span','',v.dir?'':size(v.size)))
         view.selection.bind(item,v)
@@ -316,8 +334,31 @@
     search.placeholder='搜索';search.dataset.control='files.search'
     const main=node('div','zf-main'),side=node('div','zf-side'),grid=node('div','zf-grid')
     const count=node('div','zf-count')
-    view.count=n=>{count.textContent=view.items.size+' 个项目'+(n?'     已选择 '+n+' 项':'')}
-    main.append(side,grid)
+    const preview=node('aside','zf-preview')
+    preview.hidden=true
+    function showPreview(){
+      preview.replaceChildren()
+      if(preview.hidden)return
+      const entries=view.selection.selected()
+      if(entries.length!==1)return preview.append(node('span','',entries.length?'已选择 '+entries.length+' 项':'请选择要预览的文件'))
+      const f=entries[0]
+      preview.append(node('strong','',f.name))
+      if(!f.original&&!f.dir&&/\.(txt|md|log|srt|csv|json)$/i.test(f.name)){
+        preview.append(node('pre','',new TextDecoder().decode(fs.read(f.path).subarray(0,4096))))
+      }else preview.append(fileIcon(f,true))
+      preview.append(node('span','',type(f)+(f.dir?'':' · '+size(f.size))),node('small','',date(f.modified)))
+      if(!f.original)preview.append(button('打开','preview.open',()=>openItem(f,view)))
+    }
+    view.count=n=>{
+      count.textContent=view.items.size+' 个项目'+(n?'     已选择 '+n+' 项':'')
+      showPreview()
+    }
+    main.append(side,grid,preview)
+    view.preview=()=>{
+      preview.hidden=!preview.hidden
+      if(!preview.hidden&&pane.clientWidth<710)side.hidden=true
+      showPreview()
+    }
     const back=button(xp?'后退':'←','back',()=>step(-1),xp?'back':'')
     const forward=button(xp?'':'→','forward',()=>step(1),xp?'forward':'')
     const up=button(xp?'':'↑','up',()=>view.go(parent(view.path)||PC),xp?'up':'')
@@ -357,6 +398,7 @@
       }
       nav.append(back,forward,up,address,search)
     }
+    tools.append(button('预览','preview',view.preview))
     pane.append(tools,nav,main,count)
     address.onfocus=()=>address.select()
     address.onkeydown=e=>{
@@ -453,6 +495,7 @@
     if(active?.win&&(!active.win.isConnected||active.win.matches('[data-hide=true],[data-max=false]')))active=null
     if(!active)return
     const key=e.key.toLowerCase()
+    if(e.altKey&&key==='p'&&active.preview){e.preventDefault();active.preview();return}
     const op=e.ctrlKey?{c:'copy',x:'cut',v:'paste',a:'selectAll'}[key]:{delete:'delete',f2:'rename',enter:'open',f5:'refresh'}[key]
     if(!op)return
     if(e.repeat&&['open','delete','paste'].includes(op))return
@@ -461,6 +504,10 @@
   },true)
   host.apps.register('files',{label:'资源管理器',actions:{
     launch(){launch(PC)},
+    preview:()=>{const v=[...views.values()].find(v=>v.win.checkVisibility()&&!v.win.matches('[data-hide=true],[data-max=false]'))
+      if(!v)throw Error('请先打开资源管理器')
+      v.preview()
+    },
     selection:({desktop=false})=>(desktop?desktopView:active)?.selection.selected().map(v=>v.name)||[],
     layout:()=>layout.snapshot(),
     arrange:data=>layout.configure(data),

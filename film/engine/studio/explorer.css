@@ -114,3 +114,13 @@
 .zf-menu hr{border:0;border-top:1px solid #8885;margin:4px 8px}
 .zf-menu button:disabled{pointer-events:none}
 .zf-count{white-space:pre}
+
+.zf-grid .zf-item svg{width:72px;height:72px}
+.zf-details .zf-item svg{width:20px;height:20px}
+.zf-preview{flex:none;display:flex;align-items:center;flex-direction:column;gap:12px;width:clamp(155px,32%,360px);padding:20px 12px;border-left:1px solid #85858555;overflow:auto;text-align:center;overflow-wrap:anywhere}
+.zf-preview strong,.zf-preview span{max-width:100%}
+.zf-preview pre{user-select:text;white-space:pre-wrap;text-align:left;width:100%;overflow-wrap:anywhere}
+.zf-preview img,.zf-preview svg{width:95%;max-height:220px;object-fit:contain}
+.zf-preview small{opacity:.78}
+.zf-xp .zf-preview{background:white}
+.zf-pane .zf-tools{overflow-x:auto;scrollbar-width:thin}

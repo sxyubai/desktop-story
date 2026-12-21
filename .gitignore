@@ -12,3 +12,7 @@ __pycache__/
 film/out/frames/
 film/out/shots/
 film/tools/bin/
+
+# 本地桌面剧本素材
+film/assets_media/*
+!film/assets_media/README.md

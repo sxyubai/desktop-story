@@ -390,6 +390,11 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
       }
       update()
     }
+    driver.restoreGPT=({draft,prompts})=>{
+      state.gpt=draft;state.thread=[...prompts];state.ime=null
+      state.audio=null;state.attached=false
+      update()
+    }
     driver.action=act
     driver.restoreLayout=({stack,windows})=>{
       state.stack=[...stack]

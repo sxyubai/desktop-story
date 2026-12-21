@@ -2,7 +2,7 @@
 window.installGPTTools=(host,story,launch,d)=>{
   const thread=d.querySelector('#gpt-thread')
   const history=[],clips=host.clips
-  let compare,stream,serial=0
+  let compare,stream,serial=0,restoring=false
   const el=(p,tag,css,text)=>{
     const n=d.createElement(tag);n.style.cssText=css
     if(text!==undefined)n.textContent=text
@@ -36,7 +36,7 @@ window.installGPTTools=(host,story,launch,d)=>{
   function clearFile(){tray.replaceChildren();attachments.clear()}
   function drop(data){
     const file=host.apps.lookup(data)
-    launch()
+    if(!restoring)launch()
     if(attachments.has(file.id)){
       attachments.get(file.id).chip.scrollIntoView({block:'nearest',inline:'nearest'})
       return
@@ -48,11 +48,22 @@ window.installGPTTools=(host,story,launch,d)=>{
     const close=button(chip,'removeFile','×',()=>{chip.remove();attachments.delete(file.id)})
     close.style.cssText+=';position:absolute;right:5px;top:5px;padding:0;width:24px;height:24px;line-height:22px'
     chip.onclick=e=>e.stopPropagation()
+    chip.ondblclick=e=>{e.stopPropagation();try{host.apps.open(data)}catch(error){host.menu.notice(error.message)}}
+    previewImage(chip,file,true)
     chip.dataset.control='gpt.file.'+file.name
     host.drag.file(chip,()=>data.ref)
     attachments.set(file.id,{chip,data,name:file.name})
     tray.scrollLeft=tray.scrollWidth
-    d.querySelector('.gpt-input').focus()
+    if(!restoring)d.querySelector('.gpt-input').focus()
+  }
+  function previewImage(root,file,small=false){
+    if(!/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name))return
+    const image=el(root,'img',small?'width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none':'display:block;max-width:340px;max-height:215px;border-radius:10px;margin-top:6px;cursor:pointer')
+    if(small)root.firstChild.replaceWith(image)
+    const url=URL.createObjectURL(new Blob([host.files.read(file.path)]))
+    image.onload=image.onerror=()=>URL.revokeObjectURL(url)
+    image.src=url;image.draggable=false
+    image.onclick=e=>{e.stopPropagation();host.apps.open({ref:host.apps.reference(file)})}
   }
   function reset(){
     clearFile();hover(false)
@@ -67,17 +78,19 @@ window.installGPTTools=(host,story,launch,d)=>{
     const node=block(),files=[...attachments.values()]
     clearFile()
     for(const pending of files){
-      el(node,'div','margin:0 0 10px auto;width:fit-content;background:#282828;padding:12px 20px;border:1px solid #454545;border-radius:15px;font-size:18px','附件   '+pending.name)
+      const tile=el(node,'div','margin:0 0 10px auto;width:fit-content;background:#282828;padding:12px 20px;border:1px solid #454545;border-radius:15px;font-size:18px','附件   '+pending.name)
+      try{previewImage(tile,host.apps.lookup(pending.data))}catch{}
     }
     if(text.trim())el(node,'div','width:fit-content;max-width:80%;margin-left:auto;background:#303030;padding:13px 22px;border-radius:24px',text)
-    history.push({role:'user',text,node,...(files.length?{file:files[0].name,files:files.map(f=>f.name)}:{})})
+    if(!history.length)chats.suggest(text||files[0]?.name)
+    history.push({role:'user',text,node,refs:files.map(f=>f.data.ref),...(files.length?{file:files[0].name,files:files.map(f=>f.name)}:{})})
     for(const pending of files)if(/\.wav$/i.test(pending.name)){
       try{inspectAudio(pending.data)}
       catch(e){el(node,'div','color:#ffb094',e.message)}
     }
     thread.scrollTop=thread.scrollHeight
   }
-  story.onGPT={reset,prompt,hasFile:()=>attachments.size>0,close:()=>{hover(false);clearFile();stop();if(clips.state()?.key.startsWith('gpt:'))clips.stop()}}
+  story.onGPT={reset:()=>chats.create(),prompt,hasFile:()=>attachments.size>0,close:()=>{hover(false);clearFile();stop();if(clips.state()?.key.startsWith('gpt:'))clips.stop()}}
   function reply({text,cps=72}){
     if(typeof text!=='string'||!text.trim()||!Number.isFinite(cps)||cps<=0)throw Error('请提供回复与正数输出速度')
     launch();stop()
@@ -89,7 +102,7 @@ window.installGPTTools=(host,story,launch,d)=>{
       const count=Math.min(chars.length,1+Math.floor((performance.now()-start)*cps/1000))
       node.textContent=item.text=chars.slice(0,count).join('')
       if(follow)thread.scrollTop=thread.scrollHeight
-      if(count===chars.length){stop();item.status='done'}
+      if(count===chars.length){stop();item.status='done';renderReply(node,item.text)}
     }
     stream={item,timer:setInterval(tick,32)};tick()
   }
@@ -101,7 +114,8 @@ window.installGPTTools=(host,story,launch,d)=>{
     const {sampleRate,channels,seconds,bits}=result
     const label=channels===1?'单声道':channels===2?'立体声':channels+' 声道'
     const summary='时长 '+Number(seconds.toFixed(3))+' 秒，'+sampleRate+' Hz，'+bits+' 位 PCM，'+label+'。'
-    launch();stop()
+    if(!restoring)launch()
+    stop()
     if(data.prompt)prompt(data.prompt)
     const node=block(),key='gpt:'+ ++serial
     const card=el(node,'section','border-radius:20px;background:#212121;border:1px solid #444;padding:20px 24px;white-space:normal')
@@ -141,7 +155,8 @@ window.installGPTTools=(host,story,launch,d)=>{
         const peak=inspectPCM(bytes,1,range).peaks[0]
         return {range,peak,db:peak?Number((20*Math.log10(peak)).toFixed(1)):null}
       })
-      launch();stop()
+      if(!restoring)launch()
+      stop()
       chart.querySelectorAll('.selection').forEach(e=>e.remove())
       const row=block()
       row.style.cssText+=';display:flex;gap:16px'
@@ -160,12 +175,45 @@ window.installGPTTools=(host,story,launch,d)=>{
       return values
     }
     el(node,'div','margin-top:14px',summary)
-    history.push({role:'tool',tool:'inspectAudio',path:file.path,result,node})
-    story.action({event:'answer',value:'已读取音频文件头 · '+file.name+'\n'+summary})
+    history.push({role:'tool',tool:'inspectAudio',path:file.path,ref:host.apps.reference(file),modified:file.modified,result,node})
+    if(!restoring)story.action({event:'answer',value:'已读取音频文件头 · '+file.name+'\n'+summary})
     thread.scrollTop=thread.scrollHeight
     return {path:file.path,...result}
   }
-  return {inspectAudio,reply,stop,compareRanges(data){
+  const chats=installConversations({host,story,d,thread,
+    read:()=>({
+      history:history.map(({node,...item})=>item.status==='streaming'?{...item,status:'stopped'}:item),
+      files:[...attachments.values()].map(v=>v.data.ref),draft:d.querySelector('.gpt-input').innerText
+    }),
+    draw(chat){
+      reset();restoring=true
+      try{
+        for(const item of chat.history){
+          if(item.tool==='inspectAudio'){
+            compare=null
+            try{
+              if(host.apps.lookup(item).modified===item.modified){inspectAudio(item);continue}
+            }catch{}
+          }else if(item.tool==='compareRanges'&&compare){
+            try{compare({ranges:item.result.map(r=>r.range)});continue}catch{}
+          }
+          const node=block()
+          if(item.role==='assistant')renderReply(node,item.text)
+          else if(item.role==='user'){
+            for(const [i,name] of (item.files||[]).entries()){
+              const tile=el(node,'div','margin-left:auto;width:fit-content;background:#292929;padding:10px;border-radius:10px','附件   '+name)
+              try{previewImage(tile,host.apps.lookup({ref:item.refs[i]}))}catch{}
+            }
+            if(item.text)el(node,'div','margin-left:auto;width:fit-content;background:#303030;border-radius:16px;padding:12px 20px',item.text)
+          }else node.textContent='历史分析 · '+item.path+'（文件已变化或不可用）'
+          history.push({...item,node})
+        }
+        for(const ref of chat.files)try{drop({ref})}catch{}
+      }finally{restoring=false}
+    }
+  })
+  return {inspectAudio,reply,stop,chats:chats.list,select:({id})=>{launch();chats.select(String(id))},
+    rename:({title})=>chats.title(title),compareRanges(data){
     if(!compare)throw Error('请先分析音频')
     return compare(data)
   },newChat(){story.action({target:'gpt.new'})},

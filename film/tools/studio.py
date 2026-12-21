@@ -37,7 +37,7 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
                       dict(os=os_name, machineId=machine_id or os_name,
                            hasRecording=(FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
     page.add_script_tag(path=str(FILM/"engine/core/applications.js"))
-    for script in ("studio/drag.js", "studio/interaction.js", "studio/selection.js", "studio/picker.js", "core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/qq_media.js", "studio/gpt_tools.js"):
+    for script in ("studio/drag.js", "studio/interaction.js", "studio/selection.js", "studio/picker.js", "core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/qq_media.js", "studio/conversations.js", "studio/gpt_tools.js"):
         page.add_script_tag(path=str(FILM/"engine"/script))
     page.evaluate("p=>{desktop.qqProfile=p}", qq)
     page.add_script_tag(path=str(FILM/"engine/vendor/wmkit/core.js"))
@@ -50,7 +50,7 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
     page.evaluate((FILM/"engine/studio/explorer.js").read_text(encoding="utf-8-sig"),
                   dict(xp=os_name=="xp",demo=demo and (FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
     page.add_style_tag(path=str(FILM/"engine/studio/shell.css"))
-    for script in ("shell.js","notifications.js","session.js"):
+    for script in ("shell.js","notifications.js","session.js","viewers.js","browser.js"):
         page.add_script_tag(path=str(FILM/"engine/studio"/script))
     page.wait_for_function("""()=>Array.from(document.querySelectorAll('.story-task:not([hidden])')).every(e=>{
       const r=e.getBoundingClientRect()
@@ -68,6 +68,8 @@ class Studio:
         self.page = page
         from music_track import MusicTrack
         page.music_track = MusicTrack(page)
+        from asset_bridge import attach_reader
+        attach_reader(page)
         self.frames = {}
         ctx = page.context
         ctx.route("**/*", lambda r: r.abort())
@@ -210,6 +212,12 @@ def run_actions(page, actions, log=None, studio=None):
                 raise AssertionError((action,result))
             if log is not None:
                 log.append(dict(name=action["app"]+"."+action.get("verb","launch"),result=result))
+            continue
+        if "importAsset" in action:
+            from asset_bridge import import_asset
+            path=import_asset(root_frame,**action["importAsset"])
+            if log is not None:
+                log.append(dict(name="importAsset",path=path))
             continue
         if "file" in action:
             result=root_frame.evaluate("""({file,args=[]})=>{

@@ -38,6 +38,14 @@ def execute(pw,directory):
     click(w,"gpt.pick.item."+quote("测试.txt"))
     click(w,"gpt.pick.ok")
     assert story(w).locator('[data-control="gpt.removeFile"]').count()==1
+    w.evaluate(r"""()=>{
+      const g=(op,data)=>desktop.apps.send('gpt',op,data)
+      g('newChat');g('ask',{text:'第二条线索'});g('reply',{text:'## 摘要\n**请核实**',cps:120})
+    }""")
+    w.wait_for_function("desktop.apps.send('gpt','state').at(-1)?.status==='done'")
+    assert story(w).locator('#gpt-thread strong').inner_text()=="请核实"
+    w.evaluate("desktop.apps.send('gpt','select',{id:'1'})")
+    assert story(w).locator('[data-control="gpt.removeFile"]').count()==1
     x.evaluate("desktop.apps.open({path:'D:/晚安.wav'});desktop.music.stop()")
     for f in [x,w]:
         s.disk_snapshot("连续性",directory=directory,frame=f,session=True)
@@ -54,6 +62,8 @@ def execute(pw,directory):
     assert x.evaluate("desktop.music.state().name")=="晚安.wav"
     assert not x.evaluate("desktop.music.state().playing")
     assert w.evaluate("desktop.notifications.state().quiet")
+    assert story(w).locator('[data-control="gpt.removeFile"]').count()==1
+    assert w.evaluate("desktop.apps.send('gpt','chats')[0].title")=="第二条线索"
     assert app(w,"state")["dialogs"][0]["draft"]=="待确认的文件"
     assert app(w,"media",id=offer["id"])["status"]=="pending"
     dest=app(w,"accept",id=offer["id"])
