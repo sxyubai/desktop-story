@@ -1,5 +1,6 @@
 """Record just the local virtual desktop. Optional JSON actions precede manual control."""
 import argparse
+import hashlib
 from datetime import datetime
 import json
 import subprocess
@@ -24,11 +25,31 @@ def serve_story(route):
     route.abort()
 
 
-def attach_desktop(page, os_name):
+def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=None):
     BACKENDS[os_name].ready(page)
+    if os_name == "w11":
+        page.evaluate((FILM/"engine/studio/window_defaults.js").read_text(encoding="utf-8-sig"),
+                      dict(saved=getattr(page.page, "_note_bounds", None), shoot=shoot))
     page.add_script_tag(path=str(FILM/"engine/studio/desktop_bridge.js"))
+    for script in ("vendor/zenfs/core.js", "core/filesystem.js"):
+        page.add_script_tag(path=str(FILM/"engine"/script))
+    page.evaluate((FILM/"engine/studio/windows_disk.js").read_text(encoding="utf-8-sig"),
+                      dict(os=os_name, machineId=machine_id or os_name,
+                           hasRecording=(FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
+    page.add_script_tag(path=str(FILM/"engine/core/applications.js"))
+    for script in ("core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/qq_media.js", "studio/gpt_tools.js"):
+        page.add_script_tag(path=str(FILM/"engine"/script))
+    page.evaluate("p=>{desktop.qqProfile=p}", qq)
+    page.add_script_tag(path=str(FILM/"engine/vendor/wmkit/core.js"))
+    page.add_script_tag(path=str(FILM/"engine/vendor/aplayer/APlayer.min.js"))
+    page.add_style_tag(path=str(FILM/"engine/studio/music.css"))
+    page.add_script_tag(path=str(FILM/"engine/studio/music.js"))
+    page.add_script_tag(path=str(FILM/"engine/studio/windows.js"))
     page.evaluate((FILM/"engine/studio/story_layer.js").read_text(encoding="utf8"),os_name)
-    page.wait_for_function("""()=>Array.from(document.querySelectorAll('.story-task')).every(e=>{
+    page.add_style_tag(path=str(FILM/"engine/studio/explorer.css"))
+    page.evaluate((FILM/"engine/studio/explorer.js").read_text(encoding="utf-8-sig"),
+                  dict(xp=os_name=="xp",demo=demo and (FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
+    page.wait_for_function("""()=>Array.from(document.querySelectorAll('.story-task:not([hidden])')).every(e=>{
       const r=e.getBoundingClientRect()
       return r.bottom<=innerHeight && r.top>=innerHeight-50
     })""",timeout=3000)
@@ -40,14 +61,27 @@ SYSTEMS = ("w11", "xp")
 
 class Studio:
     """One page and recording. Each live OS retains its own app state."""
-    def __init__(self, page, systems):
+    def __init__(self, page, systems, *, shoot=False, machines=None, clocks=None, demo=False, qq_accounts=None):
         self.page = page
+        from music_track import MusicTrack
+        page.music_track = MusicTrack(page)
         self.frames = {}
         ctx = page.context
         ctx.route("**/*", lambda r: r.abort())
         page.route(STAGE, lambda r: r.fulfill(path=FILM/"engine/studio/studio.html", content_type="text/html"))
         page.add_init_script(path=str(FILM/"engine/studio/studio_input.js"))
+        if clocks:
+            epoch=time.time()
+            offsets={BACKENDS[name].ORIGIN:round((datetime.fromisoformat(value).timestamp()-epoch)*1000)
+                     for name,value in clocks.items() if value}
+            config=(FILM/"engine/studio/story_clock.js").read_text(encoding="utf-8-sig")
+            page.add_init_script(script=config.replace("__CLOCK_OFFSETS__",json.dumps(offsets)))
         page.goto(STAGE)
+        page.add_script_tag(path=str(FILM/"engine/studio/remote_stage.js"))
+        qq_accounts = qq_accounts or {}
+        if not set(qq_accounts).issubset(systems):
+            raise ValueError("QQ 账号对应的系统没有加载")
+        page.evaluate((FILM/"engine/studio/qq_router.js").read_text(encoding="utf-8-sig"), qq_accounts)
         for name in systems:
             if name in self.frames:
                 continue
@@ -57,10 +91,12 @@ class Studio:
             page.evaluate("a=>studio.mount(...a)", [name, url])
             frame = page.wait_for_selector(f'iframe[name="{name}"]').content_frame()
             frame.wait_for_url(url, wait_until="domcontentloaded")
-            attach_desktop(frame, name)
+            if name=="w11" and "xp" in systems:
+                frame.add_script_tag(path=str(FILM/"engine/studio/remote.js"))
+            attach_desktop(frame, name, shoot, (machines or {}).get(name), demo, qq_accounts.get(name))
             self.frames[name] = frame
         self.select(systems[0])
-        page.evaluate("()=>{studio.ready=true; document.getElementById('boot').remove()}")
+        page.evaluate("()=>{studio.ready=true; studio.project(); document.getElementById('boot').remove()}")
 
     def select(self, name):
         if name not in self.frames:
@@ -71,6 +107,41 @@ class Studio:
     def current(self):
         return self.frames[self.page.evaluate("studio.active")]
 
+    def transfer(self, source, path, destination):
+        """Explicit transfer between virtual disks, never through the host filesystem."""
+        if self.current()!=self.frames.get("w11") or not self.page.evaluate("!!studio.remote"):
+            raise RuntimeError("请先连接 XP 并显示远程窗口")
+        target = self.frames["xp" if source=="w11" else "w11"]
+        payload = self.frames[source].evaluate("""path=>{
+            const f=desktop.files, {size,modified}=f.stat(path)
+            return {bytes:f.read(path).toBase64(),size,modified}
+        }""",path)
+        return target.evaluate("""({path,bytes,size,modified})=>{
+            const f=desktop.files
+            if(f.exists(path))throw Error('已存在同名项目')
+            return f.write(path,Uint8Array.fromBase64(bytes),{size,modified})
+        }""",dict(path=destination,**payload))
+
+    def disk_snapshot(self, slot, *, load=False, directory=None, frame=None):
+        """Named per-machine checkpoints outside browser storage."""
+        if not isinstance(slot, str) or not slot.isidentifier() or len(slot)>64:
+            raise ValueError("存档名只支持文字、数字和下划线，不能以数字开头")
+        frame = frame or self.current()
+        folder = directory or FILM/"out/studio/disks"
+        machine = frame.evaluate("desktop.files.machineId")
+        key = hashlib.sha256(machine.encode()).hexdigest()[:24]
+        path = folder / f"{frame.name}-{key}-{slot}.json"
+        if load:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            frame.evaluate("s=>desktop.files.restore(s)", data)
+        else:
+            data = frame.evaluate("desktop.files.snapshot()")
+            folder.mkdir(exist_ok=True, parents=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8")
+            tmp.replace(path)
+        return path
+
 
 def run_actions(page, actions, log=None, studio=None):
     if not actions:
@@ -79,12 +150,76 @@ def run_actions(page, actions, log=None, studio=None):
     size = page.viewport_size or page.evaluate("({width: innerWidth, height: innerHeight})")
     last = getattr(page, "_studio_pointer", [size["width"] * 1234 / 1920, size["height"] / 3])
     root_frame = studio.current() if studio else page
+    layouts = {}
     epoch = time.monotonic()
     for action in actions:
         if "at" in action:
             page.wait_for_timeout(max(0,(epoch+action["at"]-time.monotonic())*1000))
+        if "camera" in action:
+            from studio_camera import cue
+            cue(page,studio,root_frame,action)
+            continue
         if "system" in action:
             root_frame = studio.select(action["system"])
+            continue
+        if "linkUp" in action:
+            up=action["linkUp"]
+            if not isinstance(up,bool):
+                raise ValueError("linkUp expects a boolean")
+            studio.frames["w11"].evaluate("up=>desktop.setLink(up)",up)
+            page.wait_for_function("up=>!!studio.remote===up",arg=up,timeout=4000)
+            root_frame=studio.current()
+            continue
+        if "transfer" in action:
+            result=studio.transfer(**action["transfer"])
+            if log is not None:
+                log.append(dict(name="transfer",result=result))
+            continue
+        if "remote" in action:
+            if studio.current()!=studio.frames.get("w11") or action["remote"] not in ("xp","host"):
+                raise ValueError("请先在 Win11 打开远程桌面")
+            if action["remote"]=="xp":
+                page.wait_for_function("()=>!!studio.remote",timeout=4000)
+                root_frame=studio.frames["xp"]
+            else:
+                root_frame=studio.current()
+            continue
+        if "saveDisk" in action or "loadDisk" in action:
+            load = "loadDisk" in action
+            studio.disk_snapshot(action["loadDisk" if load else "saveDisk"],load=load,frame=root_frame)
+            continue
+        if "qqAccounts" in action:
+            continue  # Boot configuration consumed before mounting the desktops.
+        if "qqWait" in action:
+            root_frame.wait_for_function("""({id,count})=>{
+                const s=desktop.apps.send('qq','state')
+                return s.dialogs.find(d=>d.id===id)?.messages.length>=count
+            }""",arg=action["qqWait"],timeout=5000)
+            continue
+        if "app" in action:
+            result=root_frame.evaluate("""({app,verb='launch',data})=>desktop.apps.send(app,verb,data)""",action)
+            if "expect" in action and result!=action["expect"]:
+                raise AssertionError((action,result))
+            if log is not None:
+                log.append(dict(name=action["app"]+"."+action.get("verb","launch"),result=result))
+            continue
+        if "file" in action:
+            result=root_frame.evaluate("""({file,args=[]})=>{
+                const disk=desktop.files
+                if(!Object.hasOwn(disk,file)||typeof disk[file]!=='function'||
+                   ['subscribe','restore','snapshot','read'].includes(file))throw Error('未知文件动作 '+file)
+                return disk[file](...args)
+            }""",action)
+            if "expect" in action and action["expect"]!=result:
+                raise AssertionError((action,result))
+            if log is not None:
+                log.append(dict(name=action["file"],result=result))
+            continue
+        if "saveLayout" in action:
+            layouts[root_frame, action["saveLayout"]] = root_frame.evaluate("desktop.saveLayout()")
+            continue
+        if "restoreLayout" in action:
+            root_frame.evaluate("v=>desktop.restoreLayout(v)", layouts[root_frame, action["restoreLayout"]])
             continue
         if "check" in action:
             check=action["check"]
@@ -132,13 +267,34 @@ def run_actions(page, actions, log=None, studio=None):
             page.keyboard.insert_text(action["text"])
             continue
         target=action.get("target","")
+        # Older takes used pinned buttons. Launch closed apps via their desktop shortcuts.
+        if studio and target.startswith("task.") and root_frame.locator(
+                f'.story-task[hidden][data-control="{target}"]').count():
+            target="desktop."+target[5:]
+            action={**action,"double":True}
         story=next((f for f in root_frame.child_frames if f.name=="story"),None) if studio else None
-        root=story if story and target.split(".")[0] in {"qq","chat","gpt","scan","shop"} else root_frame
+        root=story if story and target.split(".")[0] in {"qq","chat","gpt","scan","shop","friends"} else root_frame
         item = (root.get_by_text(action["label"], exact=True) if "label" in action
                 else root.locator('[data-control="' + target + '"]:visible').first)
         item.scroll_into_view_if_needed()
-        box = item.bounding_box()
+        projected=studio and root_frame!=studio.current()
+        if projected:
+            view=page.evaluate("studio.remote")
+            if not view:
+                raise RuntimeError("远程桌面不可见")
+            box=item.evaluate("""el=>{
+                const r=el.getBoundingClientRect()
+                return {x:r.x,y:r.y,width:r.width,height:r.height}
+            }""")
+            for k in box:
+                box[k]*=view["scale"]
+            box["x"]+=view["left"]
+            box["y"]+=view["top"]
+        else:
+            box = item.bounding_box()
         x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        if projected and not page.evaluate("""([x,y])=>document.elementFromPoint(x,y)===systems.get('xp')""",[x,y]):
+            raise RuntimeError(f"远程目标被遮挡 {target}")
         motion = root_frame.evaluate("args => pointerMotion.plan(...args)",
                                [last, [x, y], min(box["width"], box["height"])])
         start = root_frame.evaluate("performance.now()")
@@ -153,7 +309,27 @@ def run_actions(page, actions, log=None, studio=None):
                 break
         page.wait_for_timeout(motion["settle"])
         last = page._studio_pointer = [x, y]
+        if "dragTo" in action:
+            if not story or projected or action["dragTo"]!="gpt":
+                raise ValueError("拖放需要当前桌面可见的 GPT 对话区")
+            point=story.evaluate("""()=>{
+                const area=document.querySelector('.gpt-main'),r=area.getBoundingClientRect()
+                for(const y of [.55,.35,.75])for(const x of [.28,.18,.09,.5,.78,.92]){
+                    const a=r.left+x*r.width,b=r.top+y*r.height
+                    if(area.contains(document.elementFromPoint(a,b))&&
+                       parent.document.elementFromPoint(a,b)===frameElement)return [a,b]
+                }
+            }""")
+            if not point:
+                raise RuntimeError("请先移开 QQ，露出 GPT 对话区")
+            action=dict(action,dx=point[0]-x,dy=point[1]-y)
         if "dx" in action:
+            if studio and not item.evaluate("""el=>{
+                const r=el.getBoundingClientRect(), x=r.x+r.width/2, y=r.y+r.height/2
+                return el.contains(document.elementFromPoint(x,y)) &&
+                  (window.name!=='story'||parent.document.elementFromPoint(x,y)===frameElement)
+            }"""):
+                raise RuntimeError(f"拖动目标已被遮挡 {target}")
             page.mouse.down()
             try:
                 drag_start=time.monotonic()
@@ -166,22 +342,70 @@ def run_actions(page, actions, log=None, studio=None):
                     if u==1:
                         break
                     page.wait_for_timeout(12)
+                if "dragTo" in action:
+                    page.wait_for_timeout(320)
             finally:
                 page.mouse.up()
+            if "dragTo" in action:
+                story.locator('[data-control="gpt.removeFile"]').last.wait_for(state="visible",timeout=2000)
+        elif projected:
+            page.mouse.click(x,y,button="right" if action.get("right") else "left",
+                             click_count=2 if action.get("double") else 1)
         elif action.get("double"):
             item.dblclick()
         elif action.get("right"):
             item.click(button="right")
         else:
             item.click()
+        if target.startswith("music.") and getattr(page,"active_take",None):
+            page.active_take.checkpoint()
+
+
+def install_cursor(page, recording):
+    # Browser video omits the hardware pointer. Draw a pointer inside the page.
+    page.evaluate("""recording => {
+      window.__recording=recording
+      const cursor=document.createElement('div')
+      cursor.style.cssText='position:fixed;z-index:2147483647;pointer-events:none;left:-40px;top:0'
+      cursor.innerHTML='<svg width="18" height="24"><path fill="white" stroke="black" stroke-width="1.5" d="M1 1V19L6 14L10 22L13 20L9 13H16Z"/></svg>'
+      window.studioCursor=cursor;cursor.hidden=!recording;document.body.append(cursor)
+      window.addEventListener('pointermove',e=>{
+        cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px'
+      },true)
+      const style=document.createElement('style')
+      style.textContent='html,body,body *{cursor:none!important}'
+      if(recording)document.head.append(style)
+    }""",recording)
+
+
+def remember_notepad(page, path):
+    def save(source, bounds):
+        if source["frame"].url != clone_preview.ORIGIN + "/":
+            return
+        normal = bounds["normal"]
+        if not all(type(normal.get(k)) is int for k in ("x","y","width","height")):
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(bounds), encoding="utf8")
+
+    if path.exists():
+        try:
+            page._note_bounds = json.loads(path.read_text(encoding="utf8"))
+        except (ValueError, OSError):
+            pass
+    page.expose_binding("saveNoteBounds", save)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("os", nargs="?", default="studio", choices=["studio", *PAGES, *BACKENDS])
-    parser.add_argument("--record", action="store_true", help="record interactive desktop until F9")
-    parser.add_argument("--preview", action="store_true", help="interactive inspection without recording")
+    parser.add_argument("--record", action="store_true", help="record interactive desktop until F10")
+    parser.add_argument("--preview", action="store_true", help="open in preview mode, F10 toggles recording")
     parser.add_argument("--actions", type=Path)
+    parser.add_argument("--xp-time", help="XP initial wall time (ISO local)")
+    parser.add_argument("--w11-time", help="Win11 initial wall time (ISO local)")
+    parser.add_argument("--xp-machine", help="XP virtual computer ID")
+    parser.add_argument("--w11-machine", help="Win11 virtual computer ID")
     parser.add_argument("--auto", action="store_true", help="finish without manual takeover")
     args = parser.parse_args()
     if args.os == "studio" and not (args.record or args.auto):
@@ -206,64 +430,80 @@ def main():
             if not unified or step["system"] not in SYSTEMS:
                 parser.error("system must be xp or w11 in studio")
             systems.append(step["system"])
+    if any("remote" in step or "transfer" in step or step.get("target") in ("task.remote","desktop.remote")
+           or step.get("app")=="remote" for step in actions):
+        systems.extend(SYSTEMS)
+    profiles = [step["qqAccounts"] for step in actions if "qqAccounts" in step]
+    if len(profiles)>1:
+        parser.error("只能设置一次 qqAccounts")
+    qq_accounts = profiles[0] if profiles else {}
+    systems.extend(qq_accounts)
     systems = list(dict.fromkeys(systems))
     if not args.auto and initial == "xp":
         systems.reverse()
     out = FILM / "out/studio" / datetime.now().strftime(args.os + "-%Y%m%d-%H%M%S-%f")
-    if not args.preview:
+    manual = unified and not args.auto
+    if not args.preview and not manual:
         out.mkdir(parents=True)
     size = dict(width=1280, height=720)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="msedge", headless=args.auto)
-        options = (dict(no_viewport=True) if args.preview else
+        options = (dict(no_viewport=True) if args.preview or manual else
                    dict(viewport=size, record_video_dir=out, record_video_size=size))
+        capture = None
+        if unified and args.auto:
+            # Record from the first action using the same clock as the mixer.
+            options = dict(viewport=size, device_scale_factor=1.5 if any("camera" in a for a in actions) else 1)
         if unified:
             options.update(color_scheme="dark", locale="zh-CN", service_workers="block")
         ctx = browser.new_context(**options)
         studio = None
         page = ctx.new_page()
+        if manual and not actions:
+            remember_notepad(page, FILM / "out/studio/preferences/w11-note.json")
         page.set_default_timeout(25000 if unified else 5000)
         errors = []
         log=[]
-        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("pageerror", lambda e: errors.append(e.stack or str(e)))
         try:
             if unified:
-                studio = Studio(page, systems)
+                studio = Studio(page, systems, shoot=args.auto or bool(actions), demo=manual and not actions,
+                                qq_accounts=qq_accounts, clocks={"xp":args.xp_time,"w11":args.w11_time},
+                                machines={"xp":args.xp_machine,"w11":args.w11_machine})
             else:
                 page.goto(PAGES[args.os].as_uri(),wait_until="domcontentloaded")
                 page.wait_for_selector("#files" if args.os == "xp-port" else "body[data-ready]")
-            if studio and not args.auto:
-                print("F8 切换 Win11 / XP，F11 全屏。", flush=True)
+            if manual:
+                from manual_record import interactive
+                print("F9 切换系统，F10 开始或结束录制，F11 全屏。", flush=True)
+                install_cursor(page, False)
+                if args.preview:
+                    run_actions(page, actions, studio=studio)
+                    interactive(page)
+                else:
+                    interactive(page, start=True, on_start=lambda: run_actions(page, actions, log, studio))
+                return
             if args.preview:
                 run_actions(page, actions, studio=studio)
                 print("桌面预览已就绪，关闭窗口退出。", flush=True)
                 page.wait_for_event("close",timeout=0)
                 return
-            # Browser video omits the hardware pointer. Draw a pointer inside the page.
-            page.evaluate("""() => {
-              window.__recording=true
-              const cursor=document.createElement('div')
-              cursor.style.cssText='position:fixed;z-index:2147483647;pointer-events:none;left:-40px;top:0'
-              cursor.innerHTML='<svg width="18" height="24"><path fill="white" stroke="black" stroke-width="1.5" d="M1 1V19L6 14L10 22L13 20L9 13H16Z"/></svg>'
-              document.body.append(cursor)
-              window.addEventListener('pointermove',e=>{
-                cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px'
-              },true)
-              const style=document.createElement('style')
-              style.textContent='html,body,body *{cursor:none!important}'
-              document.head.append(style)
-            }""")
+            install_cursor(page, True)
+            if unified:
+                from manual_record import Take
+                capture = Take(page,out/"take.mp4")
+                capture.start()
             started=time.monotonic()
             page.wait_for_timeout(400)
             run_actions(page, actions,log,studio)
             if args.auto:
                 page.wait_for_timeout(700)
             else:
-                print("现在可以手动操作。按 F9 结束录制。", flush=True)
+                print("现在可以手动操作。按 F10 结束录制。", flush=True)
                 page.wait_for_function("""() => {
                   if(!window.__studioListening){
                     window.__studioListening=true
-                    window.addEventListener('keydown',e=>{if(e.key==='F9') window.__studioDone=true},true)
+                    window.addEventListener('keydown',e=>{if(e.key==='F10') window.__studioDone=true},true)
                   }
                   return window.__studioDone
                 }""", timeout=0)
@@ -273,13 +513,17 @@ def main():
                 log.append(dict(name="end",state=studio.current().evaluate("desktop.snapshot()")))
             elapsed=time.monotonic()-started
         finally:
+            if capture:
+                capture.stop()
             ctx.close()
-            if not args.preview:
+            if not args.preview and not manual and not unified:
                 video=page.video.path()
                 print(video)
             browser.close()
     (out/"take.json").write_text(json.dumps(dict(os=args.os,actions=actions,checks=log),
                                            indent=2,ensure_ascii=False),encoding="utf-8")
+    if capture:
+        return
     subprocess.run([str(FILM/"tools/bin/ffmpeg.exe"),"-v","error","-sseof",str(-elapsed),
                     "-i",str(video),"-an","-c:v","libx264","-crf","16",
                     "-pix_fmt","yuv420p","-movflags","+faststart",str(out/"take.mp4")],check=True)

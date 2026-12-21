@@ -1,7 +1,7 @@
 (() => {
   const host='https://studio.xgram.invalid'
   addEventListener('keydown',e=>{
-    if(!['F8','F9'].includes(e.key))return
+    if(!['F9','F10'].includes(e.key))return
     e.preventDefault()
     e.stopImmediatePropagation()
     if(e.repeat)return
@@ -9,6 +9,8 @@
     else top.postMessage({studioKey:e.key},host)
   },true)
   if(top===window)return
+  if(location.origin==='https://xp.xgram.invalid')
+    addEventListener('pointerdown',()=>top.postMessage({guestDown:true},host),true)
   addEventListener('pointermove',e=>{
     if(!e.isTrusted)return
     let x=e.clientX,y=e.clientY

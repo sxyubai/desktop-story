@@ -1,0 +1,21 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[{"id":"dad","name":"爸爸","avatar":"url(ping/yao.png) center/cover"}],"groups":[
+      {"id":"family","name":"相馆一家人","announcement":"旧照片扫好后按年份归档，原件请留在柜台。","members":[{"id":"dad","name":"爸爸","role":"owner"},{"id":"mom","name":"妈妈","role":"admin"},{"id":"man","name":"许满"}]}]},
+    "xp":{"id":"dad","name":"爸爸","contacts":[{"id":"man","name":"许满","group":"家人","avatar":"old1"}],"groups":[
+      {"id":"family","name":"相馆一家人","announcement":"旧照片扫好后按年份归档，原件请留在柜台。","members":[{"id":"dad","name":"爸爸","role":"owner"},{"id":"mom","name":"妈妈","role":"admin"},{"id":"man","name":"许满"}]}]}
+  }},
+  {"app":"qq","verb":"open","data":{"id":"family"}},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"family","text":"底片装到哪个袋子里了？"}},
+  {"wait":1900},
+  {"app":"qq","verb":"send","data":{"text":"爸，柜台还有一袋吗？"}},
+  {"wait":1800},
+  {"app":"remote"},{"remote":"xp"},{"qqWait":{"id":"family","count":1}},
+  {"app":"qq","verb":"open","data":{"id":"family"}},
+  {"wait":1900},
+  {"app":"qq","verb":"send","data":{"text":"在最下面的抽屉里。"}},
+  {"wait":2100},
+  {"remote":"host"},{"qqWait":{"id":"family","count":3}},
+  {"app":"qq","verb":"open","data":{"id":"family"}},{"wait":2400}
+]

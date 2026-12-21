@@ -1,4 +1,4 @@
-window.mountDesktop=async function(tiles,conversations,wave){
+window.mountDesktop=async function(tiles,conversations,wave,me='许满'){
 const $=s=>document.querySelector(s),stage=$('#stage'),cam=$('#camera'),desk=$('#world-w11'),cur=$('#cursor'),ime=$('#ime-modern'),sub=$('#subtitle')
 document.documentElement.dataset.theme='dark'
 
@@ -14,7 +14,7 @@ function title(p,name,w){
  add(p,w-171,0,170,48,'─　　 □　　 ×',fmt+'font:20px Segoe UI')
 }
 const classic=location.search.includes('shell=xp')
-await qqPreview(classic?'xp-private':'nt-private',tiles,{me:'许满',peer:conversations[0].name,
+await qqPreview(classic?'xp-private':'nt-private',tiles,{me,peer:conversations[0]?.name||'',
   draft:'',messages:[],conversations:conversations.map(d=>({...d,messages:[]}))})
 const qq=$('#qq-proof')
 const draft=classic?add(qq,46,840,1290,183,'','font:40px/1.4 SimSun;color:black;overflow:auto'):
@@ -22,17 +22,105 @@ const draft=classic?add(qq,46,840,1290,183,'','font:40px/1.4 SimSun;color:black;
 if(classic){
   const log=add(qq,42,280,1300,475,'','overflow:auto;font:40px/1.38 SimSun;color:#111;white-space:pre-wrap;overflow-wrap:anywhere')
   const histories=new Map()
+  for(const c of conversations)histories.set(c.id,Array.isArray(c.messages)?c.messages:[])
+  const views=new Map()
+  let lastChat=null
+  const aside=add(qq,1048,195,310,632,'','display:none;background:#fff;border:3px solid #426f9d;border-radius:14px;overflow:hidden;font-family:"Microsoft YaHei UI",sans-serif;color:#111;z-index:6;box-sizing:border-box')
+  aside.dataset.control='qq.group'
+  const asideTitle=add(aside,10,8,290,34,'','font-size:26px;font-weight:700;color:#122f70;display:flex;align-items:center;box-sizing:border-box')
+  const asideAnn=add(aside,14,48,282,122,'','font-size:22px;line-height:31px;color:#222;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;box-sizing:border-box')
+  asideAnn.dataset.control='qq.group.announcement'
+  add(aside,12,178,286,2,'','background:#87abd0')
+  const asideMembersTitle=add(aside,12,188,286,30,'','font-size:24px;font-weight:700;color:#122f70;display:flex;align-items:center;box-sizing:border-box')
+  const asideMembers=add(aside,10,224,290,398,'','overflow:auto;box-sizing:border-box')
+  asideMembers.dataset.control='qq.group.members'
+  const roleOf=(member,i,group)=>{
+   const m=member||{},grp=group||{}
+   const raw=m.role??m.groupRole??m.title??m.roleLabel
+   if(raw!=null&&String(raw).trim()){
+    const s=String(raw).trim()
+    if(/owner|群主/i.test(s))return '群主'
+    if(/admin|管理/i.test(s))return '管理员'
+    if(/member|成员/i.test(s))return '成员'
+    return s
+   }
+   const owner=grp.ownerId??grp.owner
+   if(owner!=null&&m.id===owner)return '群主'
+   if(Array.isArray(grp.admins)&&grp.admins.includes(m.id))return '管理员'
+   if(grp.admin&&typeof grp.admin==='string'&&grp.admin===m.id)return '管理员'
+   if(Array.isArray(grp.adminIds)&&grp.adminIds.includes(m.id))return '管理员'
+   return '成员'
+  }
+  function renderGroupAside(current){
+   const isGroup=!!current&&(current.kind==='group'||Array.isArray(current.members))
+   aside.style.display=isGroup?'block':'none'
+   log.style.width=isGroup?'992px':'1300px'
+   draft.style.width=isGroup?'992px':'1290px'
+   if(!isGroup)return
+   const members=Array.isArray(current.members)?current.members:[]
+   const ann=current.announcement??current.notice??current.noticeText
+   asideTitle.textContent='群公告'
+   asideAnn.textContent=ann!=null&&String(ann).trim()?String(ann):'暂无群公告'
+   asideMembersTitle.textContent='群成员 ('+members.length+')'
+   asideMembers.replaceChildren()
+   members.forEach((raw,i)=>{
+    const m=typeof raw==='string'?{id:raw,name:raw}:(raw||{})
+    const row=document.createElement('div')
+    row.style.cssText='position:relative;height:54px;display:flex;align-items:center;gap:10px;font-size:25px;'
+    const av=document.createElement('div')
+    av.style.cssText='width:42px;height:42px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:19px;font-weight:700;background:#5b8fc9'
+    const face=m.avatar||m.face
+    if(face&&tiles[face]&&Array.isArray(tiles[face])){
+     const [l,t,w,h]=tiles[face],k=42/w
+     av.style.background='url("qq-preview/atlas.png") -'+l*k+'px -'+t*k+'px / '+1800*k+'px '+2200*k+'px no-repeat'
+    }else{
+     const s=String(m.name||m.id||'?')
+     const palette=['#5b8fc9','#7a9e6b','#b98562','#8b6fb3','#c27a8c','#5b9aa3']
+     av.style.background=palette[[...s].reduce((a,ch)=>a+ch.charCodeAt(0),0)%palette.length]
+     av.textContent=s.trim().charAt(0)||'?'
+    }
+    row.append(av)
+    const nm=document.createElement('span')
+    nm.style.cssText='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#111'
+    nm.textContent=m.name||m.id||''
+    row.append(nm)
+    const role=roleOf(m,i,current)
+    if(role&&role!=='成员'){
+     const badge=document.createElement('span')
+     badge.textContent=role
+     badge.style.cssText='flex:none;font-size:17px;line-height:24px;padding:2px 8px;border-radius:6px;'+(role==='群主'?'background:#ffe2b8;color:#a85900':'background:#d7ecff;color:#0b5f9e')
+     row.append(badge)
+    }
+    asideMembers.append(row)
+   })
+  }
   qq.setMessages=(id,items)=>histories.set(id,items)
   qq.renderChat=id=>{
+    const current=conversations.find(c=>c.id===id)
+    const isGroup=!!current&&(current.kind==='group'||Array.isArray(current.members))
+    qq.setPeer?.(current?{name:current.name,signature:isGroup?undefined:current.signature,kind:isGroup?'group':'private'}:{name:'',kind:'private'})
+    qq.setSelected?.(id)
+    if(lastChat!==null){
+      const near=log.scrollHeight-log.scrollTop-log.clientHeight<=30
+      views.set(lastChat,{top:log.scrollTop,atBottom:near})
+    }
+    const previous=lastChat
+    lastChat=id
+    renderGroupAside(current)
     log.replaceChildren()
     for(const m of histories.get(id)||[]){
       const name=document.createElement('div'),text=document.createElement('div')
-      name.textContent=(m.mine?'许满':conversations.find(d=>d.id===id).name)+'  '+(m.time||'')
+      const sender=current?.members?.find(member=>member.id===m.from)?.name||current?.name||''
+      name.textContent=(m.mine?me:sender)+'  '+(m.time||'')
       name.style.cssText='font-size:37px;color:'+(m.mine?'#007955':'#0718c4')
       text.textContent=m.text||'';text.style.cssText='padding:0 0 24px 46px'
+      if(m.attachment)window.parent.desktop.qqMedia.render(text,m)
       log.append(name,text)
     }
-    log.scrollTop=log.scrollHeight
+    const saved=views.get(id)
+    if(saved&&saved.atBottom===false)log.scrollTop=Math.min(saved.top,Math.max(0,log.scrollHeight-log.clientHeight))
+    else log.scrollTop=log.scrollHeight
+    views.set(id,{top:log.scrollTop,atBottom:log.scrollHeight-log.scrollTop-log.clientHeight<=30})
   }
   qq.classList.add('xp-story')
 }
@@ -98,9 +186,5 @@ await Promise.all([...document.images].map(n=>n.decode().catch(()=>{})))
 qq.style.left='577px';qq.style.top='38px';qq.style.transform='scale(.777)'
 if(classic)qq.style.left='420px'
 const icons=[...document.querySelectorAll('.tb-btn')]
-const [lx,ly,lw]=tiles.qq
-icons[7].replaceChildren()
-icons[7].style.position='relative'
-add(icons[7],8,7,31,31,'','background:url(qq-preview/atlas.png) -'+lx*31/lw+'px -'+ly*31/lw+'px / '+1800*31/lw+'px '+2200*31/lw+'px no-repeat;')
 return {cam,stage,cur,sub,ime,scan,qq,gpt,browser,shop,folder,rows,mark,reply,scanBtn,status,receipt,crop,line,swept,draft,icons,player,playName,head,range,answer,thread,gText,float}
 }

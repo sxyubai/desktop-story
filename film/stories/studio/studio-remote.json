@@ -1,0 +1,10 @@
+[
+  {"system":"w11"},{"target":"task.remote"},{"wait":850},
+  {"remote":"xp"},{"target":"desktop.note","double":true},{"wait":750},
+  {"target":"note.input"},{"text":"已连接。这里是 XP。"},{"wait":950},
+  {"check":{"note":"已连接。这里是 XP。"}},{"snapshot":"XP"},
+  {"remote":"host"},{"linkUp":false},{"wait":1400},{"linkUp":true},{"wait":900},
+  {"target":"remote.min"},{"wait":700},
+  {"target":"task.remote"},{"wait":650},{"remote":"xp"},
+  {"check":{"note":"已连接。这里是 XP。"}},{"wait":850}
+]

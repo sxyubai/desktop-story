@@ -1,0 +1,48 @@
+.window[program-id] .toolbar-menu{white-space:nowrap}
+#studioMusic{position:fixed;z-index:90001;box-sizing:border-box;background:#252525;border:1px solid #535353;color:#eee;font:13px "Microsoft YaHei";border-radius:8px;overflow:hidden;user-select:none;--accent:#fca969;
+ & [data-control]{box-sizing:border-box}
+ & header{height:36px;display:flex;align-items:center;padding-left:12px;touch-action:none}
+ & button{background:transparent;color:inherit;border:0;width:40px;height:100%;font:15px "Segoe UI Symbol",Arial}
+ & header button:first-child{margin-left:auto}
+ & button:hover{background:#ffffff22}
+ & header button:last-child:hover{background:#ce2020}
+ & main{display:flex;flex-direction:column;height:calc(100% - 36px);padding:0 14px 8px;box-sizing:border-box}
+ & section{display:grid;grid-template-columns:100px 1fr;align-items:center;padding:8px;background:linear-gradient(120deg,#463730,#27252a);border-radius:6px}
+ & .m-clock{font:28px Consolas;text-align:center;grid-row:1/3;font-variant-numeric:tabular-nums;color:var(--accent)}
+ & .m-track{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ & .m-info, & time{font-size:11px;color:#bdbdbd}
+ & .m-progress,& nav,& .m-listhead{display:flex;align-items:center;gap:6px;flex:none;height:26px}
+ & nav{height:34px}
+ & nav button{border-radius:50%}
+ & [data-control="music.play"]{background:var(--accent);color:#212121;width:34px}
+ & input{appearance:none;height:4px;background:linear-gradient(90deg,var(--accent) var(--fill),#777 var(--fill));flex:1;min-width:0;margin:0 4px;cursor:pointer}
+ & input::-webkit-slider-thumb{appearance:none;border-radius:50%;height:11px;width:11px;background:var(--accent)}
+ & [data-control="music.mute"]{margin-left:auto;font:12px "Microsoft YaHei"}
+ & [data-control="music.volume"]{max-width:95px}
+ & .m-listhead{font-size:12px;color:#ccc;margin-top:4px;justify-content:space-between}
+ & .m-list{flex:1;overflow:auto;background:#1c1c1c}
+ & .m-list button{display:block;text-align:left;width:100%;height:27px;font:12px "Microsoft YaHei";padding:0 9px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ & .m-list .current{color:var(--accent);background:#ffffff0b;border-left:3px solid var(--accent)}
+ & i{position:absolute;bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none}
+ &.classic{--accent:#77e8ff;background:linear-gradient(#ecf1f6,#9aaec5);border:2px ridge #bbc9db;border-radius:6px;color:#17283e;font:12px SimSun}
+ &.classic header{height:23px;background:linear-gradient(#fdffff,#bacce2 53%,#91a7c1);font:bold 12px SimSun;padding:0 4px 0 8px;text-shadow:1px 1px white}
+ &.classic main{height:calc(100% - 23px);padding:4px 6px 6px}
+ &.classic section{background:linear-gradient(#112030,#213f59);border:2px inset #cadbea;border-radius:2px;padding:6px;color:#dffaff}
+ &.classic .m-clock{font:bold 28px Consolas;text-shadow:0 0 5px #4cafff}
+ &.classic .m-track{font:13px SimSun}
+ &.classic .m-info{color:#8bbad7}
+ &.classic time{color:#26384d;font:12px Tahoma}
+ &.classic button{border:1px solid #7086a2;border-radius:3px;background:linear-gradient(#fff,#dae4ef 52%,#aec0d6 55%,#edf2f9);box-shadow:inset 0 0 0 1px #ffffff88;color:#2d527e}
+ &.classic button:hover{filter:brightness(1.08)}
+ &.classic button:active{filter:brightness(.88)}
+ &.classic header button{height:17px;width:19px;margin-right:2px;font:13px Arial}
+ &.classic header button:last-child{color:white;background:linear-gradient(#f39b78,#cd310e)}
+ &.classic nav{height:27px;gap:2px}
+ &.classic nav button{font-size:12px;width:34px}
+ &.classic input{height:6px;border:1px inset #ccc;background:linear-gradient(90deg,#3286ca var(--fill),#8b9fb6 var(--fill))}
+ &.classic input::-webkit-slider-thumb{width:10px;height:14px;background:linear-gradient(#fcfcfc,#b9c8e0);border:1px solid #556f91;border-radius:2px}
+ &.classic .m-listhead{height:22px;padding:0 8px;background:linear-gradient(#fdfefe,#abc1d8);border:1px solid #7a94ae;color:#223858}
+ &.classic .m-list{background:#f3f8ff;border:1px solid #8298b0}
+ &.classic .m-list button{font:12px Tahoma,SimSun;background:transparent;border:none;height:21px;border-radius:0}
+ &.classic .m-list button.current{color:white;background:#4878ac}
+}

@@ -1,0 +1,16 @@
+[
+  {"system":"w11"},
+  {"app":"remote"},
+  {"wait":1300},
+  {"app":"remote"},
+  {"wait":900},
+  {"app":"music"},
+  {"wait":800},
+  {"file":"link","args":["D:/晚安.wav","dad2008"]},
+  {"app":"system","verb":"open","data":{"path":"D:/晚安.wav"},"expect":"music"},
+  {"wait":2300},
+  {"app":"music","verb":"state"},
+  {"app":"music","verb":"reveal","expect":"D:\\晚安.wav"},
+  {"wait":2400},
+  {"app":"music","verb":"stop"}
+]

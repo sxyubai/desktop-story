@@ -8,7 +8,7 @@ iframe.active{visibility:visible}
 #boot small{margin-top:12px;color:#a3b6c8;font-size:14px}
 </style>
 <body>
-<div id="boot">正在加载桌面…<small>F8 切换系统　·　F11 全屏</small></div>
+<div id="boot">正在加载桌面…<small>F9 切换系统　·　F10 开始或结束录制　·　F11 全屏</small></div>
 <script>
 const systems=new Map()
 window.studio={
@@ -26,21 +26,48 @@ window.studio={
     if(!active)throw Error(name)
     for(const frame of systems.values())frame.classList.toggle('active',frame===active)
     this.active=name
-    document.title='星茫桌面引擎 · '+(name==='xp'?'XP':'Win11')+'  |  F8 切换系统'
+    this.project?.()
+    this.title()
     active.focus()
+  },
+  title(){
+    document.title=(this.status||'')+'星茫桌面引擎 · '+(this.active==='xp'?'XP':'Win11')+
+      '  |  F9 切换系统'+(this.interactive?' · F10 '+(window.__recording?'停止录制':'开始录制'):'')
+  },
+  recording(on,status){
+    window.__recording=on
+    this.status=status
+    this.busy=false
+    this.title()
+    if(window.studioCursor)window.studioCursor.hidden=!on
   },
   key(key){
     if(!this.ready)return
-    if(key==='F8'&&systems.size===2)this.select(this.active==='xp'?'w11':'xp')
-    if(key==='F9'&&window.__recording)window.__studioDone=true
+    if(key==='F9'&&systems.size===2)this.select(this.active==='xp'?'w11':'xp')
+    if(key!=='F10')return
+    if(this.interactive){
+      if(!this.busy){
+        this.busy=true
+        this.toggle=true
+        this.status=window.__recording?'正在保存 · ':'正在启动 · '
+        this.title()
+      }
+    }else if(window.__recording)window.__studioDone=true
   }
 }
 addEventListener('message',e=>{
   const active=systems.get(studio.active)
-  if(!active||e.origin!==new URL(active.src).origin)return
+  const guest=studio.remote&&e.origin===new URL(systems.get('xp').src).origin
+  if(!active||(!guest&&e.origin!==new URL(active.src).origin))return
+  if(guest&&e.data?.guestDown)active.contentWindow.postMessage({focusGuest:true},new URL(active.src).origin)
   if(e.data?.studioKey)studio.key(e.data.studioKey)
   if(window.__recording&&e.data?.studioPoint){
-    const [clientX,clientY]=e.data.studioPoint
+    let [clientX,clientY]=e.data.studioPoint
+    if(guest){
+      const {left,top,scale}=studio.remote
+      clientX=left+clientX*scale
+      clientY=top+clientY*scale
+    }
     dispatchEvent(new PointerEvent('pointermove',{clientX,clientY}))
   }
 })

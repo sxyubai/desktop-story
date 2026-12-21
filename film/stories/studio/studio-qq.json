@@ -1,0 +1,26 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[{"id":"dad","name":"爸爸","avatar":"face"},{"id":"mom","name":"妈妈","avatar":"url(ping/yao.png) center/cover"}]},
+    "xp":{"id":"dad","name":"爸爸","seconds":true,"contacts":[{"id":"man","name":"许满"}]}
+  }},
+  {"app":"qq","verb":"open","data":{"id":"dad"}},
+  {"app":"qq","verb":"draft","data":{"text":"爸，到家了跟我说一声。"}},
+  {"wait":1400},
+  {"app":"qq","verb":"send"},
+  {"wait":1700},
+  {"app":"remote"},
+  {"wait":550},
+  {"remote":"xp"},
+  {"qqWait":{"id":"man","count":1}},
+  {"app":"qq","verb":"open","data":{"id":"man"}},
+  {"wait":1900},
+  {"app":"qq","verb":"draft","data":{"text":"到了。你也早点睡。"}},
+  {"wait":1300},
+  {"app":"qq","verb":"send"},
+  {"wait":1600},
+  {"remote":"host"},
+  {"qqWait":{"id":"dad","count":2}},
+  {"app":"qq","verb":"open","data":{"id":"dad"}},
+  {"wait":2500}
+]

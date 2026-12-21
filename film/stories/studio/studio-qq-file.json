@@ -1,0 +1,29 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[{"id":"dad","name":"爸爸","avatar":"url(ping/yao.png) center/cover"}]},
+    "xp":{"id":"dad","name":"爸爸","contacts":[{"id":"man","name":"许满","group":"家人","avatar":"old1"}]}
+  }},
+  {"target":"desktop.remote","double":true},{"wait":700},{"remote":"xp"},
+  {"file":"link","args":["D:/爸爸唱歌.wav","dad2008"]},
+  {"app":"qq","verb":"open","data":{"id":"man"}},{"wait":1100},
+  {"target":"qq.chooseFile"},{"wait":420},
+  {"target":"qq.pick.item.D"},{"wait":410},
+  {"target":"qq.pick.item.%E7%88%B8%E7%88%B8%E5%94%B1%E6%AD%8C.wav"},{"wait":580},
+  {"target":"qq.pick.send"},{"wait":2100},
+  {"remote":"host"},{"qqWait":{"id":"dad","count":1}},
+  {"target":"desktop.gpt","double":true},{"wait":680},{"target":"desktop.qq","double":true},{"wait":700},
+  {"camera":"cut","target":"qq.accept.dad-1","zoom":1.55,"offset":[-38,45]},
+  {"wait":1000},{"target":"qq.download.dad-1"},{"wait":1200},
+  {"target":"qq.title","dx":235,"dy":13,"duration":0.82},{"wait":550},
+  {"target":"qq.file.dad-1","dragTo":"gpt","duration":1.14},{"wait":540},
+  {"camera":"cut","target":"gpt.input","zoom":1.5,"offset":[0,-45]},
+  {"wait":680},{"target":"gpt.input"},
+  {"target":"gpt.input","compose":[["kan","看","砍","刊"],["kan","看","砍","刊"],["zheduan","这段","折断"],["luyin","录音","绿荫","路引"]]},
+  {"wait":520},{"target":"gpt.send"},{"wait":260},
+  {"camera":"cut","target":"gpt.wave.1","zoom":1.55,"offset":[0,70]},
+  {"wait":1200},{"target":"gpt.audio.1"},{"wait":7400},
+  {"app":"gpt","verb":"compareRanges","data":{"ranges":[[3.5,4],[4,4.5]]}},{"wait":1650},
+  {"app":"gpt","verb":"reply","data":{"text":"第四秒开始，声音突然轻了很多。放大看，这半秒里仍然有声音。仅凭波形还不能判断录音有没有被剪过。"}},
+  {"wait":4300}
+]

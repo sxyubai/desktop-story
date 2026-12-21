@@ -18,6 +18,13 @@ def mount(ctx, *, isolated=True):
         path = unquote(url.path).lstrip("/")
         if not path:
             return route.fulfill(path=FILM / "engine/studio/xp.html", content_type="text/html")
+        if path == "html/games/minesweeper/index.html":
+            # The game iframe has its own global scope. Keep its SHA-512 check
+            # and load the identical jQuery build without allowing CDN traffic.
+            html = (ROOT / path).read_text(encoding="utf-8").replace(
+                "https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.1/jquery.min.js",
+                "/vendor/jquery/jquery.min.js")
+            return route.fulfill(body=html, content_type="text/html; charset=utf-8")
         base = ROOT
         if path.startswith("vendor/"):
             base = FILM / "engine/vendor"
@@ -25,6 +32,11 @@ def mount(ctx, *, isolated=True):
         file = (base / path).resolve()
         if not file.is_relative_to(base.resolve()) or not file.is_file():
             return route.fulfill(status=404, body="")
+        if file.name == "welcome.svelte-76fbfe57.js":
+            # Both the startup sound and timeout can fire. After Svelte teardown
+            # the exported destroy getter no longer returns a function.
+            js = file.read_text(encoding="utf-8").replace("l.destroy()", "u||i()")
+            return route.fulfill(body=js, content_type="text/javascript")
         mime = {".js":"text/javascript", ".css":"text/css", ".json":"application/json"}
         route.fulfill(path=file, content_type=mime.get(file.suffix) or
                       mimetypes.guess_type(file.name)[0] or "application/octet-stream")

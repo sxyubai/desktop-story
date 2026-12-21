@@ -1,0 +1,214 @@
+// Shared stacking for native shell windows, the film iframe and standalone apps.
+// A single z-index on the iframe cannot interleave its windows with Explorer.
+window.installWindows=({host,story,frame,buttons,xp,bar})=>{
+  const d=frame.contentDocument, nativeSnapshot=host.snapshot
+  const taskbar=xp?bar:bar.closest('.taskbar')
+  const viewport=()=>({width:innerWidth,height:Math.round(taskbar.getBoundingClientRect().top || innerHeight-(xp?30:48))})
+  const wm=wmkit.createWindowManager({viewport:viewport(),historyLimit:0})
+  const player=document.createElement('section')
+  player.hidden=true
+  player.dataset.app='music'
+  player.id='studioMusic'
+  player.className=xp?'classic':'modern'
+  document.body.append(player)
+  host.music=installMusic(player,xp,()=>{
+    if(!wm.serialize().windows.some(v=>v.id==='music'))host.toggleWindow('music')
+    else focus('music')
+  })
+  const managed=new Map([['music',player]])
+  const remote=buttons.has('remote')?installRemote(host,buttons.get('remote'),()=>focus('remote')):null
+  if(remote)managed.set('remote',remote.el)
+  const nativeSelector='.window[program-id],.floatTab[data-hide]'
+  const ids=new WeakMap()
+  let serial=0,previous=new Set(),oldTop='',entries=[],pending=0
+  function nativeId(el){
+    if(!ids.has(el))ids.set(el,'shell:'+ ++serial)
+    return ids.get(el)
+  }
+  const rect=el=>el.getBoundingClientRect()
+  const valid=r=>r.width>0&&r.height>0
+  function subtract(r,b){
+    const l=Math.max(r.left,b.left),t=Math.max(r.top,b.top)
+    const x=Math.min(r.right,b.right),y=Math.min(r.bottom,b.bottom)
+    if(x<=l||y<=t)return [r]
+    return [new DOMRect(r.left,r.top,r.width,t-r.top),new DOMRect(r.left,y,r.width,r.bottom-y),
+      new DOMRect(r.left,t,l-r.left,y-t),new DOMRect(x,t,r.right-x,y-t)].filter(valid)
+  }
+  function mask(el,parts,x=0,y=0){
+    const path=parts.map(r=>'M'+(r.x-x)+' '+(r.y-y)+'h'+r.width+'v'+r.height+'h-'+r.width+'Z').join(' ')
+    el.style.clipPath=path?'path("'+path+'")':'inset(100%)'
+  }
+  function sync(){
+    const native=[...document.querySelectorAll(nativeSelector)].filter(el=>
+      el.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&
+      !el.matches('[data-hide=true],[data-max=false],.opacity-0')&&valid(rect(el)))
+      .sort((a,b)=>+getComputedStyle(a).zIndex-+getComputedStyle(b).zIndex)
+    const {stack,windows}=story.snapshot()
+    const list=native.map(el=>({el,id:nativeId(el),app:el.dataset.app||el.id||'program',kind:'shell'}))
+    for(const app of stack)list.push({app,id:app,kind:'story',el:d.querySelector('[data-app="'+app+'"]')})
+    const live=new Set(list.map(v=>v.id))
+    for(const id of previous)if(!live.has(id))wm.close(id)
+    for(const {id,el} of list)if(!previous.has(id)){
+      const {x,y,width,height}=rect(el)
+      wm.open({id,x,y,width,height})
+    }
+    previous=live
+    if(stack.at(-1)&&stack.at(-1)!==oldTop&&stack.includes(oldTop))wm.focus(stack.at(-1))
+    oldTop=stack.at(-1)
+    const state=wm.serialize()
+    for(const [id,el] of managed){
+      const win=state.windows.find(w=>w.id===id)
+      el.hidden=!win||win.stage==='minimized'
+      if(el.hidden)continue
+      const {x,y,width,height}=win.bounds
+      Object.assign(el.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'})
+      list.push({id,app:id,el,kind:'managed'})
+    }
+    const order=state.order
+    entries=list.sort((a,b)=>order.indexOf(b.id)-order.indexOf(a.id))
+    const above=[],paths=[],area=viewport()
+    for(const win of entries){
+      const r=win.r=rect(win.el)
+      const right=Math.min(area.width,r.right),bottom=Math.min(area.height,r.bottom)
+      const left=Math.max(0,r.left),top=Math.max(0,r.top)
+      let parts=[new DOMRect(left,top,right-left,bottom-top)].filter(valid)
+      for(const b of above)parts=parts.flatMap(p=>subtract(p,b))
+      win.parts=parts
+      if(win.kind==='story')paths.push(...parts)
+      if(win.kind==='managed')mask(win.el,parts,r.x,r.y)
+      above.push(r)
+    }
+    if(entries[0]?.kind==='story')for(const el of d.querySelectorAll('.classic-composition,#ime-modern')){
+      const r=rect(el)
+      if(valid(r))paths.push(r)
+    }
+    mask(frame,paths)
+    host.qqForeground?.(entries[0]?.id==='qq')
+    remote?.publish(entries.find(v=>v.id==='remote')?.parts||[])
+    for(const [id,btn] of buttons){
+      btn.hidden=managed.has(id)?!state.windows.some(win=>win.id===id):windows[id].closed
+      btn.classList.toggle('on',id===entries[0]?.id)
+    }
+  }
+  function schedule(){
+    if(!pending)pending=requestAnimationFrame(()=>{pending=0;sync()})
+  }
+  const observer=new MutationObserver(schedule)
+  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-hide','data-max','class']})
+  const moves=new MutationObserver(records=>{
+    if(records.some(r=>r.target.matches(nativeSelector)))schedule()
+  })
+  moves.observe(document.body,{subtree:true,attributes:true,attributeFilter:['style']})
+  for(const el of d.querySelectorAll('[data-app],#ime-modern'))observer.observe(el,{attributes:true,attributeFilter:['style']})
+  observer.observe(d.querySelector('#camera'),{childList:true})
+  addEventListener('resize',()=>{wm.setViewport(viewport());schedule()})
+  document.addEventListener('transitionend',schedule,true)
+  function focus(id){
+    sync()
+    if(previous.has(id)||managed.has(id))wm.focus(id)
+    sync()
+  }
+  d.addEventListener('pointerdown',e=>{
+    const app=e.target.closest('[data-app]')?.dataset.app
+    if(app)focus(app)
+  },true)
+  document.addEventListener('pointerdown',e=>{
+    const el=e.target.closest(nativeSelector)
+    if(el)focus(nativeId(el))
+  },true)
+  // A shell task button may think its app is foreground while covered by QQ.
+  document.addEventListener('click',e=>{
+    const key=e.target.closest('[data-control]')?.dataset.control
+    if(!key?.startsWith('task.'))return
+    const win=entries.find(v=>v.kind==='shell'&&v.app===key.slice(5))
+    if(win&&win!==entries[0]){
+      if(win===entries.find(v=>v.kind==='shell')){
+        e.stopImmediatePropagation();e.preventDefault()
+      }
+      focus(win.id)
+    }
+  },true)
+  host.toggleWindow=id=>{
+    sync()
+    if(managed.has(id)){
+      const music=wm.serialize().windows.find(v=>v.id===id)
+      if(!music)wm.open(id==='remote'?remote.initial(viewport()):{id,x:70,y:125,width:440,height:290,minSize:{width:356,height:220}})
+      else if(entries[0]?.id===id)wm.minimize(id)
+      else wm.focus(id)
+    }else{
+      story.action({target:entries[0]?.id===id?id+'.min':id+'.front'})
+      sync()
+      if(previous.has(id))wm.focus(id)
+    }
+    sync()
+  }
+  for(const [id,panel] of managed){
+    let drag
+    panel.onpointerdown=e=>{
+      focus(id)
+      const key=e.target.dataset.control
+      if(e.button!==0||![id+'.title',id+'.resize'].includes(key))return
+      const m=wm.serialize().windows.find(v=>v.id===id)
+      if(m.stage!=='normal')return
+      panel.setPointerCapture(e.pointerId)
+      drag={key,x:e.clientX,y:e.clientY,b:m.bounds}
+    }
+    panel.onpointermove=e=>{
+      if(!drag)return
+      const {key,b,x,y}=drag,dx=e.clientX-x,dy=e.clientY-y
+      if(key===id+'.title')wm.move(id,b.x+dx,b.y+dy)
+      else wm.resize(id,{width:b.width+dx,height:b.height+dy})
+      sync()
+    }
+    panel.onlostpointercapture=()=>{drag=null}
+    panel.onclick=e=>{
+      const op=e.target.dataset.control
+      if(op===id+'.min')wm.minimize(id)
+      if(op===id+'.max')wm.toggleMaximize(id)
+      if(op===id+'.close'){if(id==='music')host.music.stop();wm.close(id)}
+      sync()
+    }
+    panel.ondblclick=e=>{
+      if(e.target.tagName==='HEADER'){wm.toggleMaximize(id);sync()}
+    }
+  }
+  host.saveLayout=()=>{
+    sync()
+    const {stack,windows}=story.snapshot()
+    return {os:xp?'xp':'w11',layout:wm.serialize(),story:{stack,windows},
+      native:entries.filter(v=>v.kind==='shell').map(({id,el})=>({
+        id, geometry:Object.fromEntries(['left','top','width','height'].map(k=>[k,el.style[k]]))
+      }))}
+  }
+  host.restoreLayout=data=>{
+    sync()
+    const native=entries.filter(v=>v.kind==='shell')
+    if(data.os!==(xp?'xp':'w11')||data.native.length!==native.length||
+      data.native.some((v,i)=>v.id!==native[i].id))
+      throw Error('请先恢复原生窗口及其顺序')
+    native.forEach(({el},i)=>Object.assign(el.style,data.native[i].geometry))
+    story.restoreLayout(data.story)
+    wm.hydrate(data.layout)
+    previous=new Set(data.layout.windows.map(v=>v.id).filter(id=>!managed.has(id)))
+    oldTop=data.story.stack.at(-1)
+    sync()
+  }
+  host.snapshot=()=>{
+    sync()
+    const native=nativeSnapshot(),s=story.snapshot()
+    const windows=entries.map(({app,id,r,parts},i)=>({app,id,z:entries.length-i,
+      box:[r.x,r.y,r.width,r.height].map(Math.round),focused:i===0,
+      visibleArea:Math.round(parts.reduce((sum,p)=>sum+p.width*p.height,0))}))
+    const controls=[...d.querySelectorAll('[data-app] [data-control]')].filter(el=>{
+      const r=rect(el),x=r.x+r.width/2,y=r.y+r.height/2
+      return document.elementFromPoint(x,y)===frame&&el.contains(d.elementFromPoint(x,y))
+    }).map(el=>el.dataset.control)
+    for(const panel of managed.values())for(const el of panel.querySelectorAll('[data-control]')){
+      const r=rect(el)
+      if(el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))controls.push(el.dataset.control)
+    }
+    return {...native,windows,controls:[...new Set([...native.controls,...controls])],
+      chat:s.chat,drafts:s.drafts,messages:s.messages,thread:s.thread,attached:s.attached,ime:s.ime,music:host.music.state(),audio:s.audio||host.music.state().playing}
+  }
+  sync()
+}

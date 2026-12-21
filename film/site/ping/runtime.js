@@ -1,9 +1,13 @@
 // Both drivers bind to the controls of this one mounted desktop.
 window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
+  const profile=location.search.includes('shell=')&&parent!==window&&parent.desktop?.qqProfile
+  if(profile)dialogs=[...(profile.contacts??[]),...(profile.groups??[]).map(g=>({...g,kind:'group'}))]
+    .map(c=>({...c,messages:c.messages||[]}))
+  let mailbox
   const $=s=>document.querySelector(s)
   const {cam,stage,cur,sub,ime,scan,qq,gpt,browser,shop,folder,rows,mark,reply,
     scanBtn,status,receipt,crop,line,swept,draft,icons,player,playName,head,range,
-    answer,thread,gText,float}=await mountDesktop(tiles,dialogs,wave)
+    answer,thread,gText,float}=await mountDesktop(tiles,dialogs,wave,profile?.name)
   const make=(parent,tag,cls,text='')=>{
     const node=document.createElement(tag)
     node.className=cls;node.textContent=text;parent.append(node);return node
@@ -49,6 +53,12 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
   bind(make(menu,'button','','重置预览'),'menu.reset')
   make(menu,'small','','离线预览 · 输入只保留到刷新页面')
   for(const row of qq.querySelectorAll('[data-conversation]'))bind(row,'chat.'+row.dataset.conversation,'打开会话')
+  for(const el of qq.querySelectorAll('[data-control]')){
+    const key=el.dataset.control
+    if(!key||targets.has(key))continue
+    targets.set(key,el)
+    if(el.tagName!=='INPUT')el.classList.add('hot')
+  }
   draft.id='chat-draft'
   for(const [id,node] of Object.entries(inputs)){
     node.contentEditable='plaintext-only';node.spellcheck=false
@@ -109,10 +119,10 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
           k=1-.038*(1-u)**2
           dx=w*z*(1-k)/2;dy=h*z*(1-k)/2
         }else{
-          // Resolve the real pinned icon in desktop coordinates even under camera zoom.
-          const r=icon.getBoundingClientRect(),base=cam.getBoundingClientRect()
+          const r=(embedded&&window.desktop?.taskBounds?.(id))||icon.getBoundingClientRect(),base=cam.getBoundingClientRect()
           const ax=(r.left+r.width/2-base.left)/(ratio*zoom)
-          const ay=(r.top+r.height/2-base.top)/(ratio*zoom)
+          // A fully clipped guest cannot advance its first restore animation frame.
+          const ay=(r.top+(embedded?0:r.height/2)-base.top)/(ratio*zoom)
           const travel=leaving?u**2.2:(1-u)**3
           k=1-.94*travel
           dx=(ax-x-w*z/2)*travel+w*z*(1-k)/2
@@ -145,7 +155,7 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
     setText(scanBtn,f<1?'停止':'预览')
     setText(status,f<1?'正在预览　'+Math.floor(f*100)+' %':(s.paper?'收条_0417.tif':'南湾小学_2002_06.tif')+'　　　 600 dpi　　RGB　　24 位')
     const key=JSON.stringify(s.thread)
-    if(key!==lastThread){
+    if(key!==lastThread&&!(embedded&&window.desktop?.onGPT)){
       bubbles.replaceChildren()
       for(const text of s.thread)make(make(bubbles,'div','g-u'),'div','g-ub',text)
       lastThread=key
@@ -154,7 +164,7 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
     const pos=s.audio?s.audio.offset+Math.min(s.audio.length,Math.max(0,t-s.audio.at)):0
     setText(playName,'爸爸唱歌_2008.wav　　 00:0'+Math.floor(pos)+' / 00:07')
     head.style.left=pos*111.25+'px';display(range,s.range)
-    setText(answer,s.answer)
+    setText(answer,embedded&&window.desktop?.onGPT?'':s.answer)
     if(!live)thread.scrollTop=thread.scrollHeight
     const classic=qq.classList.contains('xp-story')&&window.classicComposition
     if(classic)cam.querySelector('.classic-composition')?.remove()
@@ -188,8 +198,40 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
   }
   function act(action){
     if(!live)return
+    const previousCount=state.thread.length
     const prev=state.audio
-    engine.dispatch(state,{...action,at:now()})
+    const target=action.target||''
+    const pin=target.match(/^chat\.(.+)\.pin$/)
+    if(pin){
+      qq.togglePin?.(pin[1]);update();return
+    }
+    if(target==='qq.friends'){qq.toggleFriends?.();update();return}
+    if(target==='qq.friends.close'){qq.setFriendsOpen?.(false);update();return}
+    if(target.startsWith('friends.group.')){qq.toggleFriendGroup?.(target);update();return}
+    if(target==='qq.search'){targets.get('qq.search')?.focus();return}
+    if(target==='qq.group'||target.startsWith('qq.group.'))return
+    if(mailbox&&action.target==='qq.send'){
+      if(!mailbox.snapshot().online){
+        state.notice='QQ 已离线，草稿已保留';state.noticeUntil=now()+2;update();return
+      }
+      mailbox.send()
+      state.ime=null;state.focus='qq.input'
+    }else{
+      engine.dispatch(state,{...action,at:now()})
+      if(mailbox&&action.target==='qq.input')mailbox.draft(state.drafts[state.chat])
+      if(action.target?.startsWith('chat.')){
+        const chatId=action.target.slice(5).split('.')[0]
+        if(state.chat!==chatId)state.chat=chatId
+        mailbox?.select(state.chat)
+        if(action.double)qq.setFriendsOpen?.(false)
+      }
+    }
+    if(embedded&&driver.onGPT){
+      if(action.target==='gpt.send'&&previousCount===state.thread.length&&driver.onGPT.hasFile())driver.onGPT.prompt('')
+      if(action.target==='gpt.new')driver.onGPT.reset()
+      if(action.target==='gpt.close')driver.onGPT.close()
+      if(state.thread.length>previousCount)driver.onGPT.prompt(state.thread.at(-1))
+    }
     update()
     if(state.audio!==prev){
       audio.pause()
@@ -238,11 +280,13 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
   stage.onclick=e=>{
     if(suppress){suppress=false;return}
     const key=keyOf(e.target)
+    if(qq.classList.contains('xp-story')&&key?.startsWith('chat.'))return
     if(key)act({target:key})
   }
   stage.ondblclick=e=>{
     const key=keyOf(e.target)
     if(key?.endsWith('.title')||key?.startsWith('desktop.'))act({target:key,double:true})
+    else if(key?.startsWith('chat.')&&!key.endsWith('.pin'))act({target:key,double:true})
   }
   for(const [id,node] of Object.entries(inputs)){
     node.oninput=()=>act({target:id+'.input',text:node.innerText})
@@ -320,7 +364,7 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
   if(!film){
     demo.onclick=diagnostic
     document.addEventListener('keydown',e=>{
-      if(e.key==='F8'){e.preventDefault();diagnostic()}
+      if(!embedded&&e.key==='F8'){e.preventDefault();diagnostic()}
       if(e.key==='Escape'){
         if(!live)returnToLive()
         else if(state.menu)act({target:'menu.toggle'})
@@ -329,7 +373,31 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
   }
   window.desktop=driver
   if(embedded){
+    driver.qqDefaults={id:'local',name:'许满',contacts:dialogs,seconds:location.search.includes('shell=xp')}
+    driver.connectQQ=box=>{mailbox=box;driver.paintQQ(box.snapshot())}
+    driver.paintQQ=s=>{
+      state.chat=s.selected
+      for(const chat of s.dialogs){
+        let item=dialogs.find(d=>d.id===chat.id)
+        if(!item||item.name!==chat.name||item.archived!==chat.archived){
+          if(!item){item={id:chat.id};dialogs.push(item)}
+          item.name=chat.name;item.archived=chat.archived
+          qq.contactChanged?.(item);lastChat=''
+        }
+        state.messages[chat.id]=chat.messages
+        state.drafts[chat.id]=chat.draft
+        qq.setUnread?.(chat.id,chat.unread)
+      }
+      update()
+    }
     driver.action=act
+    driver.restoreLayout=({stack,windows})=>{
+      state.stack=[...stack]
+      for(const [id,win] of Object.entries(windows))
+        Object.assign(state.windows[id],win,{opened:-1,motion:null})
+      state.drag=state.focus=state.ime=null
+      update()
+    }
     const style=document.createElement('style')
     style.textContent='html,body,#stage{background:transparent!important}#world-w11{visibility:hidden!important}#cursor{display:none!important}'
     document.head.append(style)

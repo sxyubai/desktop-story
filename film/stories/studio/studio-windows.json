@@ -1,0 +1,13 @@
+[
+  {"target":"desktop.files","double":true},{"wait":650},
+  {"app":"qq"},{"wait":450},
+  {"app":"music"},{"wait":400},
+  {"check":{"front":"music"}},{"saveLayout":"initial"},
+  {"target":"music.title","dx":112,"dy":40},{"wait":450},
+  {"target":"music.resize","dx":65,"dy":60},{"wait":450},
+  {"snapshot":"resized"},
+  {"target":"task.files"},{"check":{"front":"files"}},{"wait":800},
+  {"target":"task.qq"},{"check":{"front":"qq"}},{"wait":800},
+  {"restoreLayout":"initial"},{"check":{"front":"music"}},
+  {"snapshot":"restored"},{"wait":750}
+]

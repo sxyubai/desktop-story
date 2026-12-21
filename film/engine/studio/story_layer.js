@@ -19,54 +19,57 @@ async (os)=>{
   const story=w.desktop,host=window.desktop
   const buttons=new Map()
   const apps=xp?['qq']:['qq','gpt','scan','shop']
+  apps.push('music')
+  if(!xp&&window.remoteEnabled)apps.push('remote')
   const bar=xp?document.querySelector('#start-menu-btn').parentNode:document.querySelector('.tsbar')
   const group=document.createElement('div')
   group.style.cssText='display:flex;align-items:center;gap:2px;flex-shrink:0'
   if(xp)bar.firstElementChild.after(group)
   else bar.append(group)
-  const labels={qq:'QQ',gpt:'ChatGPT',scan:'扫描预览',shop:'清仓管理'}
-  const images={qq:'xp_task_qq.png',gpt:'logos/openai.svg'}
+  const labels={remote:'远程桌面连接',music:'音乐播放器',qq:'QQ',gpt:'ChatGPT',scan:'扫描预览',shop:'清仓管理'}
+  const images={qq:'/story/site/assets/logos/'+(xp?'qq-classic':'qqnt')+'.png',
+    gpt:'/story/site/assets/logos/openai.svg',shop:'/img/icon/store.png',
+    music:xp?'/images/xp/icons/WindowsMediaPlayer10.png':'/img/icon/groove.png'}
   const style=document.createElement('style')
-  style.textContent='.story-task:hover,.story-task.on{background:#ffffff22!important}.story-task.on{box-shadow:inset 0 -2px #6bd1ff}'
+  style.textContent=`
+    .story-task[hidden]{display:none!important}
+    .story-task:hover,.story-task.on{background:#ffffff22!important}
+    .story-task.on{box-shadow:inset 0 -2px #6bd1ff}
+    .story-task.classic{background:#3885ed;border:1px solid #2360ce;box-shadow:inset 1px 1px #ffffff54}
+    .story-task.classic.on{background:#1854bf;box-shadow:inset 1px 1px 3px #123d91}
+    .story-task img,.story-task svg{object-fit:contain;width:24px;height:24px}
+    .story-task.classic img{width:17px;height:17px}`
   document.head.append(style)
   for(const id of apps){
     const btn=document.createElement('button')
     btn.title=labels[id];btn.dataset.control='task.'+id
-    btn.className='story-task'
-    btn.style.cssText='display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:white;border-radius:4px;width:42px;height:'+(xp?27:40)+'px;font:13px Microsoft YaHei'
+    btn.hidden=true
+    btn.className='story-task'+(xp?' classic':'')
+    btn.style.cssText='display:flex;align-items:center;color:white;border-radius:4px;font:12px SimSun;'+
+      (xp?'width:132px;height:25px;gap:5px;padding-left:6px':'width:42px;height:40px;justify-content:center;border:0;background-color:transparent')
     if(images[id]){
       const img=document.createElement('img')
-      img.src='/story/site/assets/'+images[id];img.width=xp?19:24;img.style.width=img.width+'px'
+      img.src=images[id];img.alt='';img.draggable=false
       btn.append(img)
-    }else btn.textContent=id==='scan'?'扫描':'清仓'
-    btn.onclick=()=>story.action({target:'task.'+id})
+    }else if(id==='scan')btn.innerHTML='<svg viewBox="0 0 40 40"><path fill="#95cff9" d="M3 19 9 3h23l5 16z"/><path fill="#fff" d="M8 17 12 6h17l3 11z"/><rect x="2" y="18" width="36" height="16" rx="4" fill="#276fcb"/><rect x="2" y="17" width="36" height="10" rx="3" fill="#61bbfa"/><path stroke="#163669" stroke-width="3" d="M9 24h22"/><path fill="#f2faff" d="M11 24h18l3 13H8z"/><path stroke="#77a7d5" stroke-width="2" d="M13 29h14m-15 4h16"/></svg>'
+    if(xp)btn.append(labels[id])
+    btn.onclick=()=>host.toggleWindow(id)
     group.append(btn);buttons.set(id,btn)
   }
-  // A native window activated outside the story layer must be able to take focus.
-  document.addEventListener('pointerdown',e=>{
-    if(group.contains(e.target)||!e.target.closest('.taskbar,.floatTab,.window,.program-tile,.fs-item,.dskApp,#start-menu-btn'))return
-    for(const id of story.snapshot().stack.reverse())story.action({target:id+'.min'})
-  },true)
-  const nodes=[...d.querySelectorAll('[data-app]')]
-  const clip=()=>{
-    const paths=[]
-    for(const node of [...nodes,...d.querySelectorAll('.classic-composition,#ime-modern')]){
-      if(node.style.display==='none')continue
-      const r=node.getBoundingClientRect()
-      if(r.width&&r.height)paths.push('M'+r.left+' '+r.top+'H'+r.right+'V'+r.bottom+'H'+r.left+'Z')
-    }
-    frame.style.clipPath=paths.length?'path("'+paths.join(' ')+'")':'inset(100%)'
-    const active=story.snapshot().stack.at(-1)
-    for(const [id,btn] of buttons)btn.classList.toggle('on',id===active)
-  }
-  const changes=new MutationObserver(clip)
-  for(const n of nodes)changes.observe(n,{attributes:true,attributeFilter:['style']})
-  changes.observe(d.querySelector('#camera'),{childList:true})
-  changes.observe(d.querySelector('#ime-modern'),{attributes:true,attributeFilter:['style']})
-  w.addEventListener('resize',clip)
-  clip()
-  const nativeSnapshot=host.snapshot
   host.story=story
+  story.taskBounds=id=>buttons.get(id)?.getBoundingClientRect()
+  host.clips=createClipTransport()
+  installWindows({host,story,frame,buttons,xp,bar})
+  host.shortcuts=apps.map(id=>({id,label:labels[id],icon:buttons.get(id).firstElementChild.cloneNode(true)}))
+  for(const id of apps){
+    const actions={launch(){
+      if(host.snapshot().windows[0]?.id!==id)host.toggleWindow(id)
+    }}
+    if(id==='music')continue // The player registers its file and transport actions during installation.
+    if(id==='qq')Object.assign(actions,installQQ(host,story,actions.launch))
+    if(id==='gpt')Object.assign(actions,installGPTTools(host,story,actions.launch,d))
+    host.apps.register(id,{label:labels[id],actions})
+  }
   host.compose=({target,text,py,options})=>{
     if(story.snapshot().focus!==target)throw Error('输入焦点不匹配 '+target)
     story.action({target,text,py,options})
@@ -76,19 +79,4 @@ async (os)=>{
     const selection=w.getSelection()
     selection.removeAllRanges();selection.addRange(range)
   }
-  host.snapshot=()=>{
-    const native=nativeSnapshot(),s=story.snapshot()
-    const overlay=s.stack.slice().reverse().map(app=>{
-      const r=d.querySelector('[data-app="'+app+'"]').getBoundingClientRect()
-      return {app,box:[r.x,r.y,r.width,r.height].map(Math.round)}
-    })
-    const controls=[...d.querySelectorAll('[data-app] [data-control]')].filter(el=>{
-      const r=el.getBoundingClientRect()
-      return el.contains(d.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
-    }).map(el=>el.dataset.control)
-    return {...native,windows:overlay.concat(native.windows),controls:native.controls.concat(controls),
-            chat:s.chat,drafts:s.drafts,messages:s.messages,thread:s.thread,attached:s.attached,ime:s.ime,audio:s.audio}
-  }
-  w.addEventListener('pointermove',e=>window.dispatchEvent(new PointerEvent('pointermove',
-    {clientX:e.clientX,clientY:e.clientY})),true)
 }

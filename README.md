@@ -1,18 +1,56 @@
-# 桌面故事 · 文件归类与接手指南
+# 桌面故事 · 项目与文件归类指南
 
-双击 [桌面引擎](film/桌面引擎.cmd) 启动，F8 在 Win11 与 XP 之间切换，F11 全屏。[脚本与录制说明](film/engine/DESKTOP.md)
+> AI 接手本项目时，请优先阅读 [HANDOVER.md](HANDOVER.md)。当前进度、已知问题和下一步任务在该文件更新。
 
-**当前优先级**　先开发[可录制、可由 AI 和人操作的桌面引擎](film/engine/DESKTOP.md)。首批 XP 和 Win11，Win10、Win7 后排。暂停推进正片。剧本优先用桌面行为传递信息，必要的声音线索保留。
+双击 [桌面引擎](film/桌面引擎.cmd) 启动，F9 在 Win11 与 XP 之间切换，F10 开始或结束录制，F11 全屏。[脚本与录制说明](film/engine/DESKTOP.md)
 
-项目用一个电脑桌面讲述短剧。当前工作稿为《报平安》十二稿、《给姐姐的》六稿和《明早我自己来》调查篇三稿，制作引擎用《离线十年》第一集的 60 秒片段做对照。
+项目用一个电脑桌面讲述短剧。剧情通过桌面操作、文件变化和屏幕文字呈现，必要的声音线索保留。
 
 **《陨星之茫》篇幅约定**　每集成片至少 5 分钟，每部集数和总时长不限。先讲完整故事，再按剧情分集。现稿集号仅供定位，60 秒引擎样片另计。
+
+## 体验桌面引擎
+
+在 Win11 桌面双击「远程桌面连接」，可以在窗口里操作 XP。F9 则切换整个桌面，两种方式共用同一台虚拟 XP。
+
+**新增应用从桌面双击启动。** 应用打开后才显示任务栏按钮，最小化时保留，关闭后移除。桌面快捷方式和文件共用网格，按屏幕高度自动换列。两套系统分别使用[透明底 QQ 图标](film/site/assets/logos/SOURCES.md)，脚本演示拼音输入时至少显示 5 个候选词。
+
+| 系统 | 当前桌面 | 输入法预览 |
+| --- | --- | --- |
+| Win11 | [QQ、ChatGPT、扫描预览、清仓管理、音乐播放器、远程桌面连接](film/out/studio/icons/w11.png) | [QQNT](film/out/studio/icons/w11-ime.png) · [ChatGPT](film/out/studio/icons/gpt-ime.png) |
+| XP | [经典 QQ 和音乐播放器](film/out/studio/icons/xp.png) | [经典 QQ 全拼](film/out/studio/icons/xp-ime.png) |
+
+在仓库根目录运行 `python -X utf8 film/tools/desktop_icons_check.py` 可重新生成上表截图。**下方录像仍是改版前的界面**，桌面布局和启动方式以上表为准。
+
+### 联动演示
+
+| 想看什么 | 本机演示 | 复现入口 |
+| --- | --- | --- |
+| 七秒录音完整播放、回听、峰值比较与未发送草稿 | [操作试排，约 67 秒](film/out/studio/studio-20261221-160931-389869/take.mp4) | [操作脚本](film/stories/studio/studio-qq-seven.json) · [证据清单与重录命令](作品/陨星之茫/报平安/制作/第01集_七秒录音验收.md) |
+| XP 用 QQ 发录音，Win11 点击下载，拖入 GPT，发送后播放并对比波形 | [联动短片，约 44 秒](film/out/studio/qq253/qq-to-gpt.mp4) | [操作脚本](film/stories/studio/studio-qq-file.json) · [录制命令](film/engine/DESKTOP.md#跨机录制) |
+| QQNT 语音暂停、续播和切换 | [语音短片](film/out/studio/qq253/voice.mp4) | [语音录制测试](film/tools/qq_voice_check.py) |
+| XP 经典 QQ 与深色 QQNT 互发消息 | [私聊脚本](film/stories/studio/studio-qq.json) | [群聊脚本](film/stories/studio/studio-qq-group.json) · [界面验收](film/tools/qq_ui_check.py) |
+
+这些演示用于验证引擎。QQ 使用本地虚拟账号，GPT 的波形和峰值来自实际音频，对白由脚本提供。仅凭峰值变化无法判断录音是否剪过。录像和验收截图是本机输出，换电脑后可重新生成。自动录制生成的成片在 `film/out/studio/studio-时间戳/take.mp4`。
+
+### 从 QQ 拖文件到 GPT
+
+1. 打开 GPT，再把 QQ 窗口移到一侧，露出 GPT 对话区。点击[文件卡右侧的下载箭头](film/out/studio/qq253/pending.png)，等卡片显示[已下载](film/out/studio/qq253/file.png)。
+2. 把文件卡拖到 GPT 对话区。看到蓝色高亮后松开，文件会出现在[输入框上方](film/out/studio/qq253/drop.png)。可以继续拖入其他文件，点 × 可单独移除。
+3. 输入问题并发送。标准 PCM WAV 会生成[可播放的波形](film/out/studio/qq253/gpt.png)。其他格式目前只显示附件信息。
+
+约 44 秒的短片演示单个 WAV。群聊和多附件另见[群聊文件卡](film/out/studio/qq253/nt-group-files.png)与[双附件草稿](film/out/studio/qq253/group-draft.png)。在仓库根目录运行以下命令可重新生成本节截图。
+
+```powershell
+python -X utf8 film/tools/qq_file_check.py
+python -X utf8 film/tools/qq_ui_check.py
+```
 
 ## 引擎与研究
 
 | 我要做什么 | 从这里开始 |
 | --- | --- |
-| 接手项目 | [交接进度](HANDOVER.md) · [技术选型和实测](research/desktop-selection/README.md) |
+| 与 DeepSeek 并行开发 | [DSH 派工、隔离与验收](film/engine/DEEPSEEK.md) |
+| 查看架构 | [技术选型和实测](research/desktop-selection/README.md) |
 | 修改桌面 | [运行层](film/engine/studio/) · [启动及录制](film/tools/studio.py) · [剧情应用](film/site/ping/) |
 | 编排操作 | [演示脚本目录](film/stories/studio/) · [双系统切换示例](film/stories/studio/studio-switch.json) |
 | 研究参考片 | [研究索引](research/README.md) · [六系列拆解](research/剧集拆解/README.md) |
@@ -21,7 +59,7 @@
 
 《报平安》第一集　[开头 90 秒试拍与复现说明](样片/报平安/README.md) · [导演分镜](作品/陨星之茫/报平安/制作/第01集_导演分镜.md) · [十一稿审稿清单](作品/陨星之茫/报平安/制作/第01-03集_审稿清单_20261220.md)
 
-当前先读[第一部开拍前的系列框架](作品/陨星之茫/系列设定/第一部开拍前的系列框架.md)。第三部暂停分场，优先验证《报平安》第一集。
+[系列框架](作品/陨星之茫/系列设定/第一部开拍前的系列框架.md) · [《报平安》连续性与制作约定](作品/陨星之茫/报平安/制作/连续性与制作约定.md)
 
 前两部先看[六集审稿与试排](作品/陨星之茫/系列设定/前两部六集审稿与试排.md)。第三部幕后推演见[沈维舟两次干预与画的来源](作品/陨星之茫/系列设定/沈维舟两次干预与画的来源.md)。三部联审再看[一张画与四秒钟](作品/陨星之茫/系列设定/三部联审_一张画与四秒钟.md)。前两部旧稿对照见 [XAST 两部八集联审](作品/陨星之茫/系列设定/XAST_两部八集联审.md)。旧稿见 [两部八集连续性总表](作品/陨星之茫/系列设定/两部八集连续性总表.md)。
 
@@ -46,6 +84,7 @@
 | 大纲、人物、分场、对白 | 作品/系列名/作品名/剧本/。独立作品可直接放在作品/作品名/。剧本目录保留当前稿，旧版本移入同目录的历史稿/，更新引用和上表入口 |
 | 某部戏的分镜、素材清单、时间线核对、验收意见 | 作品/系列名/作品名/制作/，按集数命名。例为 作品/陨星之茫/报平安/制作/第01集_分镜.md |
 | 引擎读取的演出时间轴、收藏夹配置 | [film/stories](film/stories/)，新文件名带作品和集数。现有 [60 秒场景](film/stories/ep01_first60.json) 是编译输入 |
+| 双系统操作脚本、专项测试和联调录像 | 操作脚本放 film/stories/studio/，验收程序放 film/tools/，生成的录像、镜头表与测试截图放 film/out/studio/ |
 | 公用程序与界面 | [film/engine](film/engine/README.md) 管编译、校验和测试，film/templates 放舞台模板，film/site 放界面代码和预览，film/tools 放渲染及检查工具 |
 | 用于制作的图标、壁纸、头像和声音 | film/site/assets/ 放画面素材，film/assets_audio_src/ 放音频原件和切片。写明来源、授权及用途，参见 [音效记录](film/assets_audio_src/SOURCES.md) |
 | 截图、编译结果、混音、渲染视频 | film/out/。调试截图放 shots/，界面预览按组件放到对应的预览目录。site/js/timeline.js 由引擎生成，修改时间轴请编辑场景 JSON |

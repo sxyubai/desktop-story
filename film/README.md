@@ -1,6 +1,6 @@
 ## 桌面引擎
 
-[统一启动](桌面引擎.cmd) · F8 切换 Win11 / XP · [自动操作与录制](engine/DESKTOP.md)
+[统一启动](桌面引擎.cmd) · F9 切换 Win11 / XP · F10 开始或结束录制 · [自动操作与录制](engine/DESKTOP.md)
 
 ## 常用预览
 

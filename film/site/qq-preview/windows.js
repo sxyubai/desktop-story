@@ -6,6 +6,13 @@ window.qqPreview=async function(mode,tiles,props={}){
  const atlas=new Image();atlas.src='qq-preview/atlas.png';await atlas.decode()
  document.querySelector('#qq-proof')?.remove()
  document.querySelectorAll('#cursor,#subtitle,#qq-panel,#qq-chat,#stage>canvas,#fx-scan,#fx-flash,#blackout').forEach(el=>el.style.setProperty('visibility','hidden','important'))
+ function picker(x,y,w,h,voice=false){
+   if(!location.search.includes('shell='))return
+   const b=box(x,y,w,h,'','cursor:pointer;z-index:9')
+   b.dataset.control=voice?'qq.chooseVoice':'qq.chooseFile'
+   b.title=voice?'发送语音':'发送文件'
+   b.onclick=e=>{e.stopPropagation();window.parent.desktop?.qqMedia?.choose(root,voice)}
+ }
  const root=document.createElement('div');root.id='qq-proof'
  document.querySelector('#camera').append(root)
  root.style.cssText=`position:absolute;left:${panel?1430:Math.round((1920-W*scale)/2)}px;top:${Math.round((1018-H*scale)/2)}px;width:${W}px;height:${H}px;transform-origin:0 0;transform:scale(${scale});z-index:800;overflow:hidden;border-radius:${nt?12:legacy08?10:panel?14:25}px;box-shadow:0 14px 38px #00112866;font-family:"Microsoft YaHei UI",sans-serif`
@@ -20,10 +27,58 @@ window.qqPreview=async function(mode,tiles,props={}){
   let [l,t,w,h]=tiles[key],k=(width||w)/w
   return box(x,y,w*k,h*k,`url("${atlas.src}") -${l*k}px -${t*k}px / ${1800*k}px ${2200*k}px no-repeat`,(round?'border-radius:50%;':'')+extra)
  }
+ function mk(parent,css,text=''){
+  const d=document.createElement('div');d.style.cssText=css;if(text!==''&&text!=null)d.textContent=text;parent.append(d);return d
+ }
  const grad=(...colors)=>'linear-gradient('+colors.join(',')+')'
  const pale=grad('#fff','#eaf5ff 35%','#bad8f7'),blue='#122f70',edge='border:3px solid #426f9d;border-radius:14px;'
  const my=props.me||'北',peer=props.peer||'陈屿',room=props.room||'高三（7）班'
  const members=[my,peer,'王胖子','阿翔','老李','等风的帆','夏末','木头人','左耳钉','半瓶汽水','阿文','周小雨','小满','江南','一颗糖','小宇','小孟','思雨']
+ const groupDialog=()=>{
+  const all=Array.isArray(props.conversations)?props.conversations:[]
+  return props.group||(Array.isArray(props.groups)?props.groups.find(g=>g&&g.kind==='group')||props.groups[0]:null)||all.find(d=>d&&(d.kind==='group'||Array.isArray(d.members)))||null
+ }
+ const groupInfo=d=>{
+  const all=Array.isArray(props.conversations)?props.conversations:[]
+  const explicit=!!(d||props.group||props.groups||props.members||all.some(x=>x&&(x.kind==='group'||Array.isArray(x.members))))
+  const g=d||groupDialog()||{}
+  const raw=Array.isArray(g.members)?g.members:Array.isArray(props.members)?props.members:null
+  const gMembers=(raw||members).map((m,i)=>{
+   if(typeof m==='string')return {id:m,name:m,index:i}
+   return {...m,index:i,name:(m&&(m.name||m.id))||''}
+  })
+  return {fromConfig:explicit&&!!(raw||g.name||g.announcement!=null),name:g.name||room,announcement:g.announcement??g.notice??g.noticeText??null,members:gMembers,group:g}
+ }
+ const roleLabel=(member,i,g)=>{
+  const m=member||{},grp=g||{}
+  const raw=m.role??m.groupRole??m.title??m.roleLabel
+  if(raw!=null&&String(raw).trim()){
+   const s=String(raw).trim()
+   if(/owner|群主/i.test(s))return '群主'
+   if(/admin|管理/i.test(s))return '管理员'
+   if(/member|成员/i.test(s))return '成员'
+   return s
+  }
+  const owner=grp.ownerId??grp.owner
+  if(owner!=null&&m.id===owner)return '群主'
+  if(Array.isArray(grp.admins)&&grp.admins.includes(m.id))return '管理员'
+  if(grp.admin&&typeof grp.admin==='string'&&grp.admin===m.id)return '管理员'
+  if(Array.isArray(grp.adminIds)&&grp.adminIds.includes(m.id))return '管理员'
+  return '成员'
+ }
+ const listConvs=()=>{
+  const all=Array.isArray(props.conversations)?props.conversations:[]
+  const byKind=()=>({
+   contacts:Array.isArray(props.contacts)?props.contacts:all.filter(d=>d&&d.kind!=='group'&&!Array.isArray(d.members)),
+   groups:Array.isArray(props.groups)?props.groups:all.filter(d=>d&&(d.kind==='group'||Array.isArray(d.members)))
+  })
+  return byKind()
+ }
+ const friendGroupOf=c=>{
+  const v=c?.group??c?.groupName??c?.category??c?.friendGroup??c?.section??c?.['分组']
+  if(v&&typeof v==='object')return v.name||v.title||'我的好友'
+  return typeof v==='string'&&v.trim()?v.trim():'我的好友'
+ }
  const tasks=document.querySelectorAll('.xp-task')
  tasks[0].querySelector('span').textContent=legacy08?'腾讯QQ 2008':'腾讯QQ'
  tasks[1].style.display=panel?'none':''
@@ -77,18 +132,113 @@ window.qqPreview=async function(mode,tiles,props={}){
   const right=tab?938:group?1092:1367,left=tab?17:29,logY=tab?322:275,bar=tab?782:762
   root.style.background=tab?grad('#7acaff','#67c4ff 19%','#aed4f3 21%','#bcdaf4'):grad('#2594dd','#63b6ff 7%','#60b5ff 84%','#509fe4')
   box(0,0,W,76,grad('#0576cb','#69b4ff'),'border-bottom:3px solid #337bb7')
+  let caption
   if(tab)layout08()
   else{
-   pic('note',23,13);pic('buttons',W-176,13);txt(75,10,group?room+' - 群':'与 '+peer+' 交谈中',38,'white',700)
+   pic('note',23,13);pic('buttons',W-176,13);caption=txt(75,10,group?room+' - 群':'与 '+peer+' 交谈中',38,'white',700)
    box(6,78,W-12,117,grad('#abdcff','#66b9ff 65%','#62b5ff'))
    let ops=group?['群空间','共享','群邮件','传文件','群设置']:['短信','视频','语音','传文件','邀请']
    ops.forEach((v,i)=>{let x=(group?[39,280,480,721,962]:[44,249,446,647,885])[i];pic('op'+(group?[4,3,0,3,2][i]:i),x,94);txt(x+86,105,v,38,blue,700)})
   }
+  if(!tab)picker(group?721:647,94,201,87)
+  let friendsBtn=null,friendsPanel=null,fScroll=null
+  const xpBadges=new Map(),xpRows=new Map()
+  if(!tab){
+   const fx=W-360
+   friendsBtn=box(fx,12,150,56,grad('#f4fbff','#c7e6ff'),'border:3px solid #1a5d9c;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:700;color:#0b3b73;cursor:pointer;box-shadow:inset 0 1px 0 #fff;z-index:101;box-sizing:border-box')
+   friendsBtn.textContent='好友列表';friendsBtn.title='打开好友列表';friendsBtn.dataset.control='qq.friends'
+   friendsPanel=box(0,76,392,H-76,grad('#eef8ff','#fff 35%','#f7fcff'),'display:none;z-index:35;border-right:3px solid #145b97;box-shadow:4px 0 16px #0005;overflow:hidden')
+   const fh=mk(friendsPanel,'position:absolute;left:0;top:0;width:392px;height:58px;background:linear-gradient(#0576cb,#69b4ff);color:#fff;font-size:25px;font-weight:700;display:flex;align-items:center;padding:0 12px 0 18px;box-sizing:border-box')
+   mk(fh,'flex:1','好友列表')
+   const closeBtn=mk(fh,'width:44px;height:40px;border:2px solid #1a5d9c;border-radius:8px;background:linear-gradient(#fff,#cfe7ff);color:#0b3b73;font-size:28px;line-height:36px;text-align:center;cursor:pointer;font-weight:700;flex:none','×')
+   closeBtn.title='关闭好友列表';closeBtn.dataset.control='qq.friends.close'
+   fScroll=mk(friendsPanel,'position:absolute;left:0;top:58px;right:0;bottom:0;overflow-y:auto;padding:10px 8px 18px;box-sizing:border-box;font-family:"Microsoft YaHei UI",sans-serif')
+   const xpAvatar=(parent,face,name,size)=>{
+    if(face&&tiles[face]){
+     const [l,t,w,h]=tiles[face],k=size/w
+     return mk(parent,`width:${size}px;height:${size}px;flex:none;border-radius:50%;background:url("${atlas.src}") -${l*k}px -${t*k}px / ${1800*k}px ${2200*k}px no-repeat;`)
+    }
+    const palette=['#5b8fc9','#7a9e6b','#b98562','#8b6fb3','#c27a8c','#5b9aa3']
+    const s=String(name||'?')
+    const bg=palette[[...s].reduce((a,ch)=>a+ch.charCodeAt(0),0)%palette.length]
+    const d=mk(parent,`width:${size}px;height:${size}px;flex:none;border-radius:50%;background:${bg};color:#fff;font-size:${Math.round(size*.44)}px;font-weight:700;display:flex;align-items:center;justify-content:center;`)
+    d.textContent=s.trim().charAt(0)||'?'
+    return d
+   }
+   const makeSection=(label,count,key)=>{
+    const head=mk(fScroll,'height:38px;margin:8px 2px 4px;padding:0 10px;box-sizing:border-box;display:flex;align-items:center;background:linear-gradient(#d9ecff,#b7d6f5);border:1px solid #8fb2d8;border-radius:6px;color:#123d76;font-size:21px;font-weight:700;cursor:pointer')
+    head.dataset.control='friends.group.'+key;head.dataset.friendGroup=key;head.title='展开或收起分组';head.setAttribute('aria-expanded','true')
+    mk(head,'width:24px;font-size:17px;flex:none','▼')
+    mk(head,'flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis',label)
+    mk(head,'font-size:17px;color:#315f93;flex:none;margin-left:6px',count)
+    const body=mk(fScroll,'display:block')
+    return {head,body}
+   }
+   const addRow=(parent,d,kind,sub)=>{
+    const row=mk(parent,'height:68px;display:flex;align-items:center;gap:12px;padding:0 10px;box-sizing:border-box;border-radius:6px;cursor:pointer;position:relative;')
+    row.dataset.conversation=d.id;row.dataset.kind=kind;row.dataset.control='chat.'+d.id;row.title='双击打开'
+    xpAvatar(row,d.avatar||d.face,d.name||d.id,52)
+    const info=mk(row,'flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;')
+    mk(info,'font-size:23px;color:#101010;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;',d.name||d.id)
+    mk(info,'font-size:16px;color:#66788c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;',sub||d.signature||'')
+    const badge=mk(row,'min-width:28px;height:28px;padding:0 7px;box-sizing:border-box;border-radius:14px;background:#e64340;color:#fff;font-size:16px;font-weight:600;display:none;align-items:center;justify-content:center;flex:none')
+    xpBadges.set(d.id,badge);xpRows.set(d.id,row)
+    if(d.unread){badge.textContent=d.unread>99?'99+':String(d.unread);badge.style.display='flex'}
+    return row
+   }
+   const rebuild=()=>{
+   fScroll.replaceChildren();xpRows.clear();xpBadges.clear()
+   const {contacts:listContacts,groups:listGroups}=listConvs()
+   for(let i=listContacts.length-1;i>=0;i--)if(listContacts[i].archived)listContacts.splice(i,1)
+   const byName=new Map(),order=[]
+   for(const c of listContacts){const label=friendGroupOf(c);if(!byName.has(label)){byName.set(label,[]);order.push(label)}byName.get(label).push(c)}
+   order.forEach((label,gi)=>{
+    const list=byName.get(label),online=list.filter(c=>c.online!==false).length
+    const sec=makeSection(label,online+'/'+list.length,'f'+gi)
+    list.forEach(c=>addRow(sec.body,c,'private'))
+   })
+   if(listGroups.length){
+    const sec=makeSection('群聊',String(listGroups.length),'groups')
+    listGroups.forEach(g=>addRow(sec.body,{...g,kind:'group'},'group',(Array.isArray(g.members)?g.members.length:0)+' 人'))
+   }
+   if(!listContacts.length&&!listGroups.length)mk(fScroll,'padding:18px;color:#556;font-size:20px','暂无联系人')
+   }
+   rebuild()
+   root.contactChanged=item=>{
+     let c=props.conversations.find(d=>d.id===item.id)
+     if(!c){c={id:item.id};props.conversations.push(c)}
+     c.name=item.name;c.archived=item.archived;rebuild()
+   }
+   const setFriends=open=>{
+    if(!friendsPanel)return
+    friendsPanel.style.display=open?'block':'none'
+    if(friendsBtn){
+     friendsBtn.dataset.open=open?'true':'false'
+     friendsBtn.style.background=open?grad('#ffe9a8','#f5c96d'):grad('#f4fbff','#c7e6ff')
+    }
+   }
+   root.setFriendsOpen=setFriends
+   root.toggleFriends=()=>setFriends(friendsPanel.style.display==='none')
+   root.toggleFriendGroup=key=>{
+    const heads=fScroll?[...fScroll.querySelectorAll('[data-friend-group]')]:[]
+    const head=heads.find(h=>h.dataset.control===key||('friends.group.'+h.dataset.friendGroup)===key||h.dataset.friendGroup===key)
+    if(!head)return
+    const body=head.nextElementSibling;if(!body)return
+    const show=body.style.display==='none'
+    body.style.display=show?'block':'none'
+    const arrow=head.firstElementChild;if(arrow)arrow.textContent=show?'▼':'▶'
+    head.setAttribute('aria-expanded',String(show))
+   }
+  }
   box(left,logY-78,right-left,bar-logY+371,'white',tab?'border:3px solid #72abd6':edge)
   box(left+3,logY-75,right-left-6,76,pale,'border-bottom:3px solid #8eaed0;border-radius:10px 10px 0 0')
   pic(tab?(group?'tabhead':'rain3'):group?'qq':'old1',left+10,logY-71,tab?55:65)
-  txt(left+(tab?80:90),logY-69,tab?(group?room:peer+'：暑假还剩好多天 ^_^'):group?room+'：毕业以后，常联系':peer+'：暑假还剩好多天 ^_^',tab?33:38,blue,550)
+  const signature=txt(left+(tab?80:90),logY-69,tab?(group?room:peer+'：暑假还剩好多天 ^_^'):group?room+'：毕业以后，常联系':peer+'：暑假还剩好多天 ^_^',tab?33:38,blue,550)
   if(tab)pic('scroll',890,326)
+  if(!tab&&!group)root.setPeer=({name,signature:status,kind})=>{
+    caption.textContent=kind==='group'?name+' - 群':'与 '+name+' 交谈中'
+    signature.textContent=kind==='group'?(status||name):status?name+'：'+status:name
+  }
   const lines=props.messages||(tab?[[my,'19:47:02','陈屿？'],[peer,'19:47:08','北哥？？你终于上线了！！'],[peer,'19:47:15','我还以为你掉茅坑里了哈哈哈'],[my,'19:47:18','你在哪？']]:group?[[my,'19:46:05','今晚有人去看流星雨吗？'],[peer,'19:46:06','我去！'],['王胖子','19:46:40','几点集合？']]:[[my,'19:47:02','陈屿？'],[peer,'19:47:08','北哥？？你终于上线了！！'],[peer,'19:47:15','我还以为你掉茅坑里了哈哈哈']])
   lines.forEach(([who,time,msg],i)=>{
    let y=logY+(tab?13:24)+i*(tab?110:148)
@@ -108,19 +258,38 @@ window.qqPreview=async function(mode,tiles,props={}){
   if(tab){txt(20,1119,'查看聊天记录请点击工具条右侧按钮',31,'#103657');btn(569,175,'关闭(C)');btn(762,175,'发送(S)')}
   else{btn(29,238,'聊天记录(H)');btn(284,232,'消息模式(T)');btn(right-380,156,'关闭(C)');btn(right-205,154,'发送(S)');btn(right-43,43,'↓')}
   if(group){
+   const info=groupInfo()
+   const gMembers=info.members
+   const total=info.fromConfig?gMembers.length:(tab?'5/5':'9/42')
+   const ann=info.announcement!=null&&String(info.announcement).trim()?String(info.announcement):(tab?'今晚八点集合':'今晚八点，水库大坝。')
    const x=right+21,w=W-x-27,y=tab?247:195,h=tab?333:337,m=tab?586:555
-   for(let [t,n,title] of [[y,h,'群公告'],[m,H-m-25,'群成员 ('+(tab?'5/5':'9/42')+')']]){
+   for(let [t,n,title] of [[y,h,'群公告'],[m,H-m-25,'群成员 ('+total+')']]){
     box(x,t,w,n,'white',tab?'border:3px solid #81b8dd':edge)
     box(x+3,t+3,w-6,tab?54:69,pale,'border-radius:10px 10px 0 0;border-bottom:2px solid #94b2ce')
     txt(x+17,t+7,'▼  '+title,tab?30:37,blue,700)
    }
-   txt(x+20,y+84,tab?'今晚八点集合':'今晚八点，水库大坝。',tab?32:40)
-   txt(x+20,y+254,'2009-06-12',tab?30:38)
-   for(let i=0;i<(tab?5:7);i++){
+   String(ann).split('\n').slice(0,tab?1:3).forEach((line,i)=>txt(x+20,y+84+i*(tab?0:47),line,tab?32:37,'#111',400,w-40,'overflow:hidden;text-overflow:ellipsis'))
+   txt(x+20,y+254,info.group?.date||'2009-06-12',tab?30:38)
+   for(let i=0;i<Math.min(gMembers.length,tab?5:7);i++){
+    const mm=gMembers[i],role=roleLabel(mm,i,info.group)
     let yy=m+(tab?64:86)+i*(tab?55:71)
-    pic(tab?['my','rain3','p4','rain0','rain1'][i]:['old4','old1','old2','old3','old0','rain1','rain2'][i],x+16,yy,tab?44:58,false,(!tab&&i>=4)?'filter:grayscale(1);opacity:.6':'')
-    txt(x+(tab?70:89),yy+1,members[i]+(i===0?' (群主)':i===1?' (管理员)':''),tab?29:37,(!tab&&i>=4)?'#888':'#111')
+    const face=mm.avatar||mm.face||(tab?['my','rain3','p4','rain0','rain1'][i]:['old4','old1','old2','old3','old0','rain1','rain2'][i])
+    pic(tiles[face]?face:(tab?'my':'old4'),x+16,yy,tab?44:58,false,(!tab&&mm.online===false)?'filter:grayscale(1);opacity:.6':'')
+    const suffix=role==='群主'?' (群主)':role==='管理员'?' (管理员)':''
+    txt(x+(tab?70:89),yy+1,(mm.name||'')+suffix,tab?29:37,(!tab&&mm.online===false)?'#888':'#111')
    }
+  }
+  root.setSelected=id=>{
+   for(const [rid,row] of xpRows){
+    const sel=rid===id
+    row.style.background=sel?grad('#fff7da','#ffe299'):'transparent'
+    row.dataset.selected=sel?'true':'false'
+   }
+  }
+  root.setUnread=(id,count)=>{
+   const b=xpBadges.get(id);if(!b)return
+   b.style.display=count?'flex':'none'
+   b.textContent=count>99?'99+':String(count)
   }
   box(0,0,W,H,'','border:4px solid #145b97;border-radius:inherit;box-shadow:inset 2px 2px 4px #ebffff,inset -2px -2px 4px #428cd2');return
  }
@@ -147,8 +316,9 @@ window.qqPreview=async function(mode,tiles,props={}){
  }
  pic(group?'gheader':'header',1334,79)
  box(459,134,1222,2,line);box(459,979,end-459,2,line)
+ picker(592,993,42,43);picker(822,993,39,43,true)
  pic(group?'gtools':'tools',485,996);pic('clock',end-66,998);pic('send',end-175,1134)
- box(end-13,group?721:629,11,group?257:349,'#404040','border-radius:6px')
+ const ntBar=box(end-13,group?721:629,11,group?257:349,'#404040','border-radius:6px')
  // NT 私聊按场景数据生成。按绝对时间重建状态，允许并行渲染和倒放。
  if(!group && Array.isArray(props.conversations)){
    const dialogs=props.conversations
@@ -159,31 +329,146 @@ window.qqPreview=async function(mode,tiles,props={}){
      return box(x,y,w,w,face,'border-radius:50%')
    }
    const heading=txt(484,79,'',25,fg,600,795,crop)
-   const list=box(82,136,375,1067,'#222','overflow:hidden')
+   const list=box(82,136,375,1067,'#222','overflow:auto;scrollbar-width:thin;scrollbar-color:#555 #222')
    const thread=box(459,136,1205,842,'','overflow:hidden')
    function move(el,parent){parent.append(el);return el}
-   const rows=dialogs.map((d,index)=>{
-     const row=move(box(3,3+96*index,369,90,'','border-radius:9px'),list)
-     row.dataset.conversation=d.id
+   ntBar.style.display='none'
+   const searchInput=document.createElement('input')
+   searchInput.type='text';searchInput.placeholder='搜索';searchInput.autocomplete='off'
+   searchInput.dataset.control='qq.search';searchInput.title='搜索会话'
+   searchInput.style.cssText='position:absolute;left:138px;top:79px;width:306px;height:38px;box-sizing:border-box;border:1px solid #3a3a3a;border-radius:19px;background:#2b2b2b;color:#eee;font-size:17px;padding:0 16px;outline:none;z-index:120;font-family:"Microsoft YaHei UI",sans-serif'
+   root.append(searchInput)
+   const groupPanel=box(1412,136,266,842,'#1b1b1b','display:none;border-left:2px solid #303030;overflow:hidden;font-family:"Microsoft YaHei UI",sans-serif;z-index:100')
+   groupPanel.dataset.control='qq.group'
+   mk(groupPanel,'position:absolute;left:16px;top:14px;right:16px;height:28px;color:#e6e6e6;font-size:21px;font-weight:600','群公告')
+   const gpAnn=mk(groupPanel,'position:absolute;left:16px;top:50px;right:16px;height:96px;overflow-y:auto;color:#c8c8c8;font-size:17px;line-height:25px;white-space:pre-wrap;overflow-wrap:anywhere')
+   gpAnn.dataset.control='qq.group.announcement'
+   mk(groupPanel,'position:absolute;left:16px;top:160px;right:16px;height:2px;background:#303030')
+   const gpMembersTitle=mk(groupPanel,'position:absolute;left:16px;top:176px;right:16px;height:26px;color:#e6e6e6;font-size:21px;font-weight:600','群聊成员')
+   const gpMembers=mk(groupPanel,'position:absolute;left:0;top:214px;right:0;bottom:0;overflow-y:auto;padding:0 12px 12px 16px;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#404040 #1b1b1b')
+   gpMembers.dataset.control='qq.group.members'
+   const memberAvatar=(mem,size)=>{
+     const face=mem.avatar||mem.face
+     if(face&&tiles[face]){
+       const [l,t,w,h]=tiles[face],k=size/w
+       const d=document.createElement('div')
+       d.style.cssText='width:'+size+'px;height:'+size+'px;border-radius:50%;flex:none;background:url("'+atlas.src+'") -'+l*k+'px -'+t*k+'px / '+1800*k+'px '+2200*k+'px no-repeat;'
+       return d
+     }
+     const palette=['#5b8fc9','#7a9e6b','#b98562','#8b6fb3','#c27a8c','#5b9aa3']
+     const s=String(mem.name||mem.id||'?')
+     const d=document.createElement('div')
+     d.style.cssText='width:'+size+'px;height:'+size+'px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:'+Math.round(size*.42)+'px;font-weight:600;background:'+palette[[...s].reduce((a,ch)=>a+ch.charCodeAt(0),0)%palette.length]
+     d.textContent=s.trim().charAt(0)||'?'
+     return d
+   }
+   const renderGroupPanel=d=>{
+     const isGroup=d&&d.kind==='group'
+     groupPanel.style.display=isGroup?'block':'none'
+     thread.style.width=isGroup?'938px':'1205px'
+     if(!isGroup)return
+     const info=groupInfo(d)
+     const ann=info.announcement!=null&&String(info.announcement).trim()?String(info.announcement):'暂无群公告'
+     gpAnn.textContent=ann
+     gpMembersTitle.textContent='群聊成员 '+info.members.length
+     gpMembers.replaceChildren()
+     info.members.forEach((mem,i)=>{
+       const row=document.createElement('div')
+       row.style.cssText='height:48px;display:flex;align-items:center;gap:10px;'
+       const av=memberAvatar(mem,32);row.append(av)
+       const nm=document.createElement('span')
+       nm.style.cssText='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:19px;color:'+(mem.online===false?'#777':'#cfcfcf')
+       nm.textContent=mem.name||mem.id||'';row.append(nm)
+       const role=roleLabel(mem,i,info.group)
+       if(role&&role!=='成员'){
+         const badge=document.createElement('span')
+         badge.textContent=role
+         badge.style.cssText='flex:none;border-radius:6px;padding:2px 8px;font-size:14px;line-height:20px;'+(role==='群主'?'background:#503426;color:#ff9438':'background:#13394d;color:#008ae2')
+         row.append(badge)
+       }
+       gpMembers.append(row)
+     })
+   }
+   const badges=new Map()
+   root.setUnread=(id,count)=>{
+     const badge=badges.get(id)
+     if(!badge)return
+     badge.style.display=count?'flex':'none'
+     badge.textContent=count>99?'99+':String(count)
+   }
+   let query=''
+   const isPinned=d=>!!(d.pinned??d.top??d.sticky??d.isTop)
+   const makeRow=(d,index)=>{
+     const row=move(box(3,3+96*index,369,90,'','border-radius:9px;cursor:pointer'),list)
+     row.dataset.conversation=d.id;row.dataset.control='chat.'+d.id
+     row.dataset.kind=d.kind||'private'
+     row.title='打开会话'
+     const badge=move(txt(315,48,'',15,'white',500,40,'border-radius:16px;background:#e64340;justify-content:center'),row)
+     badge.style.display='none'
+     badges.set(d.id,badge)
+     if(d.unread){badge.textContent=d.unread>99?'99+':String(d.unread);badge.style.display='flex'}
      move(avatar(d.avatar||'face',15,15,60),row)
-     move(txt(93,11,d.name,22,fg,400,180,crop),row)
-     const stamp=move(txt(271,16,'',16,dim,400,83,'justify-content:flex-end'),row)
-     const preview=move(txt(93,46,'',18,dim,400,253,'display:block;line-height:26px;'+crop),row)
-     const log=move(box(0,0,1205,842),thread)
-     const clock=move(txt(542,37,d.time||'',18,dim,400,119,'border-radius:17px;justify-content:center;background:#181818;height:33px'),log)
+     const title=move(txt(93,11,d.name,22,fg,400,148,crop),row)
+     const stamp=move(txt(244,16,'',16,dim,400,84,'justify-content:flex-end'),row)
+     const pin=move(txt(340,11,'📌',18,isPinned(d)?gold:dim,400,24,'justify-content:center;cursor:pointer;opacity:'+(isPinned(d)?'1':'.28')),row)
+     pin.title=isPinned(d)?'取消置顶':'置顶'
+     pin.dataset.control='chat.'+d.id+'.pin'
+     const preview=move(txt(93,46,'',18,dim,400,216,'display:block;line-height:26px;'+crop),row)
+     const log=move(box(0,0,1205,842,'','overflow-y:auto;overflow-x:hidden;width:100%;scrollbar-width:thin;scrollbar-color:#404040 #171717'),thread)
+     const content=move(box(0,0,1,1,'','position:absolute;left:0;top:0;width:100%;height:0'),log)
+     const clock=move(txt(542,12,d.time||'',18,dim,400,119,'border-radius:17px;justify-content:center;background:#181818;height:33px'),content)
+     clock.style.left='calc(50% - 60px)';clock.hidden=true;clock.style.display='none'
      const makeBubble=m=>{
-       const line=move(box(0,0,1205,0,'','display:flex;align-items:flex-start;gap:12px;padding:0 13px 0 28px;flex-direction:'+(m.mine?'row-reverse':'row')),log)
-       const icon=move(avatar(m.mine?'self':d.avatar||'face',0,0,48),line)
+       const line=move(box(0,0,1205,0,'','display:flex;align-items:flex-start;gap:12px;padding:0 13px 0 28px;flex-direction:'+(m.mine?'row-reverse':'row')+';width:100%;box-sizing:border-box;'),content)
+       const member=d.kind==='group'&&d.members?.find(v=>v.id===m.from)
+       const peer=member&&(member.avatar||dialogs.find(v=>v.id===member.id)?.avatar)
+       const icon=move(avatar(m.mine?'self':peer||d.avatar||'face',0,0,48),line)
        icon.style.cssText+=';position:relative;flex:none'
        const bubble=move(box(0,0,0,0,m.mine?'#363636':'#3b3b3b',
           'position:relative;display:flex;align-items:center;border-radius:18px;padding:12px 15px;color:#f2f2f2;font-size:21px;line-height:33px;width:fit-content;height:auto;max-width:740px'),line)
+       if(member&&!m.withdrawn){
+         line.style.paddingTop='28px'
+         icon.style.marginTop='-28px'
+         const header=mk(line,'position:absolute;top:0;'+(m.mine?'right:73px':'left:88px')+';display:flex;align-items:center;gap:6px;height:24px;white-space:nowrap;font-size:17px;color:#888')
+         const role=roleLabel(member,0,d)
+         if(role!=='成员'||member.level!=null){
+           const badge=[member.level!=null?'LV'+member.level:'',role==='成员'?'':role].filter(Boolean).join(' ')
+           mk(header,'font-size:15px;line-height:24px;padding:0 6px;border-radius:6px;'+(role==='群主'?'color:#ff9338;background:#543623':role==='管理员'?'color:#008af5;background:#14384e':'color:#aaa;background:#3b3b3b'),badge)
+         }
+         mk(header,'max-width:540px;'+crop,member.name)
+       }
        bubble.dataset.kind=m.voice?'voice':'text'
        let progress
-       if(!m.voice){
+       if(m.attachment&&window.parent.desktop?.qqMedia){
+         bubble.style.flexDirection='column'
+         if(m.attachment.type==='file'){
+           bubble.style.padding='0';bubble.style.borderRadius='12px'
+           bubble.dataset.kind='file'
+         }
+         const media=mk(bubble,'')
+         window.parent.desktop.qqMedia.render(media,m)
+       }else if(!m.voice){
          const label=document.createElement('span')
          label.style.cssText='display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0'
          label.textContent=m.text||''
          bubble.append(label)
+         if(m.withdrawn){
+           icon.style.visibility='hidden'
+           line.style.justifyContent='center'
+           bubble.style.cssText+=';background:#191919;color:#999;font-size:18px;padding:4px 14px'
+         }else if(m.mine&&m.uid&&window.parent.desktop?.qqMedia){
+           bubble.oncontextmenu=e=>{
+             e.preventDefault()
+             root.querySelector('.qq-recall')?.remove()
+             const menu=mk(root,'position:absolute;z-index:180;padding:12px 32px;background:#333;border:1px solid #555;border-radius:8px;color:white;font-size:21px;cursor:pointer','撤回')
+             const r=root.getBoundingClientRect()
+             menu.className='qq-recall';menu.dataset.control='qq.recall.'+m.uid
+             menu.style.left=Math.min(1510,(e.clientX-r.left)*W/r.width)+'px'
+             menu.style.top=Math.min(1110,(e.clientY-r.top)*H/r.height)+'px'
+             menu.onclick=event=>{event.stopPropagation();menu.remove();window.parent.desktop.apps.send('qq','recall',{uid:m.uid})}
+             document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target))menu.remove()},{once:true,capture:true})
+           }
+         }
        }else{
          bubble.style.cssText+=';gap:12px;white-space:nowrap;line-height:39px'
          const samples=m.samples||[]
@@ -212,14 +497,57 @@ window.qqPreview=async function(mode,tiles,props={}){
            head.hidden=!playing;head.style.left=100*ratio+'%'
          }
        }
-       return {m,line,h:bubble.offsetHeight+36,progress}
+       return {m,line,h:bubble.offsetHeight+36,progress,bubble}
      }
      const bubbles=(d.messages||[]).map(makeBubble)
-     return {d,row,stamp,preview,log,clock,bubbles,makeBubble}
+     return {d,row,title,stamp,preview,pin,log,content,clock,bubbles,makeBubble,_index:index,_at:-Infinity,_searchText:(d.name||'').toLowerCase(),_match:true,_pinned:isPinned(d),_stick:true,_top:0}
+   }
+   const rows=dialogs.map(makeRow)
+   const findRow=id=>rows.find(r=>r.d.id===id)
+   root.contactChanged=item=>{
+     let r=findRow(item.id)
+     if(!r){r=makeRow({id:item.id,name:item.name,messages:[]},rows.length);rows.push(r)}
+     r.d.name=item.name;r.title.textContent=item.name;r.d.archived=item.archived
+   }
+   const layoutRows=()=>{
+     const visible=rows.filter(r=>r._match&&!r.d.archived)
+     visible.sort((a,b)=>{
+       if(a._pinned!==b._pinned)return a._pinned?-1:1
+       if(a._at!==b._at)return (b._at??-Infinity)-(a._at??-Infinity)
+       return a._index-b._index
+     })
+     const show=new Set(visible)
+     for(const r of rows)if(!show.has(r))r.row.style.display='none'
+     let top=3
+     for(const r of visible){r.row.style.display='block';r.row.style.top=top+'px';top+=96}
+   }
+   const applySearch=()=>{
+     const q=query.trim().toLowerCase()
+     for(const r of rows)r._match=!q||r._searchText.includes(q)
+     layoutRows()
+   }
+   searchInput.addEventListener('input',()=>{query=searchInput.value;applySearch()})
+   searchInput.addEventListener('keydown',e=>{
+     if(e.key==='Escape'){searchInput.value='';query='';applySearch();searchInput.blur()}
    })
+   root.setSearch=text=>{searchInput.value=String(text??'');query=searchInput.value;applySearch()}
+   root.togglePin=id=>{
+     const r=findRow(id);if(!r)return
+     const next=!isPinned(r.d)
+     r.d.pinned=next
+     if('top' in r.d)r.d.top=next
+     if('sticky' in r.d)r.d.sticky=next
+     if('isTop' in r.d)r.d.isTop=next
+     r._pinned=next
+     r.pin.style.opacity=next?'1':'.28'
+     r.pin.style.color=next?gold:dim
+     r.pin.title=next?'取消置顶':'置顶'
+     layoutRows()
+   }
    // Reconcile the same message list on live input, forward playback and reverse seeks.
    root.setMessages=(id,messages)=>{
      const chat=rows.find(r=>r.d.id===id)
+     if(!chat)return
      let i=0
      while(i<messages.length&&chat.bubbles[i]&&JSON.stringify(chat.bubbles[i].m)===JSON.stringify(messages[i]))i++
      for(const old of chat.bubbles.splice(i))old.line.remove()
@@ -228,39 +556,79 @@ window.qqPreview=async function(mode,tiles,props={}){
        for(;i<messages.length;i++)chat.bubbles.push(chat.makeBubble(messages[i]))
      }
    }
+   let activeChat=null
    root.renderChat=(id,t)=>{
-     const order=[]
-     for(const {d,row,stamp,preview,log,clock,bubbles} of rows){
+     const prev=activeChat?findRow(activeChat):null
+     if(prev&&!prev.log.hidden){
+       prev._stick=prev.log.scrollHeight-prev.log.scrollTop-prev.log.clientHeight<=40
+       prev._top=prev.log.scrollTop
+     }
+     renderGroupPanel(findRow(id)?.d)
+     for(const r of rows){
+       const {d,row,stamp,preview,log,content,clock,bubbles}=r
        const active=d.id===id
        row.style.background=active?'#474747':'transparent'
        log.hidden=!active
-       if(active)heading.textContent=d.name
+       if(active)heading.textContent=d.kind==='group'?d.name+' ('+d.members.length+')':d.name
        const visible=bubbles.filter(({m})=>m.at<=t)
        const last=visible.at(-1)?.m
-       preview.textContent=(last?.voice?'[语音]':last?.text)??d.preview??''
+       let lastText=d.preview??''
+       if(last?.voice)lastText='[语音]'
+       else if(last){
+         if(d.kind==='group'&&!last.mine){
+           const sender=(d.members||[]).find(member=>member.id===last.from)
+           lastText=(sender?sender.name+'：':'')+(last.text||'')
+         }else lastText=last.text||''
+       }
+       preview.textContent=lastText
        stamp.textContent=last?.time??d.time??''
-       order.push({row,at:last?.at??-Infinity})
-       let top=110-Math.max(0,visible.reduce((sum,b)=>sum+b.h,0)-730)
-       clock.hidden=!last||top<110
-       for(const {line,h,m,progress} of bubbles){
-         line.style.display=m.at>t?'none':'flex'
-         if(m.at>t)continue
-         line.style.top=top+'px';top+=h
-         if(progress)progress(t)
+       r._at=last?.at??-Infinity
+       r._searchText=((d.name||'')+' '+lastText+' '+(stamp.textContent||'')).toLowerCase()
+       const clockText=d.time||last?.time||''
+       clock.textContent=clockText
+       const showClock=!!(last&&clockText)
+       if(active){
+         clock.hidden=!showClock;clock.style.display=showClock?'flex':'none'
+         let top=showClock?62:16
+         for(const {line,h,m,progress,bubble} of bubbles){
+           line.style.display=m.at>t?'none':'flex'
+           if(m.at>t)continue
+           line.style.top=top+'px'
+           top+=(bubble?bubble.offsetHeight+36+(line.style.paddingTop?28:0):h)
+           if(progress)progress(t)
+         }
+         content.style.height=(top+18)+'px'
+         if(r._stick!==false){
+           log.scrollTop=log.scrollHeight
+           r._top=log.scrollTop
+           r._stick=true
+         }else{
+           const max=Math.max(0,content.offsetHeight-log.clientHeight)
+           log.scrollTop=Math.min(r._top||0,max)
+         }
        }
      }
-     order.sort((a,b)=>b.at-a.at).forEach(({row},i)=>row.style.top=(3+96*i)+'px')
+     activeChat=id
+     applySearch()
    }
    root.renderChat(dialogs[0]?.id,0)
    return
  }
  if(group){
+  const info=groupInfo()
+  const gMembers=info.members
+  const total=info.fromConfig?gMembers.length:28
+  const ann=info.announcement!=null&&String(info.announcement).trim()?String(info.announcement):''
   box(end,136,2,1068,line);txt(1429,161,'群公告',22,fg);txt(1640,158,'+',26,dim)
-  box(end,218,269,2,line);txt(1429,245,'群聊成员 28',22,fg)
+  box(end,218,269,2,line);txt(1429,245,'群聊成员 '+total,22,fg)
   box(1642,253,15,15,'','border:2px solid #aaa;border-radius:50%');box(1654,267,9,2,'#aaa','transform:rotate(45deg)')
-  members.forEach((v,i)=>{
-   let y=306+i*48;pic(i===0?'self':i===1?'face':i===4?'cat':'m'+i,1429,y,30,true);txt(1470,y+1,v,19,dim)
-   if(i<3||i===4){let x=i?1606:1621;box(x,y+3,i?57:42,24,i?'#13394d':'#503426','border-radius:6px');txt(x+5,y+3,i?'管理员':'群主',15,i?'#008ae2':'#ff9438')}
+  if(ann)txt(1429,288,ann,17,'#cfcfcf',400,238,'white-space:pre-wrap;overflow:hidden')
+  gMembers.slice(0,Math.min(gMembers.length,14)).forEach((mm,i)=>{
+   let y=306+i*48
+   const face=mm.avatar||mm.face||(i===0?'self':i===1?'face':i===4?'cat':'m'+i)
+   pic(tiles[face]?face:(i===0?'self':'face'),1429,y,30,true);txt(1470,y+1,mm.name||'',19,dim,400,120,'overflow:hidden')
+   const role=roleLabel(mm,i,info.group)
+   if(role==='群主'||role==='管理员'){let x=role==='群主'?1621:1606;box(x,y+3,role==='群主'?42:57,24,role==='群主'?'#503426':'#13394d','border-radius:6px');txt(x+5,y+3,role,15,role==='群主'?'#ff9438':'#008ae2')}
   })
  }
  const center=(459+end)/2
