@@ -21,16 +21,13 @@
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
     for(let n=walker.nextNode();n;n=walker.nextNode()){
       const key=n.data.trim()
-      if(zh.has(key)&&!n.parentElement.closest('textarea,script,style,[contenteditable]'))
+      if(zh.has(key)&&!n.parentElement.closest('textarea,script,style,[contenteditable],.zf-desk'))
         n.data=n.data.replace(key,zh.get(key))
     }
   }
   function refresh(){
     if(xp){
       bind($('#start-menu-btn'),'task.start')
-      for(const [id,key] of [['sWTYkZhdpSYCmXP7z6459v','files'],['jAaXPCn3ct7ufPDM1apy5x','note'],
-                              ['8zbKRcb6rGUW9QUoMdtUHY','paint'],['2jpDfV5KSoYMArQnHgux5S','browser']])
-        bind($('[fs-id="'+id+'"]'),'desktop.'+key)
       for(const win of all('.window[program-id]')){
         const bar=$('.titlebar',win)
         if(!bar)continue
@@ -55,11 +52,6 @@
           bind($('.toolbar [data-payload="'+payload+'"]',win),id+'.'+op)
       }
       bind($('#textpad'),'note.input')
-      bind($('.dskApp [data-action=EXPLORER]'),'desktop.files')
-      for(const desktop of all('.dskApp')){
-        if(desktop.textContent.trim()==='文件资源管理器')
-          bind($('.dskIcon',desktop),'desktop.explorer')
-      }
     }
   }
   refresh()
@@ -85,5 +77,63 @@
     const note=xp?$('iframe[src*="notepad"]')?.contentWindow?.get_content?.():$('#textpad')?.value
     return {os:xp?'xp':'w11',windows,controls,note:note??null}
   }
-  window.desktop={snapshot}
+  const launchers=new Map()
+  let repaint
+  function register({id,name,icon,launch,order=1}){
+    if(!id||!name||typeof launch!=='function'||!icon||id.startsWith('item.')||id==='grid')
+      throw Error('无效的桌面入口 '+id)
+    const key='desktop.'+id
+    if(launchers.has(key))throw Error('桌面入口重复 '+key)
+    const entry={id:key,name,icon,launch,order}
+    launchers.set(key,entry)
+    repaint?.()
+    return ()=>{
+      if(launchers.get(key)!==entry)return
+      launchers.delete(key)
+      repaint?.()
+    }
+  }
+  const icons=Object.freeze({
+    register,
+    entries:()=>[...launchers.values()].sort((a,b)=>a.order-b.order),
+    onChange(fn){repaint=fn}
+  })
+  // Keep framework-owned launchers connected for their native event handlers.
+  // Only the common grid exposes interactive controls after mounting.
+  function mountIcons(grid){
+    const originals=all(xp?'#work-space [fs-id]':'.dskApp').filter(el=>el.offsetWidth)
+    const container=originals[0].parentElement
+    const surface=container.parentElement
+    const entries=[]
+    const xpIds=new Map([['sWTYkZhdpSYCmXP7z6459v','files'],['jAaXPCn3ct7ufPDM1apy5x','note'],
+      ['8zbKRcb6rGUW9QUoMdtUHY','paint'],['2jpDfV5KSoYMArQnHgux5S','browser']])
+    for(const original of originals){
+      const trigger=xp?original:$('.dskIcon',original)
+      const name=original.textContent.trim()
+      const fsId=original.getAttribute('fs-id')
+      const id=xp?xpIds.get(fsId)||'native.'+fsId:
+        name==='此电脑'?'files':name==='文件资源管理器'?'explorer':name==='回收站'?'bin':
+        trigger.dataset.control?.slice(8)||'native.'+trigger.dataset.action
+      delete trigger.dataset.control
+      const icon=document.createElement('img')
+      icon.draggable=false
+      if(xp){
+        const bg=getComputedStyle(original.firstElementChild).backgroundImage
+        icon.src=bg.slice(5,-2)
+      }else icon.src=$('img',original).src
+      entries.push({id,name,icon,launch(){
+        if(xp)trigger.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,view:window,detail:2}))
+        else trigger.click()
+      }})
+    }
+    if(xp){
+      const bin=$('[style*="RecycleBin"]',surface).parentElement
+      bin.style.display='none'
+      entries.push({id:'bin',name:'回收站'})
+    }
+    container.style.setProperty('display','none','important')
+    surface.prepend(grid)
+    return entries
+  }
+  window.desktop={snapshot,icons,mountIcons}
 })()

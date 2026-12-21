@@ -83,13 +83,6 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
       if(valid(r))paths.push(r)
     }
     mask(frame,paths)
-    // Custom desktop icons live outside the native shell's stacking context.
-    const icons=document.querySelector('.zf-desk')
-    if(icons){
-      let visible=[new DOMRect(0,0,area.width,area.height)]
-      for(const r of above)visible=visible.flatMap(part=>subtract(part,r))
-      mask(icons,visible)
-    }
     host.qqForeground?.(entries[0]?.id==='qq')
     remote?.publish(entries.find(v=>v.id==='remote')?.parts||[])
     for(const [id,btn] of buttons){

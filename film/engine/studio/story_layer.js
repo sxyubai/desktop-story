@@ -61,7 +61,6 @@ async (os)=>{
   story.taskBounds=id=>buttons.get(id)?.getBoundingClientRect()
   host.clips=createClipTransport()
   installWindows({host,story,frame,buttons,xp,bar})
-  host.shortcuts=apps.map(id=>({id,label:labels[id],icon:buttons.get(id).firstElementChild.cloneNode(true)}))
   for(const id of apps){
     const actions={launch(){
       if(host.snapshot().windows[0]?.id!==id)host.toggleWindow(id)
@@ -71,6 +70,10 @@ async (os)=>{
     if(id==='gpt')Object.assign(actions,installGPTTools(host,story,actions.launch,d))
     host.apps.register(id,{label:labels[id],actions})
   }
+  for(const id of apps)host.icons.register({
+    id,name:labels[id],icon:buttons.get(id).firstElementChild.cloneNode(true),
+    launch:()=>host.apps.send(id,'launch')
+  })
   host.compose=({target,text,py,options})=>{
     if(story.snapshot().focus!==target)throw Error('输入焦点不匹配 '+target)
     story.action({target,text,py,options})

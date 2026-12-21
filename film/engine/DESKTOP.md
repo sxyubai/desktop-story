@@ -306,6 +306,23 @@ foreach ($case in 'qq_check','remote_check','qq_group_check','qq_ui_check','qq_f
 }
 ```
 
+## 桌面图标
+
+每台电脑在原生桌面内挂载一个图标网格。[桌面桥接](studio/desktop_bridge.js) 读取系统入口，隐藏原框架的图标容器，保留 React 和 Svelte 的启动事件。系统入口与[应用快捷方式](studio/story_layer.js) 共用注册表。[资源管理器](studio/explorer.js) 读取注册表和 ZenFS 桌面目录，统一渲染、排列、选中和分派操作。桌面文件仍由磁盘订阅更新。窗口按原生层级覆盖图标。XP 回收站随网格换列。
+
+给已经注册 launch 动作的应用添加入口时，可传入独立的 img 或 svg 节点。注册会立即刷新桌面，返回的函数可注销该入口。应用入口的右键菜单提供打开，回收站额外提供清空，文件操作由文件类型决定。
+
+```js
+const unregister = desktop.icons.register({
+  id: 'reader', name: '阅读器', icon: readerIcon,
+  launch: () => desktop.apps.send('reader', 'launch')
+})
+```
+
+上例生成录制目标 `desktop.reader`。id 在同一台电脑上必须唯一，grid 和 item. 前缀分别留给网格和磁盘条目。
+
+运行 `python -X utf8 film/tools/desktop_icons_check.py`。结合 explorer_check.py 和 drag_check.py 验收两个系统、两种分辨率、系统入口和应用启动、文件增删、右键菜单以及窗口覆盖后点击和拖放。保留现有 desktop.* 录制目标。
+
 ## 系统拖放
 
 每台虚拟电脑各有一个 [desktop.drag](studio/drag.js)。脚本和手动操作共用指针捕获、命中检测、高亮与取消。先露出来源和接收区域，再拖动。Esc 取消。跨机文件传递仍用 QQ 或显式 transfer。

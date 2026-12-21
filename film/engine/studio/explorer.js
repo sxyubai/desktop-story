@@ -77,6 +77,7 @@
     dialog(v.name+' 属性',body)
   }
   function openItem(v,view){
+    if(v.launch)return v.launch()
     if(v.original)return properties(v)
     if(v.dir)return view===desktopView?launch(v.path):view.go(v.path)
     return host.apps.open({path:v.path})
@@ -106,6 +107,7 @@
   const labels={desktop:'桌面',music:'音乐',open:'打开',new:'新建文件夹',txt:'新建文本文档',copy:'复制',cut:'剪切',paste:'粘贴',
     rename:'重命名',delete:'删除',undo:'还原',purge:'永久删除',empty:'清空回收站',properties:'属性',refresh:'刷新',sort:'排序',view:'查看'}
   function commands(view,v){
+    if(v?.launch)return v.id==='desktop.bin'?['open','empty']:['open']
     if(v?.original)return ['undo','purge','properties']
     if(v)return v.drive?['open','properties']:['open','cut','copy','rename','delete','properties']
     return view.path===BIN?['empty','refresh']:view.path===PC?['refresh']:['paste','new','txt','refresh']
@@ -155,24 +157,19 @@
   }
   const views=new Map()
   const desktopView={path:desk,root:node('div','zf-desk '+style)}
-  document.body.append(desktopView.root)
-  const shortcuts=new Map()
-  for(const {id,label,icon} of host.shortcuts){
-    const tile=node('div','zf-item zf-shortcut')
-    tile.dataset.control='desktop.'+id
-    tile.tabIndex=0
-    tile.title=label
-    tile.setAttribute('role','button')
-    tile.append(icon,node('span','zf-label',label))
-    tile.onmousedown=()=>{desktopView.select(null);tile.focus()}
-    tile.ondblclick=()=>host.apps.send(id,'launch')
-    tile.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat)tile.ondblclick()}
-    desktopView.root.append(tile)
-    shortcuts.set(id,tile)
+  const native=host.mountIcons(desktopView.root)
+  const openExplorer=native.find(v=>v.id==='files').launch
+  for(const entry of native){
+    if(entry.id==='bin'){
+      entry.icon=image('bin')
+      entry.launch=()=>launch(BIN)
+    }
+    if(entry.id==='files'||entry.id==='explorer')entry.launch=()=>launch(PC)
+    host.icons.register({...entry,order:entry.id==='files'||(!xp&&entry.id==='bin')?0:2})
   }
   function folderTarget(el,key,path,background=false){
     host.drag.target(el,key,{
-      hit:node=>!background||!node.closest('.window,.floatTab,[fs-id],.dskApp,.taskbar,.tsbar,[data-control],#studioMusic,#studioRemote'),
+      hit:node=>!background||!node.closest('.window,.floatTab,.taskbar,.tsbar,[data-control],#studioMusic,#studioRemote'),
       accept(data,event){
         const dest=path()
         if(data.kind!=='file'||dest===PC||dest===BIN||fs.exists(join(dest,data.name)))return false
@@ -208,8 +205,7 @@
       const selected=view.selected?.id
       view.selected=null
       view.items.clear()
-      if(view===desktopView)grid.querySelectorAll(':scope > .zf-item:not(.zf-shortcut)').forEach(item=>item.remove())
-      else grid.replaceChildren()
+      grid.replaceChildren()
       const details=view.details&&p!==PC
       grid.classList.toggle('zf-details',details)
       grid.classList.toggle('zf-drives',p===PC)
@@ -220,20 +216,23 @@
       }
       if(p===PC)grid.append(node('div','zf-group',xp?'硬盘驱动器':'设备和驱动器 ('+list.length+')'))
       if(!match.length&&view!==desktopView)grid.append(node('div','zf-empty',view.query?'没有匹配的项目。':'此文件夹为空。'))
-      for(const v of match){
+      for(const v of background?[...host.icons.entries(),...match]:match){
         const item=node('div','zf-item')
-        item.tabIndex=-1
-        item.dataset.control=(view===desktopView?'desktop.item.':'files.item.')+(v.drive?v.path[0]:v.name)
-        item.title=v.name+(v.dir?'':'\n'+size(v.size)+'\n修改时间: '+date(v.modified))
-        item.append(image(kind(v)),node('span','zf-label',v.name))
+        item.tabIndex=background?0:-1
+        item.dataset.control=v.launch?v.id:(background?'desktop.item.':'files.item.')+(v.drive?v.path[0]:v.name)
+        item.title=v.name+(v.dir||v.launch?'':'\n'+size(v.size)+'\n修改时间: '+date(v.modified))
+        if(background)item.setAttribute('role','button')
+        const icon=v.id==='desktop.bin'?image(fs.trash().length?'full':'bin'):v.icon||image(kind(v))
+        item.append(icon,node('span','zf-label',v.name))
         if(details)item.append(node('span','',date(v.modified)),node('span','',type(v)),node('span','',v.dir?'':size(v.size)))
-        if(p!==BIN){
+        if(p!==BIN&&!v.launch){
           if(v.dir)folderTarget(item,item.dataset.control,()=>v.path)
           else host.drag.file(item,()=>host.apps.reference(v),{movable:true})
         }
         item.onmousedown=e=>{if(e.target!==editor)view.select(v)}
         item.ondblclick=()=>attempt(()=>openItem(v,view))
-        item.oncontextmenu=e=>context(e,view,v)
+        item.oncontextmenu=e=>{view.select(v);context(e,view,v)}
+        if(background)item.onfocus=()=>view.select(v)
         grid.append(item)
         view.items.set(v.id,item)
         if(selected===v.id){view.selected=v;item.classList.add('zf-selected')}
@@ -244,25 +243,14 @@
     view.render()
   }
   function arrange(){
-    const native=all(xp?'#desktop [fs-id]':'.dskApp').filter(el=>el.offsetWidth)
     const dx=xp?86:90,dy=xp?84:90
     const rows=Math.max(1,Math.floor((innerHeight-(xp?34:52))/dy))
-    const first=xp?1:2
-    const tiles=[...native.slice(0,first),...shortcuts.values(),...native.slice(first),...desktopView.items.values()]
-    tiles.forEach((item,i)=>{
-      const custom=item.classList.contains('zf-item')
-      Object.assign(item.style,{position:custom?'absolute':'fixed',margin:'0',
-        left:(Math.floor(i/rows)*dx+4)+'px',top:((i%rows)*dy+6)+'px',
+    let i=0
+    for(const item of desktopView.items.values()){
+      Object.assign(item.style,{left:(Math.floor(i/rows)*dx+4)+'px',top:((i%rows)*dy+6)+'px',
         width:(dx-8)+'px',height:(dy-4)+'px'})
-    })
-  }
-  function binIcon(){
-    const full=fs.trash().length>0
-    const icon=xp?$('[style*="RecycleBin"]', $('#desktop')||document):$('.dskApp img[src*="/bin"]')
-    if(!icon)return
-    ;(xp?icon.parentElement:icon.closest('.dskApp')).dataset.control='desktop.bin'
-    if(xp)icon.style.backgroundImage='url('+url(full?'full':'bin')+')'
-    else icon.src=url(full?'full':'bin')
+      i++
+    }
   }
   function navigate(view,path,item){
     view.go(path)
@@ -279,9 +267,7 @@
       return
     }
     pending={path,item}
-    const trigger=$('[data-control="desktop.files"]')
-    if(!xp)trigger.click()
-    else trigger.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,view:window,detail:2}))
+    openExplorer()
     scan()
   }
   function attach(win){
@@ -400,12 +386,11 @@
     }
   }
   setup(desktopView,desktopView.root)
+  host.icons.onChange(desktopView.render)
   addEventListener('resize',arrange)
-  binIcon()
   new MutationObserver(scan).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-hide','data-max','data-app']})
   scan()
   fs.subscribe(()=>{
-    binIcon()
     desktopView.render()
     for(const view of views.values()){
       if(view.dirId){
@@ -420,28 +405,13 @@
     if(!menu?.contains(e.target))dismiss()
     if(!e.target.closest('.zf-pane,.zf-desk,.zf-menu,.zf-dialog')){
       active=null
-      if(e.target.closest(xp?'#desktop':'.desktop')&&!e.target.closest('.window,.floatTab,[fs-id],.dskApp,[data-control]'))
+      if(e.target.closest(xp?'#desktop':'.desktop')&&!e.target.closest('.window,.floatTab,[data-control]'))
         desktopView.select(null)
-    }
-  },true)
-  // React reuses the hidden Explorer window after closing the bin.
-  if(!xp)addEventListener('click',e=>{
-    if(e.isTrusted&&e.target.closest('[data-control="desktop.files"],[data-control="desktop.explorer"]')){
-      pending={path:PC}
-      scan()
-    }
-  },true)
-  addEventListener('dblclick',e=>{
-    if(e.target.closest('[data-control="desktop.bin"]')){
-      e.stopImmediatePropagation();e.preventDefault();launch(BIN)
     }
   },true)
   addEventListener('contextmenu',e=>{
     if(e.target.closest('.zf-pane,.zf-desk,.zf-menu,.zf-dialog'))return
-    if(e.target.closest('[data-control="desktop.bin"]')){
-      context(e,{path:BIN,render:binIcon},null,['empty']);return
-    }
-    if(e.target.closest('.window,.floatTab,[fs-id],.dskApp,.taskbar,[data-control],#studioMusic,#studioRemote'))return
+    if(e.target.closest('.window,.floatTab,.taskbar,[data-control],#studioMusic,#studioRemote'))return
     if(e.target.closest(xp?'#desktop':'.desktop'))context(e,desktopView,null)
   },true)
   addEventListener('keydown',e=>{

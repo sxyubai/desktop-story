@@ -17,7 +17,7 @@
 | 后续修改要保留的行为 | 实现与复查入口 |
 | --- | --- |
 | 新增应用放桌面，双击启动。任务栏按钮随窗口打开而出现，最小化保留，关闭后移除 | [应用入口](film/engine/studio/story_layer.js) · [窗口与任务栏](film/engine/studio/windows.js)。还原动画从实际按钮位置开始，首帧要露在工作区内，避免 QQ 卡在任务栏附近 |
-| 系统图标、应用快捷方式和桌面文件共用网格，高度不足时换列 | [排列逻辑](film/engine/studio/explorer.js) · [图标样式](film/engine/studio/explorer.css)。增加入口时同步更新专项检查中的快捷方式数量，当前 Win11 为 6 个，XP 为 2 个 |
+| 系统图标和应用共用注册表，与虚拟磁盘文件一起渲染。XP 回收站也按网格排列 | [注册与验收](film/engine/DESKTOP.md#桌面图标) · [渲染逻辑](film/engine/studio/explorer.js) · [图标样式](film/engine/studio/explorer.css)。桌面位于原生工作区，窗口管理器无需额外裁剪图标。专项检查按注册表核对数量 |
 | Win11 使用 QQNT 客户端透明图，XP 使用旧工程经典企鹅 | [图标来源](film/site/assets/logos/SOURCES.md)。XP 图标的原始发行版本未核实。避免复用带蓝底的 `xp_task_qq.png` |
 | 拼音输入至少显示 5 个不同候选词，保留脚本首选项和原有顺序。XP 用全拼，现代输入法可简拼 | [共享词表](film/site/ime-preview/candidates.js)先查拼音，再按首字母补足。新台词优先在脚本里给出合适的同音候选。对照 [XP](film/out/studio/icons/xp-ime.png)、[QQNT](film/out/studio/icons/w11-ime.png) 和 [GPT](film/out/studio/icons/gpt-ime.png) |
 
@@ -73,6 +73,10 @@ QQ 内保留原生风格的文件卡，不添加 GPT 快捷链接。[拍摄脚�
 - wmkit 已接入跨层排序与播放器测试窗。ZenFS 已接入 Studio，见[双系统磁盘检查](film/tools/disk_check.py)。两套资源管理器已共用 ZenFS 接口并按电脑隔离，APlayer 已接入两套皮肤，手动和自动录制均支持播放器、QQ 语音和 GPT 播放音轨，不采集宿主系统声音、麦克风或键鼠声。
 
 ## 接下来做什么
+
+桌面图标已统一。下一项引擎候选是系统剪贴板，复用拖放的文件引用和接收规则。正片仍暂停。
+
+后续制作事项
 
 1. 另存测试混音，保留原测试基准。爸爸和“老许，关了”要能听出是两个人，广播用连续分轨跨过停唱点。先盲听再决定是否用“广播还在”，不能凭峰值断言剪辑。
 2. 资源管理器拖入 GPT 已跑通。按[桌面录制修改方案](作品/陨星之茫/报平安/制作/第01-03集_桌面录制修改方案.md)用真实封面验证妈妈文件夹与空白末曲同框，复核拖入后的构图。不要把试排里爸爸账号发文件当成剧情来历。
