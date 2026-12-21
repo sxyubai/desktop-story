@@ -7,13 +7,13 @@ ROOT = FILM.parent / "references/clone/win32-run-clone/build/client"
 ORIGIN = "https://xp.xgram.invalid"
 
 
-def mount(ctx, *, isolated=True):
+def mount(ctx, *, isolated=True, origin=ORIGIN):
     if not (ROOT / "_app/immutable/pages/xp/desktop.svelte-c1e872ea.js").is_file():
         raise FileNotFoundError("需要 win32.run 9ca31a7 的本地 build/client")
 
     def serve(route):
         url = urlsplit(route.request.url)
-        if (url.scheme, url.netloc) != ("https", "xp.xgram.invalid"):
+        if (url.scheme, url.netloc) != ("https", urlsplit(origin).netloc):
             return route.abort()
         path = unquote(url.path).lstrip("/")
         if not path:
@@ -42,8 +42,8 @@ def mount(ctx, *, isolated=True):
                       mimetypes.guess_type(file.name)[0] or "application/octet-stream")
     if isolated:
         ctx.route("**/*", lambda route: route.abort())
-    ctx.route(ORIGIN + "/**", serve)
-    return ORIGIN + "/"
+    ctx.route(origin + "/**", serve)
+    return origin + "/"
 
 
 def ready(page):

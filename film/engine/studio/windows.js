@@ -20,6 +20,8 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
   if(remote)managed.set('remote',remote.el)
   const nativeSelector='.window[program-id],.floatTab[data-hide]'
   const ids=new WeakMap()
+  const pinned=new Set()
+  let focused
   let serial=0,previous=new Set(),oldTop='',entries=[],pending=0
   function nativeId(el){
     if(!ids.has(el))ids.set(el,'shell:'+ ++serial)
@@ -66,6 +68,8 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
     }
     const order=state.order
     entries=list.sort((a,b)=>order.indexOf(b.id)-order.indexOf(a.id))
+    focused=entries[0]?.id
+    if(pinned.size)entries.sort((a,b)=>Number(pinned.has(b.id))-Number(pinned.has(a.id)))
     const above=[],paths=[],area=viewport()
     for(const win of entries){
       const r=win.r=rect(win.el)
@@ -83,11 +87,12 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
       if(valid(r))paths.push(r)
     }
     mask(frame,paths)
-    host.qqForeground?.(entries[0]?.id==='qq')
+    host.qqForeground?.(focused==='qq')
+    host.wechatForeground?.(focused==='wechat')
     remote?.publish(entries.find(v=>v.id==='remote')?.parts||[])
     for(const [id,btn] of buttons){
       btn.hidden=managed.has(id)?!state.windows.some(win=>win.id===id):windows[id].closed
-      btn.classList.toggle('on',id===entries[0]?.id)
+      btn.classList.toggle('on',id===focused)
     }
   }
   function schedule(){
@@ -121,7 +126,7 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
     const key=e.target.closest('[data-control]')?.dataset.control
     if(!key?.startsWith('task.'))return
     const win=entries.find(v=>v.kind==='shell'&&v.app===key.slice(5))
-    if(win&&win!==entries[0]){
+    if(win&&win.id!==focused){
       if(win===entries.find(v=>v.kind==='shell')){
         e.stopImmediatePropagation();e.preventDefault()
       }
@@ -134,10 +139,10 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
     if(managed.has(id)){
       const music=wm.serialize().windows.find(v=>v.id===id)
       if(!music)wm.open(id==='remote'?remote.initial(viewport()):configs.get(id)?.initial||{id,x:70,y:125,width:440,height:290,minSize:{width:356,height:220}})
-      else if(entries[0]?.id===id)wm.minimize(id)
+      else if(focused===id)wm.minimize(id)
       else wm.focus(id)
     }else{
-      story.action({target:entries[0]?.id===id?id+'.min':id+'.front'})
+      story.action({target:focused===id?id+'.min':id+'.front'})
       sync()
       if(previous.has(id))wm.focus(id)
     }
@@ -188,7 +193,14 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
       else focus(id)
     },
     maximize(id){wm.toggleMaximize(id);sync()},
-    front:()=>entries[0]?.id,
+    front:()=>focused,
+    pin(id,value){
+      if(!managed.has(id))throw Error('未知窗口 '+id)
+      if(value)pinned.add(id)
+      else pinned.delete(id)
+      sync()
+    },
+    pinned:id=>pinned.has(id),
     close(id){
       if(!managed.has(id))return
       configs.get(id)?.close?.()
@@ -221,7 +233,7 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
     sync()
     const native=nativeSnapshot(),s=story.snapshot()
     const windows=entries.map(({app,id,r,parts},i)=>({app,id,z:entries.length-i,
-      box:[r.x,r.y,r.width,r.height].map(Math.round),focused:i===0,
+      box:[r.x,r.y,r.width,r.height].map(Math.round),focused:id===focused,
       visibleArea:Math.round(parts.reduce((sum,p)=>sum+p.width*p.height,0))}))
     const controls=[...d.querySelectorAll('[data-app] [data-control]')].filter(el=>{
       const r=rect(el),x=r.x+r.width/2,y=r.y+r.height/2

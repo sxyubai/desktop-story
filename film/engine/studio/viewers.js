@@ -127,7 +127,7 @@
     })
     const exit=button('video.exit','退出全屏',fullscreen)
     exit.className='exit-full';v.body.append(exit)
-    
+
     v.tool('play','播放',play);v.tool('pause','暂停',pause);v.tool('full','全屏',fullscreen)
     v.display=f=>{
       const video=media=node('video')

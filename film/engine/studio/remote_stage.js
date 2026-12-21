@@ -2,7 +2,45 @@
 (()=>{
   let view=null
   const last=new Map()
+  let sharing=false,lastShare='',generation=0
+  const endpoints=['w11','xp']
+  function send(name,data){
+    const frame=systems.get(name)
+    frame?.contentWindow.postMessage(data,new URL(frame.src).origin)
+  }
+  function share(){
+    const active=sharing&&studio.remote&&endpoints.every(n=>(studio.phases.get(n)||'desktop')==='desktop')
+    const remoteShare=active?studio.remote:null
+    const key=JSON.stringify(remoteShare)
+    if(key===lastShare)return
+    lastShare=key
+    if(!active)generation++
+    for(const n of endpoints)send(n,{remoteShare,guest:n==='xp'})
+  }
+  studio.sharing=()=>!!(sharing&&studio.remote&&lastShare!=='null')
+  studio.shareRemote=value=>{
+    if(value&&!studio.remote)throw Error('请先显示远程桌面')
+    sharing=!!value;share()
+  }
+  studio.deliverCross=(to,{packet,epoch})=>{
+    if(studio.sharing()&&epoch===generation)send(to,{cross:packet})
+  }
+  function bytes(items){return items?.reduce((s,e)=>s+(e.bytes?.length||bytes(e.children)),0)||0}
+  addEventListener('message',e=>{
+    const from=studio.sender?.(e)
+    if(!endpoints.includes(from))return
+    if(from==='w11'&&typeof e.data?.shareRemote==='boolean'){
+      if(!e.data.shareRemote||studio.remote)studio.shareRemote(e.data.shareRemote)
+    }
+    const packet=e.data?.cross
+    if(!packet||!studio.sharing())return
+    const to=from==='w11'?'xp':'w11'
+    if(['query','reply'].includes(packet.op))send(to,{cross:packet})
+    else if(['copy','drop'].includes(packet.op))
+      studio.send(from,to,{crossTransfer:{packet,epoch:generation}},bytes(packet.data.entries))
+  })
   function notify(){
+    share()
     for(const [name,frame] of systems){
       const qqVisible=studio.active===name||(name==='xp'&&!!studio.remote)
       if(studio.ready&&last.get(name)!==qqVisible){
@@ -15,7 +53,7 @@
     const guest=systems.get('xp')
     studio.remote=null
     if(!guest)return notify()
-    if(studio.active!=='w11'||!view||!view.parts.length){
+    if((studio.phases?.get('w11')||'desktop')!=='desktop'||studio.active!=='w11'||!view||!view.parts.length){
       notify()
       guest.removeAttribute('style')
       if(studio.active==='w11'&&document.activeElement===guest)systems.get('w11').focus()
@@ -39,6 +77,7 @@
     if(e.source===host?.contentWindow&&host&&e.origin===new URL(host.src).origin&&
         Object.hasOwn(e.data||{},'guestView')){
       view=e.data.guestView
+      if(!view)sharing=false
       studio.project()
     }
   })

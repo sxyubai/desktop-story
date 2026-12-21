@@ -18,20 +18,26 @@
       'position:absolute;inset:0;z-index:500;background:#0004;display:grid;place-items:center':
       'padding:0;border:none;margin:auto;background:transparent;max-width:96vw;overflow:visible')
     shade.dataset.picker=scope
+    if(!xp){
+      shade.dataset.scheme=host.theme?.current()||'dark'
+      const styles=doc.createElement('style')
+      styles.textContent='[data-picker][data-scheme=light]{--dialog:#f4f4f4;--text:#171717;--head:#eee;--base:white;--selected:#cce8ff;--error:#a00000;color-scheme:light}'
+      shade.append(styles)
+    }
     shade.onclick=e=>e.stopPropagation()
     shade.onpointerdown=e=>e.stopPropagation()
     const panel=make(shade,'section','display:flex;flex-direction:column;width:37em;max-width:98%;max-height:98%;box-shadow:0 12px 48px #0006;text-align:left;overflow:hidden;box-sizing:border-box;'+
       (xp?'background:#ece9d8;color:#111;border:4px solid #065ce3;border-radius:7px 7px 0 0;font:24px Tahoma,SimSun':
-        'background:#242424;color:#eee;border:1px solid #646464;border-radius:12px;font:22px Microsoft YaHei UI'))
+        'background:var(--dialog,#242424);color:var(--text,#eee);border:1px solid #8888;border-radius:12px;font:22px Microsoft YaHei UI'))
     if(!embedded){panel.style.fontSize='14px';panel.style.maxWidth='94vw';panel.style.maxHeight='88vh'}
-    panel.style.fontSize=embedded?'clamp(15px,1.9vw,23px)':'14px'
+    panel.style.fontSize=embedded&&doc!==document?'clamp(15px,1.9vw,23px)':'14px'
     const head=make(panel,'div','padding:.55em .85em;display:flex;justify-content:space-between;align-items:center;'+
-      (xp?'background:linear-gradient(#398aff,#0050e5);color:white;font-weight:bold':'background:#303030'),title||(save?'另存为':folder?'选择文件夹':'打开'))
+      (xp?'background:linear-gradient(#398aff,#0050e5);color:white;font-weight:bold':'background:var(--head,#303030)'),title||(save?'另存为':folder?'选择文件夹':'打开'))
     const tools=make(panel,'div','display:flex;gap:.35em;padding:.65em .8em;align-items:center')
-    const list=make(panel,'div','margin:0 .8em;overflow:auto;flex:1 1 13em;min-height:5em;border:1px solid #8887;background:'+(xp?'white':'#181818'))
+    const list=make(panel,'div','margin:0 .8em;overflow:auto;flex:1 1 13em;min-height:5em;border:1px solid #8887;background:'+(xp?'white':'var(--base,#181818)'))
     const footer=make(panel,'div','display:flex;gap:.45em;align-items:center;padding:.65em .8em')
     const status=make(footer,'div','flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis')
-    function run(fn){try{return fn()}catch(e){status.textContent=e.message;status.title=e.message;status.style.color=xp?'#b02000':'#ffb79e'}}
+    function run(fn){try{return fn()}catch(e){status.textContent=e.message;status.title=e.message;status.style.color=xp?'#b02000':'var(--error,#ffb79e)'}}
     function button(parent,key,label,fn){
       const b=make(parent,'button','font:inherit;color:inherit;border:1px solid #8888;border-radius:4px;background:transparent;padding:.3em .65em;cursor:pointer;white-space:nowrap',label)
       b.type='button';b.dataset.control=scope+'.'+key
@@ -39,7 +45,7 @@
       return b
     }
     function field(parent,key){
-      const b=make(parent,'input','font:inherit;color:inherit;min-width:0;flex:1;padding:.32em .45em;border:1px solid #8888;background:'+(xp?'white':'#141414'))
+      const b=make(parent,'input','font:inherit;color:inherit;min-width:0;flex:1;padding:.32em .45em;border:1px solid #8888;background:'+(xp?'white':'var(--base,#141414)'))
       b.dataset.control=scope+'.'+key
       return b
     }
@@ -56,7 +62,7 @@
     }
     function paint(){
       status.style.color=''
-      for(const [id,b] of rows)b.style.background=selected.has(id)?xp?'#bbd9ff':'#324e6a':'transparent'
+      for(const [id,b] of rows)b.style.background=selected.has(id)?xp?'#bbd9ff':'var(--selected,#324e6a)':'transparent'
       status.textContent=selected.size>1?'已选择 '+selected.size+' 个文件':selected.size?[...selected.values()][0].name:folder?dir||'请选择文件夹':''
       status.title=status.textContent
     }
@@ -114,7 +120,7 @@
       nameBox=field(row,'name');nameBox.value=filename
       nameBox.oninput=()=>{overwrite=null;paint()}
     }
-    const ok=button(footer,scope==='qq.pick'?'send':'ok',confirm||(save?'保存':folder?'选择':'打开'),finish)
+    const ok=button(footer,confirm==='发送'?'send':'ok',confirm||(save?'保存':folder?'选择':'打开'),finish)
     if(!xp){ok.style.background='#96d5ff';ok.style.color='#111'}
     button(footer,'cancel','取消',abort)
     shade.oncancel=e=>{e.preventDefault();abort()}

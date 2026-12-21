@@ -174,7 +174,7 @@
     if(op==='refresh')return view.render()
     if(op==='properties')return properties(v)
     if(op==='rename')return rename(view,v)
-    if(op==='paste')return fs.paste(view.path)
+    if(op==='paste')return host.clipboard.pasteAt(view.path)
     if(op==='undo'||op==='restoreAll')return fs.batch('undelete',op==='undo'?ids:fs.trash().map(f=>f.id))
     if(op==='copy'||op==='cut')return host.clipboard.write(host.transfer.files(group),op==='cut')
     if(op==='purge'||op==='empty'||op==='delete'){
@@ -202,7 +202,7 @@
     host.menu.open(e,ops.map(op=>({
       id:op,control:'files.menu.'+op,label:labels[op],hint:hints[op],
       checked:op==='auto'||op==='snap'?layout[op]:undefined,
-      disabled:op==='paste'?!fs.clipboard():['restoreAll','empty'].includes(op)&&!fs.trash().length,
+      disabled:op==='paste'?!host.clipboard.hasFiles():['restoreAll','empty'].includes(op)&&!fs.trash().length,
       icon:icons[op]?image(op):null,run:()=>attempt(()=>execute(view,op,v))
     })),view===desktopView?'desktop':'files',{view,item:v,selection:view.selection.selected()})
   }
@@ -223,6 +223,7 @@
   }
   function folderTarget(el,key,path,background=false){
     host.drag.target(el,key,{
+      directory:()=>[PC,BIN].includes(path())?null:path(),
       hit:node=>!background||!node.closest('.window,.floatTab,.taskbar,.tsbar,[data-control],#studioMusic,#studioRemote'),
       accept(data,event){
         if(background&&data.icons&&event.type!=='paste')return !layout.auto&&'place'

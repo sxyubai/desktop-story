@@ -1,0 +1,23 @@
+body[data-theme=light]{
+  & :is(.sys-window,.sys-task,.sys-pop,.sys-center,.sys-activity){
+    --bg:#fff;--raised:#f3f3f3;--ink:#181818;--line:#0002;--accent:#005fb8;--hover:#0000000d;--sub:#5d5d5d;
+    border-color:#0003;
+  }
+  & .sys-window>header button:last-child:hover{color:white}
+  & .sys-center,& .sys-activity{background:#fafafaf7}
+  & .sys-bell{color:#222}
+  & .story-task:hover,& .story-task.on{background:#ffffffa3!important}
+  & .story-task.on{box-shadow:inset 0 -2px #146fbc}
+  & .zf-pane,& .zf-menu,& .zf-dialog{background:#fff;color:#181818;border-color:#d4d4d4}
+  & .zf-pane .zf-tools,& .zf-pane .zf-count,& .zf-dialog .zf-head,& .zf-dialog .zf-foot{background:#f3f3f3}
+  & .zf-pane .zf-side{border-color:#ddd}
+  & .zf-pane .zf-group{color:#0067aa;border-color:#dedede}
+  & .zf-pane .zf-columns,& .zf-pane .zf-empty{color:#606060}
+  & :is(.zf-pane,.zf-menu,.zf-dialog) input{background:#fff;color:#171717;border-color:#c6c6c6}
+  & :is(.zf-pane,.zf-menu,.zf-dialog) button:hover,& .zf-grid .zf-item:hover,& .zf-pane .zf-here{background:#0001}
+  & .zf-grid .zf-item.zf-selected{background:#cce8ff}
+  & .zf-menu{background:#f9f9f9}
+  & .zf-dialog button{color:#222}
+  & .sys-window[data-app=photo] .view-stage{background:#e4e4e4}
+  & .sys-window[data-app=photo] .view-empty{color:#565656}
+}

@@ -2,7 +2,7 @@
 (()=>{
   const host=window.desktop, fs=host.files, xp=!!document.querySelector('#work-space')
   const listeners=new Set(),providers=new Map(),documents=new WeakSet()
-  let text=null,menu=null,focusBefore
+  let incoming=null,text=null,menu=null,focusBefore
   function notice(message){
     if(host.notifications)return host.notifications.push({title:'系统',message})
     const n=document.createElement('div')
@@ -18,6 +18,7 @@
       name:single?items[0].name:items.length+' 个项目',movable}
   }
   function resolve(data){
+    if(data?.entries)return data.entries.map(e=>({...e,dir:e.dir||!!e.children}))
     if(!['file','files','folder'].includes(data?.kind))return []
     return (data.refs||[data.ref]).map(ref=>host.apps.lookup({ref}))
   }
@@ -28,6 +29,7 @@
     }catch{return false}
   }
   function read(){
+    if(incoming)return incoming
     if(text!==null)return {kind:'text',text}
     const clip=fs.clipboard()
     if(!clip)return null
@@ -37,8 +39,9 @@
   function write(data,cut=false){
     if(data.kind==='text'){
       if(typeof data.text!=='string')throw Error('剪贴板需要文本')
-      text=data.text
+      incoming=null;text=data.text
       fs.clearClipboard()
+      host.cross?.publish(read())
     }else{
       const items=resolve(data)
       if(!items.length)throw Error('不支持此剪贴板格式')
@@ -47,17 +50,26 @@
   }
   fs.subscribe(({op})=>{
     if(!['restore','stage','copy','cut','paste','clearClipboard','batch','delete','undelete','purge'].includes(op))return
-    if(['restore','stage','copy','cut'].includes(op))text=null
+    if(['restore','stage','copy','cut'].includes(op)){text=null;incoming=null}
+    if(['stage','copy','cut'].includes(op))host.cross?.publish(read())
     for(const fn of listeners)fn()
   })
-  function clear(){text=null;fs.clearClipboard()}
+  function clear(){incoming=null;text=null;fs.clearClipboard()}
+  function receive(data){
+    incoming=data;text=null;fs.clearClipboard()
+  }
+  function pasteAt(path){
+    if(incoming?.entries)return fs.importFiles(path,incoming.entries)
+    return fs.paste(path)
+  }
+  function hasFiles(){return !!(incoming?.entries||fs.clipboard())}
   host.transfer=Object.freeze({files,resolve,accepts})
-  host.clipboard=Object.freeze({read,write,clear,subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)}})
+  host.clipboard=Object.freeze({read,write,clear,receive,pasteAt,hasFiles,disconnect(){if(incoming)clear()},subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)}})
   host.apps.register('clipboard',{label:'剪贴板',actions:{
     text:({text})=>write({kind:'text',text}),
     copy:({paths,cut})=>write(files(paths.map(p=>fs.stat(p))),cut),
-    paste:({path})=>fs.paste(path),clear,
-    state:()=>read()
+    paste:({path})=>pasteAt(path),clear,
+    state:()=>incoming?.entries?{kind:incoming.kind,names:incoming.entries.map(e=>e.name)}:read()
   }})
   function close(restore=false){
     if(!menu)return

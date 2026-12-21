@@ -64,7 +64,7 @@ async (os)=>{
   installWindows({host,story,frame,buttons,xp,bar})
   for(const id of apps){
     const actions={launch(){
-      if(host.snapshot().windows[0]?.id!==id)host.toggleWindow(id)
+      if(!host.snapshot().windows.some(win=>win.id===id&&win.focused))host.toggleWindow(id)
     }}
     if(id==='music')continue // The player registers its file and transport actions during installation.
     if(id==='qq')Object.assign(actions,installQQ(host,story,actions.launch,d))

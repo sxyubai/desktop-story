@@ -7,13 +7,13 @@ ROOT = Path(__file__).resolve().parents[2] / "references/clone/win11-clone-cn/bu
 ORIGIN = "https://win11.xgram.invalid"
 
 
-def mount(ctx, *, isolated=True):
+def mount(ctx, *, isolated=True, origin=ORIGIN):
     if not (ROOT / "index.html").is_file():
         raise FileNotFoundError(ROOT / "index.html")
 
     def serve(route):
         url = urlsplit(route.request.url)
-        if (url.scheme, url.netloc) != ("https", "win11.xgram.invalid"):
+        if (url.scheme, url.netloc) != ("https", urlsplit(origin).netloc):
             return route.abort()
         path = (ROOT / (unquote(url.path).lstrip("/") or "index.html")).resolve()
         if not path.is_relative_to(ROOT.resolve()) or not path.is_file():
@@ -24,7 +24,7 @@ def mount(ctx, *, isolated=True):
 
     if isolated:
         ctx.route("**/*", lambda route: route.abort())
-    ctx.route(ORIGIN + "/**", serve)
+    ctx.route(origin + "/**", serve)
     ctx.add_init_script("""
       if(location.origin==='https://win11.xgram.invalid'){
         localStorage.setItem('locked','false')
@@ -36,8 +36,8 @@ def mount(ctx, *, isolated=True):
         localStorage.setItem('taskbar',JSON.stringify(['文件资源管理器','Microsoft Edge','设置','记事本']))
         localStorage.setItem('pinned',JSON.stringify(['Microsoft Edge','设置','文件资源管理器','记事本','计算器','终端','任务管理器','邮件','相机']))
       }
-    """)
-    return ORIGIN + "/"
+    """.replace(ORIGIN,origin))
+    return origin + "/"
 
 
 def ready(page):

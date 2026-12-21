@@ -31,7 +31,7 @@ window.studio={
     active.focus()
   },
   title(){
-    document.title=(this.status||'')+'星茫桌面引擎 · '+(this.active==='xp'?'XP':'Win11')+
+    document.title=(this.status||'')+'星茫桌面引擎 · '+({xp:'XP',w11:'Win11'}[this.active]||this.active)+
       '  |  F9 切换系统'+(this.interactive?' · F10 '+(window.__recording?'停止录制':'开始录制'):'')
   },
   recording(on,status){
@@ -43,7 +43,10 @@ window.studio={
   },
   key(key){
     if(!this.ready)return
-    if(key==='F9'&&systems.size===2)this.select(this.active==='xp'?'w11':'xp')
+    if(key==='F9'&&systems.size>1){
+      const names=[...systems.keys()]
+      this.select(names[(names.indexOf(this.active)+1)%names.length])
+    }
     if(key!=='F10')return
     if(this.interactive){
       if(!this.busy){

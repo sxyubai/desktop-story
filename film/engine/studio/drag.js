@@ -11,12 +11,34 @@
     const el=node.closest('[data-drop-zone]')
     const zone=targets.get(el)
     if(!zone||!data)return false
+    if(data.entries)return importAt(el,data)
     const event={type:'paste',shiftKey:data.movable}
     const effect=zone.accept(data,event)
     if(!effect)throw Error('此处无法粘贴')
     zone.drop(data,effect,event)
     if(effect==='move'&&data.movable)host.clipboard.clear()
     return true
+  }
+  function importAt(el,data){
+    const zone=targets.get(el)
+    if(!zone)throw Error('无法放置到此处')
+    if(zone.directory){
+      const path=zone.directory()
+      if(!path)throw Error('请选择可写的目录')
+      host.files.importFiles(path,data.entries)
+    }else{
+      const event={type:'paste',shiftKey:false}
+      if(!zone.accept(data,event))throw Error('此处不支持所选文件')
+      const items=host.cross.cache(data.entries)
+      zone.drop(host.transfer.files(items),'copy',event)
+    }
+    return true
+  }
+  function remoteTarget(x,y,data,drop=false){
+    const el=hit(x,y),zone=targets.get(el)
+    if(!zone||(zone.directory?!zone.directory():!zone.accept(data,{type:'paste'})))return
+    if(drop)importAt(el,data)
+    return el.dataset.dropZone
   }
   function hit(x,y){
     let node=document.elementFromPoint(x,y)
@@ -56,6 +78,23 @@
       a.badge.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;background:#f8fbffed;color:#182238;border:1px solid #83b0df;border-radius:4px;padding:4px 8px;font:13px Microsoft YaHei UI;max-width:210px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis'
       document.body.append(a.badge)
     }
+    const foreign=host.cross?.point(e.clientX,e.clientY,a.data)
+    if(foreign){
+      if(a.over)highlight(a.over,false)
+      a.over=null
+      if(a.foreign?.x!==foreign.x||a.foreign?.y!==foreign.y){
+        a.foreign=foreign
+        host.cross.query(foreign,a.data,key=>{
+          if(active===a&&a.foreign===foreign){
+            a.foreign.key=key
+            a.badge.textContent=(key?'+ ':'⊘ ')+a.data.name
+          }
+        })
+      }
+      Object.assign(a.badge.style,{left:e.clientX+12+'px',top:e.clientY+15+'px'})
+      return
+    }
+    a.foreign=null
     const el=hit(e.clientX,e.clientY)
     let effect
     try{effect=el&&targets.get(el).accept(a.data,e)}catch{effect=false}
@@ -69,6 +108,7 @@
     a.el.style.cursor=effect==='move'?'move':effect?'copy':'no-drop'
   }
   function preview(){
+    if(active?.foreign?.key)return {target:active.foreign.key,effect:'copy'}
     return active?.over?{target:active.over.dataset.dropZone,effect:active.effect}:null
   }
   function finish(e){
@@ -84,6 +124,12 @@
     a.el.style.cursor=a.cursor
     if(a.el.hasPointerCapture(a.id))a.el.releasePointerCapture(a.id)
     result=null
+    if(released&&a.foreign&&a.el.isConnected){
+      try{
+        host.cross.drop(a.foreign,a.data,(target,error)=>{result=target?{target,effect:'copy'}:{error:error||'远程目标不可用'}})
+      }catch(e){host.menu.notice(e.message);result={error:e.message}}
+      return
+    }
     if(!released||!a.over?.isConnected||!a.el.isConnected)return
     try{
       host.transfer.resolve(a.data)
@@ -148,7 +194,7 @@
     doc.defaultView.addEventListener('blur',()=>{if(!document.hasFocus())finish()})
   }
   listen(document)
-  host.drag=Object.freeze({source,file,target,point,paste,preview,cancel:finish,result:()=>result,
+  host.drag=Object.freeze({source,file,target,point,paste,remoteTarget,preview,cancel:finish,result:()=>result,
     mount(frame){stage=frame;docs.push(frame.contentDocument);listen(frame.contentDocument);host.menu.attach(frame.contentDocument)}
   })
 })()

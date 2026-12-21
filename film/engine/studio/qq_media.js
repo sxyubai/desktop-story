@@ -1,62 +1,7 @@
-// The sender snapshots bytes once. Only descriptors enter chat history or action logs.
 window.installQQMedia=(host,story,mailbox,d,launch)=>{
-  const disk=host.files,clips=host.clips,xp=story.qqDefaults.seconds
-  const entries=new Map()
-  const record=id=>{
-    const entry=entries.get(id)
-    if(!entry)throw Error('附件不可用')
-    return entry
-  }
-  function send(data,voice){
-    const file=host.apps.lookup(data)
-    if(file.dir)throw Error('请选择单个文件')
-    const bytes=disk.read(file.path)
-    const id=crypto.randomUUID()
-    const a={id,name:file.name,size:bytes.length,modified:file.modified,type:voice?'voice':'file'}
-    if(voice)Object.assign(a,inspectPCM(bytes,40))
-    entries.set(id,{a,bytes,status:'sent',ref:host.apps.reference(file)})
-    try{
-      const uid=mailbox().send((voice?'[语音] ':'[文件] ')+a.name,a)
-      return {uid,id}
-    }catch(e){entries.delete(id);throw e}
-  }
-  function receive(packet,body,visible){
-    const a=packet.attachment
-    if(!a.id||entries.has(a.id)||!(body instanceof Uint8Array)||body.length!==a.size||
-      typeof a.name!=='string'||/[\\/:]/.test(a.name)||!['file','voice'].includes(a.type))return
-    const entry={a,bytes:body,status:'pending'}
-    entries.set(a.id,entry)
-    try{
-      if(!mailbox().receive(packet,visible))entries.delete(a.id)
-    }catch(e){entries.delete(a.id);throw e}
-  }
-  function accept({id,path}){
-    const entry=record(id)
-    if(entry.status!=='pending')throw Error('此文件已处理')
-    if(!path&&!xp){
-      const dir=disk.desktop.replace(/Desktop$/,'Downloads')
-      if(!disk.exists(dir))disk.mkdir(dir)
-      path=dir+'/'+entry.a.name
-    }
-    const dest=path||disk.desktop+'\\'+entry.a.name
-    if(disk.exists(dest))throw Error('同名文件已存在，请更换保存位置')
-    const file=disk.write(dest,entry.bytes,{modified:entry.a.modified})
-    entry.ref=host.apps.reference(file)
-    entry.status='saved'
-    host.notifications?.push({id,app:'files',verb:'reveal',data:{ref:entry.ref},title:'已接收文件',message:file.name,progress:100,silent:true})
-    entry.refresh?.()
-    return file.path
-  }
-  function reject({id}){
-    const entry=record(id)
-    if(entry.status!=='pending')throw Error('此文件已处理')
-    entry.status='rejected';entry.bytes=null;entry.refresh?.()
-  }
-  function local(id){
-    const entry=record(id)
-    if(!entry.ref)throw Error('尚未接收文件')
-    return {ref:entry.ref}
-  }
+  const clips=host.clips,xp=story.qqDefaults.seconds
+  const media=createChatFiles(host,mailbox,xp,'qq')
+  const {record,local,accept,reject,choose}=media
   function render(node,m){
     const a=m.attachment,entry=record(a.id),doc=node.ownerDocument
     node.replaceChildren()
@@ -72,6 +17,24 @@ window.installQQMedia=(host,story,mailbox,d,launch)=>{
     }
     const body=add(node,'div','','font-size:inherit;line-height:1.5;max-width:100%;white-space:normal')
     const notice=add(node,'div','','font-size:.85em;color:'+(xp?'#bd2727':'#ffba97'))
+    if(a.type==='image'&&entry.bytes){
+      const img=add(body,'img','','display:block;max-width:335px;max-height:265px;object-fit:contain;cursor:pointer')
+      img.alt=a.name;img.draggable=false;img.dataset.control='qq.image.'+m.uid
+      const url=URL.createObjectURL(new Blob([entry.bytes]))
+      img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url
+      const save=button(body,'accept','',()=>{
+        if(entry.ref)host.apps.open(local(a.id))
+        else accept({id:a.id})
+      })
+      entry.refresh=()=>{
+        save.textContent=entry.ref?'查看原图':'保存图片'
+        save.dataset.control='qq.'+(entry.ref?'file':'accept')+'.'+m.uid
+      }
+      entry.refresh()
+      host.drag.file(img,()=>entry.ref)
+      img.onclick=()=>save.click()
+      return
+    }
     if(a.type==='voice'&&!xp){
       const row=button(body,'voice','',()=>clips.play(a.id,entry.bytes,paint))
       row.style.cssText+=';display:flex;align-items:center;gap:13px;line-height:39px'
@@ -170,35 +133,51 @@ window.installQQMedia=(host,story,mailbox,d,launch)=>{
     accept:data=>host.transfer.accepts(data)&&!root.querySelector('[data-picker]')&&'copy',
     drop(data){launch();choose(root,false,host.transfer.resolve(data))}
   })
-  function choose(root,voice=false,initial=[]){
-    const recipient=mailbox().snapshot().selected
-    host.picker.show({root,scope:'qq.pick',title:voice?'发送语音':'发送文件',confirm:'发送',
-      multiple:!voice,initial,accept:f=>!voice||/\.wav$/i.test(f.name),
-      submit(files){
-        if(mailbox().snapshot().selected!==recipient)throw Error('会话已切换，请重新选择文件')
-        for(const file of files)send({ref:host.apps.reference(file)},voice)
-      }
-    })
-  }
-  host.qqMedia={render,choose}
-  return {
-    save:()=>[...entries].map(([id,{a,status,ref,bytes}])=>({id,a,status,ref,content:bytes?.toBase64()})),
-    load(records){
-      for(const e of entries.values())clearTimeout(e.timer)
-      entries.clear()
-      for(const {id,a,status,ref,content} of records){
-        const bytes=content===undefined?null:Uint8Array.fromBase64(content)
-        if(id!==a.id||status!=='rejected'&&bytes?.length!==a.size)throw Error('QQ 附件记录无效')
-        entries.set(id,{a,status,ref,bytes})
-      }
-    },
-    receive,outgoing:p=>p.attachment?record(p.attachment.id).bytes:null,
-    actions:{
-      sendFile:data=>send(data,false),sendVoice:data=>send(data,true),accept,reject,
-      openFile:({id})=>host.apps.open(local(id)),
-      reveal:({id})=>host.apps.send('files','reveal',local(id)),
-      media:({id})=>{const e=record(id);return {status:e.status,path:e.ref?disk.pathOf(e.ref.id):null}},
-      clip:clips.state
+  function tools(type){
+    root.querySelector('[data-chat-tools]')?.remove()
+    const layer=d.createElement('section')
+    layer.dataset.chatTools=type
+    layer.style.cssText='position:absolute;bottom:19%;left:30%;z-index:190;box-sizing:border-box;width:57%;max-height:65%;padding:24px;border-radius:12px;box-shadow:0 5px 26px #0004;overflow:auto;font:24px/1.65 Microsoft YaHei UI;'+(xp?'background:white;color:black;border:2px solid #68a2e2':'background:#303030;color:#eee;border:1px solid #ffffff26')
+    root.append(layer)
+    const close=()=>{layer.remove();d.removeEventListener('pointerdown',outside,true)}
+    const outside=e=>{if(!layer.contains(e.target))close()}
+    d.addEventListener('pointerdown',outside,true)
+    const action=(key,text,fn)=>{
+      const b=d.createElement('button')
+      b.textContent=text;b.dataset.control='qq.'+key
+      b.style.cssText='font:inherit;background:transparent;color:inherit;border:0;cursor:pointer;padding:6px 12px'
+      b.onclick=e=>{e.stopPropagation();fn()};layer.append(b);return b
     }
+    action('toolsClose','×',close).style.float='right'
+    if(type==='emoji'){
+      for(const [i,emoji] of Array.from('😊😅😂🤔😴🥺😡😭🥰😳😮🙃👍👏🙏🤝👋🌹🎉🍵').entries()){
+        action('emoji.'+i,emoji,()=>{
+          const box=mailbox(),s=box.snapshot()
+          box.draft(s.dialogs.find(c=>c.id===s.selected).draft+emoji)
+          close();input.click()
+        }).style.fontSize='44px'
+      }
+    }else{
+      const search=d.createElement('input'),result=d.createElement('div')
+      search.placeholder='查找聊天记录';search.dataset.control='qq.historySearch'
+      search.style.cssText='width:76%;padding:10px 20px;background:#8882;color:inherit;border:0;border-radius:8px;font:inherit'
+      layer.append(search,result)
+      const s=mailbox().snapshot(),chat=s.dialogs.find(c=>c.id===s.selected)
+      search.oninput=()=>{
+        result.replaceChildren()
+        for(const m of chat.messages.slice().reverse()){
+          if(!m.text?.toLowerCase().includes(search.value.toLowerCase()))continue
+          const row=d.createElement('div')
+          row.style.cssText='padding:12px 2px;border-bottom:1px solid #8885;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text'
+          row.textContent=[m.time,m.mine?s.name:chat.members?.find(c=>c.id===m.from)?.name||chat.name,m.text].join('  ')
+          result.append(row)
+        }
+        if(!result.childElementCount)result.textContent='没有找到聊天记录'
+      }
+      search.oninput();search.focus()
+    }
+    layer.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')close()}
   }
+  host.qqMedia={render,choose,tools}
+  return media
 }

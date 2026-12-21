@@ -1,0 +1,278 @@
+[
+  {
+    "system": "w11"
+  },
+  {
+    "wechatAccounts": {
+      "w11": {
+        "id": "man",
+        "name": "许满",
+        "avatar": 0,
+        "selected": "yao",
+        "contacts": [
+          {
+            "id": "yao",
+            "name": "林遥（小满）",
+            "avatar": 1,
+            "rank": 8,
+            "messages": [
+              {
+                "time": "15:12",
+                "text": "这是哪天拍的？"
+              },
+              {
+                "mine": true,
+                "text": "去年夏天，我去找找原图。"
+              },
+              {
+                "text": "[表情] 小鱼干",
+                "sticker": "cat"
+              },
+              {
+                "time": "15:57",
+                "text": "那天我在门口等你～"
+              },
+              {
+                "mine": true,
+                "text": "刚翻到那组照片了"
+              },
+              {
+                "text": "是小猫呀～"
+              },
+              {
+                "text": "镜头感真好"
+              },
+              {
+                "text": "还有海边那几张吗"
+              }
+            ]
+          },
+          {
+            "id": "pei",
+            "name": "小海星",
+            "avatar": 2,
+            "rank": 3,
+            "pinned": true,
+            "badge": "AI"
+          },
+          {
+            "id": "service",
+            "name": "服务号",
+            "avatar": "service",
+            "dot": true,
+            "unread": 1,
+            "rank": 5,
+            "messages": [
+              {
+                "time": "17:43",
+                "text": "周末活动：[贴图] 城市漫步…"
+              }
+            ]
+          },
+          {
+            "id": "channels",
+            "name": "公众号",
+            "avatar": "channels",
+            "dot": true,
+            "unread": 1,
+            "rank": 6,
+            "messages": [
+              {
+                "time": "17:41",
+                "text": "[4条] 好天气，一起出门去拍照"
+              }
+            ]
+          },
+          {
+            "id": "yu",
+            "name": "阿屿",
+            "avatar": 6,
+            "rank": 7,
+            "messages": [
+              {
+                "time": "17:40",
+                "text": "朋友验证已经通过，可以聊天了"
+              }
+            ]
+          },
+          {
+            "id": "mail",
+            "name": "邮箱提醒",
+            "avatar": "mail",
+            "rank": 9,
+            "messages": [
+              {
+                "time": "15:13",
+                "text": "新邮件：照片已整理完毕"
+              }
+            ]
+          },
+          {
+            "id": "helper",
+            "name": "文件传输助手",
+            "avatar": "helper",
+            "rank": 10
+          },
+          {
+            "id": "chen",
+            "name": "陈川",
+            "avatar": 8,
+            "rank": 11,
+            "messages": [
+              {
+                "text": "明天见！",
+                "time": "周五"
+              }
+            ]
+          }
+        ],
+        "groups": [
+          {
+            "id": "friends",
+            "name": "周末出游",
+            "members": [
+              {
+                "id": "man",
+                "name": "许满",
+                "avatar": 0
+              },
+              {
+                "id": "chen",
+                "name": "陈川",
+                "avatar": 8
+              }
+            ],
+            "pinned": true,
+            "rank": 1,
+            "messages": [
+              {
+                "from": "chen",
+                "text": "https://travel.example/album/trip",
+                "time": "17:08"
+              }
+            ]
+          },
+          {
+            "id": "house",
+            "name": "小院子",
+            "members": [
+              {
+                "id": "man",
+                "name": "许满",
+                "avatar": 0
+              },
+              {
+                "id": "chen",
+                "name": "陈川",
+                "avatar": 8
+              },
+              {
+                "id": "pei",
+                "name": "小海星",
+                "avatar": 2
+              },
+              {
+                "id": "yao",
+                "name": "林遥（小满）",
+                "avatar": 1
+              },
+              {
+                "id": "yu",
+                "name": "阿屿",
+                "avatar": 6
+              },
+              {
+                "id": "hua",
+                "name": "小花",
+                "avatar": 7
+              },
+              {
+                "id": "shan",
+                "name": "山野",
+                "avatar": 3
+              },
+              {
+                "id": "dou",
+                "name": "豆包",
+                "avatar": 5
+              }
+            ],
+            "pinned": true,
+            "muted": true,
+            "rank": 2,
+            "messages": [
+              {
+                "from": "chen",
+                "text": "“陈川” 撤回了一条消息",
+                "time": "星期六"
+              }
+            ]
+          },
+          {
+            "id": "club",
+            "name": "周末摄影小组",
+            "members": [
+              {
+                "id": "man",
+                "name": "许满",
+                "avatar": 0
+              },
+              {
+                "id": "chen",
+                "name": "陈川",
+                "avatar": 8
+              },
+              {
+                "id": "yao",
+                "name": "林遥（小满）",
+                "avatar": 1
+              },
+              {
+                "id": "pei",
+                "name": "小海星",
+                "avatar": 2
+              },
+              {
+                "id": "shan",
+                "name": "山野",
+                "avatar": 3
+              },
+              {
+                "id": "hua",
+                "name": "小花",
+                "avatar": 7
+              },
+              {
+                "id": "dou",
+                "name": "豆包",
+                "avatar": 5
+              },
+              {
+                "id": "yu",
+                "name": "阿屿",
+                "avatar": 6
+              },
+              {
+                "id": "q",
+                "avatar": 4,
+                "name": "乔"
+              }
+            ],
+            "muted": true,
+            "rank": 4,
+            "messages": [
+              {
+                "from": "yao",
+                "text": "这周去海边拍日落吧，周六有空吗",
+                "time": "17:50"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "app": "wechat"
+  }
+]

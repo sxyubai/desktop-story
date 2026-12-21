@@ -183,5 +183,6 @@
     select:({id})=>select(id),closeTab:({id})=>close(id),back:()=>step(-1),forward:()=>step(1),
     bookmark,download:({index=0})=>download(index),state
   }})
+  addEventListener('networkchange',render)
   render()
 })()

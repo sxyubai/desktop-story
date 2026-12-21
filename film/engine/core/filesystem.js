@@ -194,6 +194,33 @@ window.createStoryDisk = ({machineId, paths, assets={}, clock=()=>new Date().toI
     }
   }
   const mutations={
+    importFiles(path,entries){
+      const root=folder(resolve(path)),done=[],names=new Set()
+      check(Array.isArray(entries)&&entries.length,'未选择项目')
+      const planned=entries.map(entry=>{
+        check(typeof entry.name==='string'&&!/[\\/]/.test(entry.name),'无效名称')
+        const dest=destination(resolve(external(root).replace(/\\$/,'')+'/'+entry.name))
+        check(!names.has(key(dest)),'目标中有重复文件名')
+        names.add(key(dest))
+        return {entry,dest}
+      })
+      function add(dest,item){
+        const dir=Array.isArray(item.children)
+        check(dir||item.bytes instanceof Uint8Array,'需要文件字节')
+        const value=create(dest,dir,item.bytes,{modified:item.modified,created:item.created,size:item.size})
+        for(const child of item.children||[]){
+          check(typeof child.name==='string'&&!/[\\/]/.test(child.name),'无效名称')
+          add(resolve(external(dest)+'/'+child.name),child)
+        }
+        return info(value)
+      }
+      try{
+        return planned.map(({dest,entry})=>{done.push(dest);return add(dest,entry)})
+      }catch(e){
+        for(const dest of done)if(lookup(dest))remove(dest)
+        throw e
+      }
+    },
     mkdir(path,data){return info(create(destination(resolve(path)),true,'',data))},
     write(path,content,data={}){
       const p=resolve(path),item=lookup(p)

@@ -1,12 +1,12 @@
-// One synchronous mailbox per virtual QQ account. Network transport is injected by Studio.
-window.createQQMailbox=({profile,clock,sendPacket,changed})=>{
+// One synchronous mailbox per virtual chat account. Network transport is injected by Studio.
+window.createQQMailbox=window.createChatMailbox=({profile,clock,sendPacket,changed,label='QQ'})=>{
   const {id,name}=profile
   const contacts=profile.contacts??[],groups=profile.groups??[]
-  if(!Array.isArray(contacts)||!Array.isArray(groups))throw Error('无效的 QQ 配置')
+  if(!Array.isArray(contacts)||!Array.isArray(groups))throw Error('无效的 '+label+' 配置')
   const keys=[id,...contacts.map(c=>c.id),...groups.map(g=>g.id)]
   if(keys.some(key=>typeof key!=='string'||!/^[a-zA-Z0-9_-]+$/.test(key)||key==='__proto__')||
-     new Set(keys).size!==keys.length)throw Error('无效的 QQ 会话 ID')
-  if(!contacts.length&&!groups.length)throw Error('QQ 账号至少需要一个会话')
+     new Set(keys).size!==keys.length)throw Error('无效的 '+label+' 会话 ID')
+  if(!contacts.length&&!groups.length)throw Error(label+' 账号至少需要一个会话')
   for(const group of groups){
     if(!group||typeof group.name!=='string'||!group.name.trim()||!Array.isArray(group.members)||
        !group.members.length||
@@ -14,22 +14,23 @@ window.createQQMailbox=({profile,clock,sendPacket,changed})=>{
          !/^[a-zA-Z0-9_-]+$/.test(member.id)||member.id==='__proto__'||
          typeof member.name!=='string'||!member.name.trim())||
        new Set(group.members.map(member=>member.id)).size!==group.members.length||
-       !group.members.some(member=>member.id===id))throw Error('无效的 QQ 群成员')
+       !group.members.some(member=>member.id===id))throw Error('无效的 '+label+' 群成员')
   }
   const chats=new Map(), seen=new Set(), queue=[]
   let sequence=0,order=0,online=true
   for(const contact of contacts){
     const messages=structuredClone(contact.messages||[]).filter(m=>(m.at??0)<=0).map(m=>({at:0,...m}))
-    chats.set(contact.id,{id:contact.id,name:contact.name,messages,draft:'',unread:0})
+    chats.set(contact.id,{id:contact.id,name:contact.name,messages,draft:'',unread:contact.unread||0})
   }
   for(const group of groups){
     const messages=structuredClone(group.messages||[]).filter(m=>(m.at??0)<=0).map(m=>({at:0,...m}))
-    chats.set(group.id,{id:group.id,name:group.name,kind:'group',members:structuredClone(group.members),messages,draft:'',unread:0})
+    chats.set(group.id,{id:group.id,name:group.name,kind:'group',members:structuredClone(group.members),messages,draft:'',unread:group.unread||0})
   }
   let selected=contacts.length?contacts[0].id:groups[0].id
+  if(profile.selected!==undefined)selected=chat(profile.selected).id
   function chat(key=selected){
     const value=chats.get(key)
-    if(!value)throw Error('未知 QQ 会话 '+key)
+    if(!value)throw Error('未知 '+label+' 会话 '+key)
     return value
   }
   function packetChat(packet){
@@ -55,22 +56,22 @@ window.createQQMailbox=({profile,clock,sendPacket,changed})=>{
     if(!mine&&!(visible&&selected===item.id))item.unread++
   }
   function receive(packet,visible){
-    if(!packet||typeof packet!=='object')throw Error('无效 QQ 消息')
+    if(!packet||typeof packet!=='object')throw Error('无效 '+label+' 消息')
     const isGroup=packet.groupId!==undefined
     let item
     if(isGroup){
       if(typeof packet.groupId!=='string'||packet.to!==packet.groupId||!chats.has(packet.groupId))
-        throw Error('未知 QQ 群 '+packet.groupId)
+        throw Error('未知 '+label+' 群 '+packet.groupId)
       item=chats.get(packet.groupId)
       if(item.kind!=='group'||typeof packet.from!=='string'||
-         !item.members.some(member=>member.id===packet.from))throw Error('无效 QQ 群成员')
+         !item.members.some(member=>member.id===packet.from))throw Error('无效 '+label+' 群成员')
     }else{
       if(typeof packet.from!=='string'||!chats.has(packet.from)||chats.get(packet.from).kind==='group')
-        throw Error('未知 QQ 会话 '+packet.from)
+        throw Error('未知 '+label+' 会话 '+packet.from)
       item=chats.get(packet.from)
     }
     if(packet.to!==(isGroup?packet.groupId:id)||typeof packet.text!=='string'||
-       !packet.text.trim()||!packet.uid)throw Error('无效 QQ 消息')
+       !packet.text.trim()||!packet.uid)throw Error('无效 '+label+' 消息')
     const key=dedupKey(isGroup?packet.groupId:packet.from,packet)
     if(seen.has(key))return false
     seen.add(key)
@@ -84,7 +85,7 @@ window.createQQMailbox=({profile,clock,sendPacket,changed})=>{
     save:()=>structuredClone({...snapshot(),queue,seen:[...seen],order,sequence}),
     load(data){
       if(data.id!==id||!data.dialogs.some(d=>d.id===data.selected)||!Array.isArray(data.queue)||
-        !data.dialogs.every(d=>Array.isArray(d.messages)&&typeof d.draft==='string'))throw Error('QQ 存档与账号不匹配')
+        !data.dialogs.every(d=>Array.isArray(d.messages)&&typeof d.draft==='string'))throw Error(label+' 存档与账号不匹配')
       const copy=structuredClone(data)
       chats.clear();seen.clear()
       for(const item of copy.dialogs)chats.set(item.id,item)
@@ -122,7 +123,7 @@ window.createQQMailbox=({profile,clock,sendPacket,changed})=>{
       publish()
     },
     recall(uid){
-      if(!online)throw Error('QQ 已离线')
+      if(!online)throw Error(label+' 已离线')
       const item=chat()
       if(!withdraw(item,id,uid))throw Error('只能撤回自己发送的文字消息')
       const packet={from:id,to:item.id,text:'撤回',uid:id+'-'+ ++sequence,recall:uid}
@@ -131,7 +132,7 @@ window.createQQMailbox=({profile,clock,sendPacket,changed})=>{
     },
     send(text=chat().draft,attachment){
       if(typeof text!=='string'||!text.trim())return false
-      if(!online)throw Error('QQ 已离线')
+      if(!online)throw Error(label+' 已离线')
       const item=chat()
       if(item.archived)throw Error('联系人已删除')
       const packet={from:id,to:item.id,text:text.trim(),uid:id+'-'+ ++sequence}

@@ -13,6 +13,13 @@ window.qqPreview=async function(mode,tiles,props={}){
    b.title=voice?'发送语音':'发送文件'
    b.onclick=e=>{e.stopPropagation();window.parent.desktop?.qqMedia?.choose(root,voice)}
  }
+ function chatTool(x,y,w,h,type){
+   if(!location.search.includes('shell='))return
+   const b=box(x,y,w,h,'','cursor:pointer;z-index:9')
+   b.dataset.control='qq.'+type
+   b.title=type==='emoji'?'表情':'聊天记录'
+   b.onclick=e=>{e.stopPropagation();window.parent.desktop?.qqMedia?.tools(type)}
+ }
  const root=document.createElement('div');root.id='qq-proof'
  document.querySelector('#camera').append(root)
  root.style.cssText=`position:absolute;left:${panel?1430:Math.round((1920-W*scale)/2)}px;top:${Math.round((1018-H*scale)/2)}px;width:${W}px;height:${H}px;transform-origin:0 0;transform:scale(${scale});z-index:800;overflow:hidden;border-radius:${nt?12:legacy08?10:panel?14:25}px;box-shadow:0 14px 38px #00112866;font-family:"Microsoft YaHei UI",sans-serif`
@@ -247,6 +254,7 @@ window.qqPreview=async function(mode,tiles,props={}){
   })
   box(left+3,bar,right-left-6,tab?76:64,pale,'border-bottom:2px solid #86acd0')
   pic(tab?'tabedit':'edit',left+11,bar+4)
+  if(!tab){chatTool(left+95,bar+2,61,60,'emoji');chatTool(29,1090,238,62,'history')}
   if(tab)txt(785,793,'聊天记录',32,'#002d51')
   txt(left+13,bar+(tab?80:73),props.draft??(group||tab?'':'别去'),tab?34:41,'black',500).style.width='max-content'
   root.lastChild.dataset.role='composition-anchor'
@@ -316,6 +324,7 @@ window.qqPreview=async function(mode,tiles,props={}){
  }
  pic(group?'gheader':'header',1334,79)
  box(459,134,1222,2,line);box(459,979,end-459,2,line)
+ chatTool(483,993,43,43,'emoji');chatTool(end-70,993,45,43,'history')
  picker(592,993,42,43);picker(822,993,39,43,true)
  pic(group?'gtools':'tools',485,996);pic('clock',end-66,998);pic('send',end-175,1134)
  const ntBar=box(end-13,group?721:629,11,group?257:349,'#404040','border-radius:6px')

@@ -1,0 +1,160 @@
+/* WeChat desktop at 100%. A 150% display renders the 822 × 648 window at 1233 × 972. */
+.sys-window[data-app=wechat]{
+  --wx-frame:#29292b;--wx-rail:#929294;--wx-panel:#2e2e30;--wx-pinned:#3b3b3d;--wx-field:#454547;
+  --wx-chat:#1f1f21;--wx-fg:#e5e5e7;--wx-dim:#818186;--wx-muted:#a5a5a7;--wx-hover:#ffffff0d;
+  --wx-in:#303032;--wx-out:#33d28e;--wx-focus:#0aab70;--wx-green:#00a367;
+  --wx-line:#ffffff0c;--wx-input:#363638;--wx-send:#29292b;--wx-scroll:#636365;
+  background:var(--wx-frame);color:var(--wx-fg);font:14px/1.45 "Microsoft YaHei UI",sans-serif;
+  &.sys-modern{
+    border:0;border-radius:7px;
+    &>header{height:31px;background:var(--wx-frame);justify-content:flex-end;color:var(--wx-rail)}
+    &>header>span,&>header>svg{display:none}
+    &>header>button{display:grid;place-items:center;padding:0;width:44px;height:100%}
+    &>header>button svg{margin:0;width:14px;height:14px}
+    &>header>button[aria-pressed=true]{color:var(--wx-green)}
+    &>main{margin-right:4px;margin-bottom:4px}
+    &>i{background:none}
+  }
+  & svg{display:block;pointer-events:none;flex:none;width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  & [data-glyph=members]{stroke-width:3.5}
+  & .wx-layout{
+    display:flex;flex:1;min-height:0;position:relative;text-align:left;overflow:hidden;color:var(--wx-fg);
+    & button{padding:0;display:grid;place-items:center;outline-offset:-2px;position:relative}
+    & button:hover{background:var(--wx-hover)}
+    & [hidden]{display:none!important}
+    & input,& textarea{background:none;outline:none;border:none;color:inherit;caret-color:var(--wx-green)}
+    & ::placeholder{color:var(--wx-dim)}
+    & small,& time{color:var(--wx-dim);font-weight:400}
+    & .wx-spacer{flex:1}
+    & ::-webkit-scrollbar{width:8px}
+    & ::-webkit-scrollbar-thumb{border-radius:5px;background:var(--wx-scroll)}
+    & ::-webkit-scrollbar-track{background:none}
+  }
+  & .wx-tile{display:block;height:100%;width:100%;background-image:url('/story/site/assets/avatars/chat-atlas.png');background-size:303% 303%}
+  & .wx-face{
+    height:36px;width:36px;border-radius:6px;overflow:hidden;flex:none;background:var(--wx-field);display:grid;place-items:center;color:white;
+    & img{width:100%;height:100%;object-fit:cover}
+    &[data-kind]{background:#1389ee}
+    &[data-kind=helper]{background:#06b968}
+    &[data-kind=service]{background:#0eb1ff}
+    &[data-kind=mail]{background:#2982dd}
+    & svg{width:23px;height:23px;fill:white;stroke:none}
+    & [data-glyph=mail]{stroke:#2982dd;stroke-width:1.5}
+    & [data-glyph=helper]{fill:none;stroke:white}
+    &.wx-group{grid-template-columns:repeat(var(--tiles),1fr);gap:1px;padding:1px;align-content:center;background:#dcdcdc}
+    & .wx-face{width:100%;height:auto;aspect-ratio:1;border-radius:2px}
+  }
+  & .wx-rail{
+    width:60px;flex:none;display:flex;flex-direction:column;align-items:center;padding:10px 0 13px;gap:12px;color:var(--wx-rail);
+    & .wx-face{margin-bottom:4px}
+    & button{width:36px;height:36px}
+    & svg{width:22px;height:22px}
+    & .active{color:var(--wx-green)}
+    & .active [data-glyph=chat]{fill:currentColor;stroke-width:1}
+    & button:hover{color:var(--wx-fg)}
+    & .wx-dot:after{content:"";position:absolute;right:3px;top:2px;width:9px;height:9px;border-radius:50%;background:#fa5151}
+  }
+  & .wx-side{display:flex;flex-direction:column;background:var(--wx-panel);width:240px;min-width:0;flex:none;border-top-left-radius:6px}
+  & .wx-search{
+    height:48px;flex:none;display:flex;align-items:center;gap:9px;position:relative;padding:0 14px;background:var(--wx-pinned);
+    & > svg{position:absolute;left:19px;width:15px;height:15px;color:var(--wx-dim)}
+    & input{height:26px;width:100%;padding:2px 5px 2px 26px;font-size:12px;background:var(--wx-field);border-radius:6px}
+    & input:focus{box-shadow:inset 0 0 0 1px var(--wx-green)}
+    & button{color:var(--wx-muted);height:26px;width:26px;flex:none}
+  }
+  & .wx-list{
+    min-height:0;overflow-y:auto;scrollbar-width:none;
+    & p{color:var(--wx-dim);text-align:center;font-size:12px}
+    & button{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:21px 19px;align-items:center;
+      column-gap:10px;text-align:left;width:100%;padding:12px;height:65px;border-radius:0;justify-items:stretch}
+    & button:after{position:absolute;content:"";height:1px;bottom:0;left:58px;right:12px;background:var(--wx-line)}
+    & button.pinned{background:var(--wx-pinned)}
+    & button:hover{background:var(--wx-field)}
+    & button.chosen{background:var(--wx-focus);color:white}
+    & button.chosen :is(time,small,svg){color:#edfffa}
+    & button>.wx-face{grid-row:1/3}
+    & .wx-primary,& .wx-secondary{display:flex;align-items:center;min-width:0;gap:5px}
+    & .wx-name,& small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    & em{font:600 10px Arial;border-radius:2px;background:#8887;color:var(--wx-chat);padding:0 3px}
+    & time{font-size:11px;margin-left:auto;flex:none}
+    & small{font-size:12.5px}
+    & .wx-secondary>svg{color:var(--wx-dim);margin-left:auto;width:13px;height:13px}
+    & b{position:absolute;left:39px;top:9px;background:#fa5151;color:white;font:11px/16px "Segoe UI";border-radius:12px;min-width:16px;padding:0 4px;text-align:center}
+    & b.dot{font-size:0;min-width:9px;width:9px;height:9px;top:10px;left:43px}
+  }
+  & .wx-room{position:relative;display:flex;flex:1;min-width:0;flex-direction:column;background:var(--wx-chat);border-radius:0 6px 6px 0}
+  & .wx-heading{
+    height:48px;display:flex;flex:none;align-items:center;border-bottom:1px solid var(--wx-line);padding:0 13px 0 16px;color:var(--wx-muted);
+    & strong{font-weight:400;flex:1;min-width:0;color:var(--wx-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    & button{height:31px;min-width:30px}
+    & [data-control="wechat.historyMenu"]{min-width:12px;margin:0 12px 0 -2px}
+    & [data-glyph=down]{width:13px;height:13px}
+    & [data-control="wechat.members"]{margin-left:6px}
+  }
+  & .wx-thread{
+    flex:1;overflow:auto;overflow-anchor:none;padding:0 22px 22px 20px;scrollbar-width:auto;
+    & time{display:block;text-align:center;font-size:12.5px;line-height:21px;margin:21px 0 18px}
+    & article{display:flex;gap:14px;align-items:flex-start;margin:20px 0}
+    & article:last-child{margin-bottom:0}
+    & article.mine{flex-direction:row-reverse}
+    & .wx-col{max-width:74%;min-width:0}
+    & small{display:block;color:var(--wx-dim);margin-bottom:4px}
+  }
+  & .wx-bubble{
+    padding:8px 12px;line-height:20px;font-size:14px;letter-spacing:-.25px;background:var(--wx-in);border-radius:6px;
+    white-space:pre-wrap;overflow-wrap:anywhere;position:relative;user-select:text;width:fit-content;max-width:100%;
+    &:before{content:"";position:absolute;top:14px;left:-4px;width:9px;height:9px;border-radius:2px;transform:rotate(45deg);background:inherit}
+    &.sticker,&:has(.wx-file img){padding:0;background:transparent!important;border-radius:0}
+    &.sticker:before,&:has(.wx-file img):before{display:none}
+    & .wx-sticker{height:132px;width:132px}
+    & .wx-file{gap:4px;white-space:normal;justify-items:start;text-align:left;overflow-wrap:anywhere;max-width:100%}
+    & .wx-file img{max-width:100%;max-height:190px;border-radius:5px}
+    & .wx-file small{color:inherit;opacity:.68;margin:0;font-size:11px}
+    & .wx-file:has(img) small{color:var(--wx-muted)}
+  }
+  & .mine .wx-bubble{background:var(--wx-out);color:#041a0f}
+  & .mine .wx-bubble:before{right:-4px;left:auto}
+  & .wx-compose{
+    position:relative;flex:none;display:flex;flex-direction:column;height:81px;margin:7px 8px 8px;
+    border:1px solid var(--wx-input);border-radius:9px;padding:6px 11px 7px;
+    &:focus-within{border-color:var(--wx-input)}
+    & textarea{padding:3px 1px;resize:none;flex:1;min-height:0;line-height:21px}
+  }
+  & .wx-compose:has(textarea:focus:placeholder-shown):before{
+    content:"";position:absolute;top:10px;left:11px;height:20px;width:2px;background:var(--wx-green);pointer-events:none
+  }
+  & .wx-compose textarea:placeholder-shown{caret-color:transparent}
+  & .wx-bar{
+    display:flex;align-items:center;gap:10px;color:var(--wx-muted);
+    & button{height:26px;min-width:26px}
+    & button:hover{color:var(--wx-fg)}
+    & [data-control="wechat.snipMenu"]{min-width:12px;margin-left:-10px}
+    & [data-glyph=down]{width:13px;height:13px}
+    & [data-control="wechat.send"]{background:#07b66d;color:white;font-size:12px;min-width:48px;height:27px;border-radius:5px}
+    & [data-control="wechat.send"]:disabled{color:var(--wx-dim);background:var(--wx-send);opacity:.78}
+  }
+  & .wx-emoji,& .wx-members{
+    position:absolute;z-index:2;display:grid;padding:12px;bottom:80%;grid-template-columns:repeat(6,1fr);
+    background:var(--wx-panel);color:var(--wx-fg);box-shadow:0 6px 24px #0003;border-radius:8px;border:1px solid var(--wx-line);
+    max-height:340px;overflow:auto;
+    & button{padding:4px;font-size:21px}
+    & .wx-sticker{width:30px;height:30px}
+  }
+  & .wx-members{bottom:auto;top:44px;right:5px;max-height:72%;gap:10px;grid-template-columns:auto 1fr;align-items:center;min-width:170px;max-width:90%;overflow-wrap:anywhere}
+  & .wx-info{display:flex;flex-direction:column;align-items:start}
+  & .wx-info button{font-size:13px;color:var(--wx-green)}
+  & > main{container-type:inline-size}
+  @container (max-width:710px){
+    & .wx-side{width:198px}
+    & .wx-bar{gap:4px}
+    & .wx-bar [data-control="wechat.snipMenu"]{margin-left:-4px}
+    & .wx-rail{width:49px;gap:6px}
+    & .wx-emoji{left:0;grid-template-columns:repeat(5,1fr)}
+  }
+}
+body[data-theme=light] .sys-window[data-app=wechat],.sys-window.sys-classic[data-app=wechat]{
+  --wx-frame:#ededed;--wx-rail:#646467;--wx-panel:#f7f7f7;--wx-pinned:#efefef;--wx-field:#e4e4e4;
+  --wx-chat:#fff;--wx-fg:#171719;--wx-dim:#858589;--wx-muted:#565659;--wx-hover:#0000000b;
+  --wx-in:#f1f1f1;--wx-out:#95ec69;--wx-focus:#08ad71;--wx-green:#00ad62;
+  --wx-line:#0000000d;--wx-input:#dedede;--wx-send:#f2f2f2;--wx-scroll:#bcbcbc;
+}

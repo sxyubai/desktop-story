@@ -7,7 +7,7 @@ window.installRemote=(host,button,focus)=>{
   const el=document.createElement('section')
   el.id='studioRemote'
   el.hidden=true
-  el.innerHTML='<header data-control="remote.title">'+icon+'XP - 远程桌面连接<button title="最小化" data-control="remote.min">─</button><button title="最大化 / 还原" data-control="remote.max">□</button><button title="断开连接" data-control="remote.close">×</button></header><main></main><i data-control="remote.resize"></i>'
+  el.innerHTML='<header data-control="remote.title">'+icon+'XP - 远程桌面连接<button data-control="remote.share" title="允许共享剪贴板和跨机拖放">共享</button><button title="最小化" data-control="remote.min">─</button><button title="最大化 / 还原" data-control="remote.max">□</button><button title="断开连接" data-control="remote.close">×</button></header><main></main><i data-control="remote.resize"></i>'
   const style=document.createElement('style')
   style.textContent=`
     #studioRemote{position:fixed;z-index:90002;background:#212121;border:1px solid #565656;box-sizing:border-box;color:white;border-radius:8px;overflow:hidden;user-select:none}
@@ -15,7 +15,8 @@ window.installRemote=(host,button,focus)=>{
     #studioRemote header{display:flex;height:34px;align-items:center;font:12px "Microsoft YaHei";touch-action:none}
     #studioRemote svg{width:18px;margin:0 8px;pointer-events:none}
     #studioRemote button{background:transparent;width:46px;height:100%;border:0;color:white;font:16px "Segoe UI"}
-    #studioRemote button:first-of-type{margin-left:auto}
+    #studioRemote button:first-of-type{margin-left:auto;font:12px Microsoft YaHei UI;width:58px}
+    #studioRemote button[aria-pressed=true]{background:#086943}
     #studioRemote button:hover{background:#ffffff20}
     #studioRemote button:last-child:hover{background:#c42b1c}
     #studioRemote main{height:calc(100% - 42px);margin:0 4px;background:#070707}
@@ -23,14 +24,17 @@ window.installRemote=(host,button,focus)=>{
   `
   document.head.append(style)
   document.body.append(el)
-  let last='',online=true
+  let last='',online=true,available=true
   const screen=el.querySelector('main')
+  el.querySelector('[data-control="remote.share"]').onclick=()=>host.cross.share(!host.cross.active())
   screen.style.display='grid'
   screen.style.placeItems='center'
+  const paint=()=>{screen.textContent=online&&available?'':'连接已中断。正在尝试重新连接…'}
+  addEventListener('networkchange',e=>{available=e.detail.remoteAvailable;paint();host.snapshot()})
   host.setLink=up=>{
     if(el.hidden)throw Error('请先打开远程窗口')
     online=up
-    screen.textContent=up?'':'连接已中断。正在尝试重新连接…'
+    paint()
     host.snapshot()
   }
   addEventListener('message',e=>{
@@ -45,7 +49,7 @@ window.installRemote=(host,button,focus)=>{
     },
     publish(parts){
       const r=el.querySelector('main').getBoundingClientRect()
-      const view=el.hidden||!online?null:{x:r.x,y:r.y,w:r.width,h:r.height,
+      const view=el.hidden||!online||!available?null:{x:r.x,y:r.y,w:r.width,h:r.height,
         parts:parts.map(p=>[p.left,p.top,p.right,p.bottom])}
       const key=JSON.stringify(view)
       if(key!==last){last=key;top.postMessage({guestView:view},origin)}
