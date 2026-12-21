@@ -66,6 +66,21 @@ def subject(page, studio, frame, action):
     return [(x+dx)/w,(y+dy)/h]
 
 
+def auto_frame(page,studio,frame,settings,x,y,width,height):
+    take=getattr(page,"active_take",None)
+    if not take:
+        raise ValueError("自动跟拍需要录制")
+    w,h=take.camera["output"]
+    zoom=min(settings.get("zoom",1.5),max(1,w/(width+128)),max(1,h/(height+100)))
+    plan=take.camera
+    left,top,size=pose(plan["keys"],round((time.monotonic()-take.start_time)*plan["fps"]))
+    # Keep the shot still if the subject is already in its safe reading area.
+    if size<1 and left+size*.18<x/w<left+size*.82 and top+size*.2<y/h<top+size*.8:
+        return
+    cue(page,studio,frame,dict(camera="move",point=[x,y],zoom=zoom,offset=settings.get("offset",[0,0]),
+                                duration=settings.get("duration",.65),waitForMove=False))
+
+
 def cue(page,studio,frame,action):
     take=getattr(page,"active_take",None)
     if not take:
@@ -75,6 +90,15 @@ def cue(page,studio,frame,action):
     fps=plan["fps"]
     def now():
         return round((time.monotonic()-take.start_time)*fps)
+    if kind=="follow":
+        duration=float(action.get("duration",2))
+        if not 0<duration<=3600:
+            raise ValueError("跟随时长需在 0 到 3600 秒之间")
+        end=time.monotonic()+duration
+        while time.monotonic()<end:
+            cue(page,studio,frame,dict(action,camera="move",duration=.28,waitForMove=False))
+            page.wait_for_timeout(min(200,max(0,1000*(end-time.monotonic()))))
+        return
     if kind in ("skip","resume"):
         if kind=="skip":
             if take.skip_start is not None:

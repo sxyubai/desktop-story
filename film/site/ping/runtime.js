@@ -1,13 +1,14 @@
 // Both drivers bind to the controls of this one mounted desktop.
 window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
-  const profile=location.search.includes('shell=')&&parent!==window&&parent.desktop?.qqProfile
+  const shell=location.search.includes('shell=')&&parent!==window?parent.desktop:null
+  const profile=shell?.qqProfile,user=shell?.user||'许满'
   if(profile)dialogs=[...(profile.contacts??[]),...(profile.groups??[]).map(g=>({...g,kind:'group'}))]
     .map(c=>({...c,messages:c.messages||[]}))
   let mailbox
   const $=s=>document.querySelector(s)
   const {cam,stage,cur,sub,ime,scan,qq,gpt,browser,shop,folder,rows,mark,reply,
     scanBtn,status,receipt,crop,line,swept,draft,icons,player,playName,head,range,
-    answer,thread,gText,float}=await mountDesktop(tiles,dialogs,wave,profile?.name)
+    answer,thread,gText,float}=await mountDesktop(tiles,dialogs,wave,profile?.name||user)
   const make=(parent,tag,cls,text='')=>{
     const node=document.createElement(tag)
     node.className=cls;node.textContent=text;parent.append(node);return node
@@ -74,10 +75,10 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
   bind(scanBtn,'scan.preview','切换收条与毕业照')
   bind(crop.firstElementChild,'scan.crop','拖动裁切边缘',false)
   rows.forEach((row,i)=>bind(row,'files.'+['photo','receipt','disc','audio'][i],i===3?'打开七秒录音':'打开预览'))
-  const props={'gpt.title':'旧硬盘整理','gpt.userName':'许满','gpt.project':'照相馆','gpt.recent1':'作文怎么结尾','gpt.recent2':'老照片扫描设置','gpt.recent3':'清仓物品分类','gpt.recent4':'扫描仪维护',
+  const props={'gpt.title':'旧硬盘整理','gpt.userName':user,'gpt.project':'照相馆','gpt.recent1':'作文怎么结尾','gpt.recent2':'老照片扫描设置','gpt.recent3':'清仓物品分类','gpt.recent4':'扫描仪维护',
     'browser.pageTitle':'南湾晚报 · 庭审报道','browser.lead':'照相馆伤人案开庭','browser.body':'原合伙人周恪怀疑许某隐匿底片，持刀阻止许某离开，拉扯中刺伤许某，致其死亡。','browser.url':'南湾晚报 / 本地存档 / 2008'}
   for(const node of cam.querySelectorAll('[data-prop]'))if(props[node.dataset.prop])node.textContent=props[node.dataset.prop]
-  $('.gpt-me-av').textContent='满';$('.br-photo').hidden=true;$('.br-foot').textContent='南湾晚报 · 本地存档'
+  $('.gpt-me-av').textContent=Array.from(user).at(-1);$('.br-photo').hidden=true;$('.br-foot').textContent='南湾晚报 · 本地存档'
   const bubbles=document.createElement('div')
   thread.prepend(bubbles)
   bind(make(player,'button','play','播放'),'gpt.play','从头播放')
@@ -176,12 +177,12 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
       const anchor=b.height?b:input.getBoundingClientRect()
       if(classic){
         const caret=b.height?r:{getBoundingClientRect:()=>({...anchor.toJSON(),right:anchor.left})}
-        classic(cam,caret,{pinyin:s.ime.py,candidates:s.ime.options,scale:1.45})
+        classic(cam,caret,{pinyin:s.ime.py,candidates:s.ime.options,highlight:s.ime.highlight,scale:1.45})
         return
       }
       setText($('#sogou-pinyin'),s.ime.py+'|')
       const list=$('#sogou-cands');list.replaceChildren()
-      s.ime.options.forEach((a,i)=>{const item=make(list,'span','sg-item '+(i?'':'sel'));make(item,'i','',i+1);item.append(a)})
+      s.ime.options.forEach((a,i)=>{const item=make(list,'span','sg-item '+(i+1===(s.ime.highlight||1)?'sel':''));make(item,'i','',i+1);item.append(a)})
       const k=ratio*zoom
       ime.style.left=Math.min((anchor.left-v.left)/k,(1900-tx)/zoom-ime.offsetWidth)+'px'
       ime.style.top=((anchor.bottom-v.top)/k+((anchor.bottom-v.top)/ratio+ty+85*zoom>1078?-100:3))+'px'
@@ -373,7 +374,7 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
   }
   window.desktop=driver
   if(embedded){
-    driver.qqDefaults={id:'local',name:'许满',contacts:dialogs,seconds:location.search.includes('shell=xp')}
+    driver.qqDefaults={id:'local',name:user,contacts:dialogs,seconds:location.search.includes('shell=xp')}
     driver.connectQQ=box=>{mailbox=box;driver.paintQQ(box.snapshot())}
     driver.paintQQ=s=>{
       state.chat=s.selected

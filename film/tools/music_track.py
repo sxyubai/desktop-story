@@ -12,6 +12,11 @@ class MusicTrack:
     def __init__(self, page):
         self.events = []
         self.sources = {}
+        self.effects = []
+        def effect(source,event):
+            if source["frame"].parent_frame==page.main_frame:
+                self.effects.append(dict(event,system=source["frame"].name))
+        page.expose_binding("studioInputEvent",effect)
         self.page = page
         page.expose_binding("studioMusicEvent", self.receive)
 
@@ -25,6 +30,7 @@ class MusicTrack:
         self.events.append(event)
 
     def start(self):
+        self.effects.clear()
         self.zero = self.page.evaluate("performance.timeOrigin+performance.now()")
         # Preserve the active position for F10 started in the middle of a song.
         latest = {(event["system"],event.get("channel","music")): event for event in self.events}
@@ -43,6 +49,13 @@ class MusicTrack:
 
     def mix(self, video, duration):
         parts = list(self.segments(duration))
+        if self.effects:
+            from studio_effects import render
+            data=render(self.effects,self.zero,duration,video.with_name("effects.json"))
+            if data:
+                self.sources["studio:effects"]=data
+                parts.append(dict(channel="effects",system="mix",url="studio:effects",
+                                  start=0,offset=0,length=duration,gain=1))
         if not parts:
             return
         video.with_name("music.json").write_text(json.dumps(parts[::-1], indent=2), encoding="utf8")

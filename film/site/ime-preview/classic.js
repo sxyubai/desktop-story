@@ -1,5 +1,5 @@
 // Coordinates use the parent camera's local pixels. Anchor directly under the committed text.
-window.classicComposition = function(parent, caret, {pinyin,candidates,scale=1}) {
+window.classicComposition = function(parent, caret, {pinyin,candidates,scale=1,highlight}) {
   parent.querySelector('.classic-composition')?.remove()
   if (!pinyin || !candidates?.length) return
   const layer=document.createElement('div')
@@ -18,6 +18,7 @@ window.classicComposition = function(parent, caret, {pinyin,candidates,scale=1})
     number.style.color='#000080'
     number.textContent=(i+1)+'.'
     const han=document.createElement("span");han.style.fontFamily="SimHei, Microsoft YaHei";han.textContent=word;item.append(number,han)
+    if(i+1===highlight){item.style.background='#000080';item.style.color=number.style.color='white'}
     row.append(item)
   })
   layer.append(input,row)

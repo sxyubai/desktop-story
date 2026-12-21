@@ -50,6 +50,7 @@
       time:new Date().toTimeString().slice(0,5),read:!center.hidden||silent}
     records=[item,...records.filter(r=>r.id!==item.id)].slice(0,60)
     if(center.hidden&&!quiet&&!silent){
+      host.director?.fx(['wechat','qq'].includes(app)?'message':'alert')
       clearTimeout(timer)
       toast.replaceChildren();body(toast,item);toast.hidden=false
       timer=setTimeout(()=>toast.hidden=true,2800)

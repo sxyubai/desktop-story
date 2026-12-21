@@ -31,7 +31,7 @@ window.studio={
     active.focus()
   },
   title(){
-    document.title=(this.status||'')+'星茫桌面引擎 · '+({xp:'XP',w11:'Win11'}[this.active]||this.active)+
+    document.title=(this.status||'')+'星茫桌面引擎 · '+(this.labels?.[this.active]||({xp:'XP',w11:'Win11'}[this.active]||this.active))+
       '  |  F9 切换系统'+(this.interactive?' · F10 '+(window.__recording?'停止录制':'开始录制'):'')
   },
   recording(on,status){
@@ -60,7 +60,7 @@ window.studio={
 }
 addEventListener('message',e=>{
   const active=systems.get(studio.active)
-  const guest=studio.remote&&e.origin===new URL(systems.get('xp').src).origin
+  const guest=studio.remote&&e.origin===new URL(systems.get(studio.remote.guest).src).origin
   if(!active||(!guest&&e.origin!==new URL(active.src).origin))return
   if(guest&&e.data?.guestDown)active.contentWindow.postMessage({focusGuest:true},new URL(active.src).origin)
   if(e.data?.studioKey)studio.key(e.data.studioKey)

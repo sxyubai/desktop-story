@@ -137,7 +137,8 @@ window.createDesktopEngine=function(layout,dialogs){
     if(op==='input'){
       s.focus=target
       if(a.text!==undefined)field(s,id,a.text)
-      s.ime=a.py?{py:a.py,options:window.imeCandidates(a.py,a.options)}:null
+      s.ime=a.py?{py:a.py,options:a.exact?a.options:window.imeCandidates(a.py,a.options),
+        ...(a.highlight?{highlight:a.highlight}:{})}:null
       return
     }
     if(op==='send'){

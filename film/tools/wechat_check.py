@@ -117,6 +117,10 @@ def main():
         w.evaluate("desktop.theme.set('light')")
         s.disk_snapshot("test",directory=Path(tmp),frame=w,load=True,session=True)
         assert control(w,"input").input_value()=="存档草稿" and w.evaluate("desktop.theme.current()")=="dark"
+        control(w,"min").click()
+        app(w,"incoming",**{"from":"yao","text":"隐藏时到达的新消息"})
+        w.locator('[data-control="task.wechat"]').click()
+        w.wait_for_function("()=>{const t=document.querySelector('.wx-thread');return t.clientHeight&&t.scrollHeight-t.scrollTop-t.clientHeight<2}")
         control(w,"max").click()
         control(w,"max").click()
         assert wx.bounding_box()["width"]==822

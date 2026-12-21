@@ -10,11 +10,19 @@
 
 需要给 DeepSeek 派工时，先读 [并行开发指南](film/engine/DEEPSEEK.md)。里面有可复用的临时配置、文件隔离、命令和验收步骤。
 
-当前优先开发可操作、可脚本控制、可录制的统一桌面引擎，正片暂停。先看 [Win11 桌面](film/out/studio/icons/w11.png)和 [XP 桌面](film/out/studio/icons/xp.png)。[文件联动](film/out/studio/qq253/qq-to-gpt.mp4)、[语音播放](film/out/studio/qq253/voice.mp4)和下方七秒录音试排均录于桌面改版前，尚未重录。架构背景见[选型报告](research/desktop-selection/README.md)。
+本轮[统一桌面引擎五批](film/ROADMAP.md)已完成联调，正片暂停。重点入口为[角色桌面与重拍](film/engine/STUDIO_GUIDE.md)、[三角色配置](film/stories/studio/cast-demo.json)、[两台 Win11 互发文件的实录](film/out/studio/studio-20261221-185312-980770/take.mp4)及[微信深色](film/out/studio/wechat-dark.png)和[浅色](film/out/studio/wechat-light.png)。[早期文件联动](film/out/studio/qq253/qq-to-gpt.mp4)、[语音播放](film/out/studio/qq253/voice.mp4)保留旧画面。架构背景见[选型报告](research/desktop-selection/README.md)。
+
+- 远程目标按电脑 ID 选择。可加载多台同系统的电脑。Win11 互连、XP → Win11、Win11 → XP、切换目标撤销共享均有回归。角色独立保存壁纸、图标布局与隐藏项、主题、记事本尺寸、通知、应用状态和虚拟盘，重新排列加载顺序也不应串号。双击[角色桌面](film/角色桌面.cmd)或使用带 `--cast` 的预览，F8 存当前角色，F9 轮换。
+- 只实现 Win11 与 XP。用户没有提供 Win7 的参考，不凭想象开发。未来如要重启，先核对实物参考或有许可的开源桌面及版本。
+- 微信主聊天视图依据用户提供的 1233×972 深色截图 `codex-clipboard-173445c0-edf3-48ad-8b74-b1c56ddfa162.png`，按实际渲染核对了分栏、工具栏、会话、气泡和输入框。头像为合成素材，人物和消息为虚构。浅色为同布局配色适配，没有单独的浅色实物截图。通话等未提供流程的入口仅作提示，未接任何外部通信服务。
+
+### 本轮验收
+
+[微信跨机演示](film/out/studio/studio-20261221-185312-980770/take.mp4)共 766 帧、30.64 秒，音轨 30.63 秒。[核验记录](film/out/studio/studio-20261221-185312-980770/take.audit.json)和[抽帧](film/out/studio/studio-20261221-185312-980770/check.png)均可在本机查看。控制台单测覆盖 55 项基础、7 项 QQ 群聊、5 项双通道与附件、11 项网络队列。26 个专项检查脚本均已通过，包含 [角色存储与账户名](film/tools/roles_check.py)、[远程](film/tools/remote_check.py)、[双向共享](film/tools/cross_check.py)、[微信](film/tools/wechat_check.py)、[会话存档](film/tools/session_check.py)等。右键菜单和通知显示时，远程画面会为它们留出区域，见[主机通知](film/out/studio/roles-notice.png)。[从发送完成后重拍的片段](film/out/studio/studio-20261221-185515-741958/take.mp4)为 14.92 秒，373 帧。另用独立测试恢复资源管理器和隐藏了桌面快捷方式的记事本，核对了前台窗口、文字和文件。录制产物和角色私有存档均不提交 Git。
 
 ## 系统拖放
 
-引擎功能优先做成通用能力。新应用通过 [desktop.drag](film/engine/studio/drag.js) 分别注册拖出和接收，不添加来源到目标的专用通道。见[协议、目标名和脚本](film/engine/DESKTOP.md#系统拖放)。已接入桌面、资源管理器、两版 QQ、GPT 和播放器。文件夹默认复制，Shift 移动仅限来自桌面和资源管理器的文件。QQ 需确认后才发送。旧 QQ → GPT 脚本仍可用。
+引擎功能优先做成通用能力。新应用通过 [desktop.drag](film/engine/studio/drag.js) 分别注册拖出和接收，不添加来源到目标的专用通道。见[协议、目标名和脚本](film/engine/DESKTOP.md#系统拖放)。已接入桌面、资源管理器、两版 QQ、微信、GPT 和播放器。文件夹默认复制，Shift 移动仅限来自桌面和资源管理器的文件。QQ 和微信均需确认后才发送。旧 QQ → GPT 脚本仍可用。
 
 [拖放专项](film/tools/drag_check.py)使用临时磁盘，覆盖双系统复制与移动、播放列表、QQ 发送确认、取消、同名拒绝和从妈妈文件夹拖入 GPT 后分析七秒录音。另见[来源截图](film/out/studio/qq253/drag-source.png)。封面用文本文件占位，未验收真实空白末曲画面。复测运行 `python -X utf8 film/tools/drag_check.py`。
 
@@ -25,11 +33,11 @@
 | 新增应用放桌面，双击启动。任务栏按钮随窗口打开而出现，最小化保留，关闭后移除 | [应用入口](film/engine/studio/story_layer.js) · [窗口与任务栏](film/engine/studio/windows.js)。还原动画从实际按钮位置开始，首帧要露在工作区内，避免 QQ 卡在任务栏附近 |
 | 系统图标和应用共用注册表，与虚拟磁盘文件一起渲染。XP 回收站也按网格排列 | [注册与验收](film/engine/DESKTOP.md#桌面图标) · [渲染逻辑](film/engine/studio/explorer.js) · [图标样式](film/engine/studio/explorer.css)。桌面位于原生工作区，窗口管理器无需额外裁剪图标。专项检查按注册表核对数量 |
 | Win11 使用 QQNT 客户端透明图，XP 使用旧工程经典企鹅 | [图标来源](film/site/assets/logos/SOURCES.md)。XP 图标的原始发行版本未核实。避免复用带蓝底的 `xp_task_qq.png` |
-| 拼音输入至少显示 5 个不同候选词，保留脚本首选项和原有顺序。XP 用全拼，现代输入法可简拼 | [共享词表](film/site/ime-preview/candidates.js)先查拼音，再按首字母补足。新台词优先在脚本里给出合适的同音候选。对照 [XP](film/out/studio/icons/xp-ime.png)、[QQNT](film/out/studio/icons/w11-ime.png) 和 [GPT](film/out/studio/icons/gpt-ime.png) |
+| 普通拼音输入至少显示 5 个不同候选词，精确编排的 compose 对象按脚本展示。保留脚本首选项和原有顺序。XP 用全拼，现代输入法可简拼 | [共享词表](film/site/ime-preview/candidates.js)先查拼音，再按首字母补足。新台词优先在脚本里给出合适的同音候选。对照 [XP](film/out/studio/icons/xp-ime.png)、[QQNT](film/out/studio/icons/w11-ime.png) 和 [GPT](film/out/studio/icons/gpt-ime.png) |
 
 新脚本用 `{"target":"desktop.qq","double":true}` 启动 QQ，最小化后用 `{"target":"task.qq"}` 还原。旧脚本首次点击未运行应用的 `task.*` 时，[录制器](film/tools/studio.py)会改为双击对应桌面图标。若图标被挡住，先移开遮挡窗口。无需展示鼠标操作时可用 `{"app":"qq"}`。
 
-本轮通过 55 项基础测试、[桌面专项检查](film/tools/desktop_icons_check.py)、[三窗检查](film/tools/window_check.py)和[远程连接检查](film/tools/remote_check.py)。桌面检查覆盖 1280×720、1366×768 两种分辨率，加入测试文件后检查重叠，并验证 QQ 最小化与还原、关闭后按钮消失及候选词数量。七秒脚本已复跑桌面启动、下载、拖放和输入流程，未重新导出视频。
+本轮通过 55 项基础测试、[桌面专项检查](film/tools/desktop_icons_check.py)、[三窗检查](film/tools/window_check.py)和[远程连接检查](film/tools/remote_check.py)。桌面检查覆盖 1280×720、1366×768 两种分辨率，加入测试文件后检查重叠，并验证 QQ 最小化与还原、关闭后按钮消失及候选词数量。七秒脚本已在角色桌面改动后重录，见下方。
 
 ```powershell
 node film/engine/test.mjs
@@ -40,9 +48,11 @@ python -X utf8 film/tools/remote_check.py
 
 ## 七秒录音试排 · 2026-12-21
 
-[本机试排视频](film/out/studio/studio-20261221-160931-389869/take.mp4) · [操作脚本](film/stories/studio/studio-qq-seven.json) · [证据清单与复现命令](作品/陨星之茫/报平安/制作/第01集_七秒录音验收.md)。仅供引擎验收，保留原联动演示。67.20 秒，1280×720，25 fps，窗口化远程 XP，一次推近。约 30 秒看问题，34.09 秒完整播放，43.97 秒从源录音 3.50 秒附近回听，54 秒看峰值与回答，65 秒看未发送草稿。已抽帧并核对导出音轨，整段和回听主体与源音频的相关系数均超过 0.999。
+[当前引擎复录](film/out/studio/studio-20261221-183703-236502/take.mp4)为 63.20 秒，1580 帧，25 fps，[音画检查](film/out/studio/studio-20261221-183703-236502/take.audit.json)通过。下列时间码和相关系数只对应旧版。
 
-[重启与换机检查](film/tools/qq_restart_check.py)已通过。新启动的虚拟机默认不带上次下载，显式保存并在同一机器标识下加载磁盘可恢复原字节。另一台机器不能直接按同名存档读回。聊天与待收附件随会话结束，动态互加好友不补建跨机路由。布局只保存在同一次 run_actions 调用内。
+[原始试排视频](film/out/studio/studio-20261221-160931-389869/take.mp4) · [操作脚本](film/stories/studio/studio-qq-seven.json) · [证据清单与复现命令](作品/陨星之茫/报平安/制作/第01集_七秒录音验收.md)。仅供引擎验收，保留原联动演示。67.20 秒，1280×720，25 fps，窗口化远程 XP，一次推近。约 30 秒看问题，34.09 秒完整播放，43.97 秒从源录音 3.50 秒附近回听，54 秒看峰值与回答，65 秒看未发送草稿。已抽帧并核对导出音轨，整段和回听主体与源音频的相关系数均超过 0.999。
+
+[重启与换机检查](film/tools/qq_restart_check.py)已通过。新启动的虚拟机默认不带上次下载，显式保存并在同一机器标识下加载磁盘可恢复原字节。另一台机器不能直接按同名存档读回。需要聊天和待收附件时用 saveSession 或角色存档。动态互加好友不补建跨机路由。saveLayout 仅用于同次运行，需要跨次重拍时用 checkpoint。
 
 ## 前次联调 · 2026-12-21
 
@@ -80,7 +90,7 @@ QQ 内保留原生风格的文件卡，不添加 GPT 快捷链接。[拍摄脚�
 
 ## 接下来做什么
 
-桌面图标已统一。下一项引擎候选是系统剪贴板，复用拖放的文件引用和接收规则。正片仍暂停。
+引擎剪贴板、批处理、跨机共享与角色桌面均已完成，操作说明见[指南](film/engine/STUDIO_GUIDE.md)。下列事项留到用户恢复制作后再做。
 
 后续制作事项
 
@@ -94,6 +104,15 @@ QQ 内保留原生风格的文件卡，不添加 GPT 快捷链接。[拍摄脚�
 《报平安》仅有[第一集开头 90 秒试拍](样片/报平安/README.md)，v04 待修。引擎已支持远程 XP，旧试拍尚未按新流程重录。先看[连续性与制作约定](作品/陨星之茫/报平安/制作/连续性与制作约定.md)和[桌面录制修改方案](作品/陨星之茫/报平安/制作/第01-03集_桌面录制修改方案.md)。默认占位声线为试听 02（sid 28）。
 
 ## DeepSeek 派工与接续
+
+本轮两项 DSH 工作已结束，退出码均为 0，无后台派工。仅传递必要的聊天模块或接口约定、虚构测试数据，没有提供微信参考图、真实聊天或个人素材。两次均用 DeepSeek Flash。
+
+| 临时工作目录（位于系统 TEMP） | DeepSeek 产出 | 主工作区复核 |
+| --- | --- | --- |
+| `xgram-dsh-4cb60854a3ab4330b4ca32db8d4af684` | [双通道和附件回归](film/engine/tests/chat-channels.mjs) | 检查路由隔离、来源、字节快照和附件重载，5 项通过 |
+| `xgram-dsh-network-1797848201991` | [网络队列](film/engine/core/network_queue.js)与[单测](film/engine/tests/network-queue.mjs) | 主工作区调整大包引用释放、长定时器和测试路径，11 项通过 |
+
+主工作区完成界面、角色、远程、队列接入、脚本录制与浏览器验收。未统计可比较的实际费用，未按模型用量折算节省额度。
 
 1. **确认进度。** 先看当前工作树和正在执行的任务。QQ 群聊投递与两套界面已有实现，旧任务书中的 A、B 批只作示例。发现上次任务未结束时，先核对进程、输出和实际差异，避免重复派工。
 2. **划分文件。** 写明目标、可改和只读文件、接口示例、验收命令及停止条件。从当前工作树复制必要文件到本次临时目录的 `base` 和 `work`，保留未提交改动。保留 `base` 作比较，只在 `work` 启动 DSH。双方避免同时编辑同一文件或写同一录制目录。

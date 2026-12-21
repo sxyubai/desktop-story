@@ -21,7 +21,7 @@ async (os)=>{
   const buttons=new Map()
   const apps=xp?['qq']:['qq','gpt','scan','shop']
   apps.push('music')
-  if(!xp&&window.remoteEnabled)apps.push('remote')
+  if(window.remoteEnabled)apps.push('remote')
   const bar=xp?document.querySelector('#start-menu-btn').parentNode:document.querySelector('.tsbar')
   const group=document.createElement('div')
   group.style.cssText='display:flex;align-items:center;gap:2px;flex-shrink:0'
@@ -67,6 +67,7 @@ async (os)=>{
       if(!host.snapshot().windows.some(win=>win.id===id&&win.focused))host.toggleWindow(id)
     }}
     if(id==='music')continue // The player registers its file and transport actions during installation.
+    if(id==='remote')Object.assign(actions,host.remote)
     if(id==='qq')Object.assign(actions,installQQ(host,story,actions.launch,d))
     if(id==='gpt')Object.assign(actions,installGPTTools(host,story,actions.launch,d))
     host.apps.register(id,{label:labels[id],actions})
@@ -75,9 +76,9 @@ async (os)=>{
     id,name:labels[id],icon:buttons.get(id).firstElementChild.cloneNode(true),
     launch:()=>host.apps.send(id,'launch')
   })
-  host.compose=({target,text,py,options})=>{
+  host.compose=({target,text,py,options,highlight,exact})=>{
     if(story.snapshot().focus!==target)throw Error('输入焦点不匹配 '+target)
-    story.action({target,text,py,options})
+    story.action({target,text,py,options,highlight,exact})
     const input=d.querySelector('[data-control="'+target+'"]')
     const range=d.createRange()
     range.selectNodeContents(input);range.collapse(false)

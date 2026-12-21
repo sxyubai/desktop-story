@@ -39,7 +39,7 @@
       img.src=url;img.draggable=false
       return img
     }
-    const icon=host.icons.entries().find(entry=>entry.id==='desktop.'+app)?.icon
+    const icon=host.icons.get('desktop.'+app)?.icon
     return icon&&kind(v)==='file'?icon.cloneNode(true):image(kind(v))
   }
   const size=n=>n<1024?n+' 字节':(n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB')
@@ -537,5 +537,6 @@
       dialog(v.name,node('pre','zf-text',new TextDecoder().decode(fs.read(v.path))))
     }
   }})
+  host.reopenExplorer=path=>launch([PC,BIN].includes(path)?path:fs.stat(path).path)
   host.explorer=()=>[...views.values()].map(v=>({path:v.path,selected:v.selected?.name,items:[...v.items.keys()]}))
 }

@@ -51,6 +51,15 @@
       {id:'reveal',label:'打开所在文件夹',disabled:!file,run:()=>host.apps.send('files','reveal',{path:current().path})}
     ])
     host.drag.target(stage,id+'.view',{accept:data=>data.kind==='file'&&host.transfer.accepts(data,supports)&&'copy',drop:open})
+    host.viewerSessions??={}
+    host.viewerSessions[id]={
+      save:()=>file&&fs.pathOf(file.id)?{ref:host.apps.reference(file),view:api.state(),scroll:[stage.scrollLeft,stage.scrollTop]}:null,
+      async restore(data){
+        open({ref:data.ref})
+        await api.restore?.(data.view)
+        stage.scrollTo(...data.scroll)
+      }
+    }
     const actions={open,launch:ui.launch,choose,copy,prev:()=>cycle(-1),next:()=>cycle(1),
       state:()=>({name:file?.name,...api.state?.()})}
     const api={...ui,stage,info,tool,open,current,actions,
@@ -100,7 +109,12 @@
       host.drag.file(image,()=>host.apps.reference(f))
     }
     v.cleanup(()=>{if(url)URL.revokeObjectURL(url);image=null})
-    v.state=()=>({turn,scale,width:image?.naturalWidth,height:image?.naturalHeight})
+    v.restore=async data=>{
+      await image.decode()
+      ;({turn,scale,fit}=data)
+      update()
+    }
+    v.state=()=>({turn,scale,fit,width:image?.naturalWidth,height:image?.naturalHeight})
     Object.assign(v.actions,{zoom,rotate,fit:reset})
     v.register()
   }
@@ -157,6 +171,14 @@
       window.studioMusicEvent?.({at:performance.timeOrigin+performance.now(),url,channel:'video',event:'stop',gain:0,pos:media.currentTime})
       media.removeAttribute('src');media.load();media=null;URL.revokeObjectURL(url)
     })
+    v.restore=async data=>{
+      if(!media.readyState)await new Promise((resolve,reject)=>{
+        media.addEventListener('loadedmetadata',resolve,{once:true})
+        media.addEventListener('error',()=>reject(Error('视频无法恢复')),{once:true})
+      })
+      if(data.seconds)seek({seconds:data.seconds})
+      if(data.fullscreen)fullscreen()
+    }
     v.state=()=>({fullscreen:v.root.classList.contains('video-full'),playing:!!media&&!media.paused,seconds:media?.currentTime,duration:media?.duration||0})
     Object.assign(v.actions,{play,pause,seek,fullscreen})
     v.register()
@@ -229,6 +251,10 @@
     }
     v.display=f=>{zoom=1;render(f,0)}
     v.cleanup(()=>{ticket++;status='empty'})
+    v.restore=async data=>{
+      zoom=data.zoom
+      await render(v.current(),data.page-1)
+    }
     v.state=()=>({status,page:index+1,pages,zoom})
     v.actions.page=({page})=>go(page-1)
     v.register()

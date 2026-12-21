@@ -19,6 +19,9 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
   const remote=buttons.has('remote')?installRemote(host,buttons.get('remote'),()=>focus('remote')):null
   if(remote)managed.set('remote',remote.el)
   const nativeSelector='.window[program-id],.floatTab[data-hide]'
+  // The guest is a sibling iframe projected by the stage. Host overlays need
+  // holes in that projection even when they do not belong to a managed window.
+  const overlaySelector='.sys-activity,.sys-center,.zf-menu,.machine-ime,dialog,.video-full'
   const ids=new WeakMap()
   const pinned=new Set()
   let focused
@@ -89,7 +92,17 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
     mask(frame,paths)
     host.qqForeground?.(focused==='qq')
     host.wechatForeground?.(focused==='wechat')
-    remote?.publish(entries.find(v=>v.id==='remote')?.parts||[])
+    if(remote){
+      let parts=entries.find(v=>v.id==='remote')?.parts||[]
+      if(parts.length){
+        for(const overlay of document.querySelectorAll(overlaySelector)){
+          const b=rect(overlay)
+          if(valid(b)&&overlay.checkVisibility({checkVisibilityCSS:true}))
+            parts=parts.flatMap(p=>subtract(p,b))
+        }
+      }
+      remote.publish(parts,!!document.querySelector('dialog:modal,.sys-snip'))
+    }
     for(const [id,btn] of buttons){
       btn.hidden=managed.has(id)?!state.windows.some(win=>win.id===id):windows[id].closed
       btn.classList.toggle('on',id===focused)
@@ -101,9 +114,10 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
   const observer=new MutationObserver(schedule)
   observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-hide','data-max','class']})
   const moves=new MutationObserver(records=>{
-    if(records.some(r=>r.target.matches(nativeSelector)))schedule()
+    if(records.some(r=>r.target.matches(overlaySelector)||
+        r.attributeName==='style'&&r.target.matches(nativeSelector)))schedule()
   })
-  moves.observe(document.body,{subtree:true,attributes:true,attributeFilter:['style']})
+  moves.observe(document.body,{subtree:true,attributes:true,attributeFilter:['style','hidden','open']})
   for(const el of d.querySelectorAll('[data-app],#ime-modern'))observer.observe(el,{attributes:true,attributeFilter:['style']})
   observer.observe(d.querySelector('#camera'),{childList:true})
   addEventListener('resize',()=>{wm.setViewport(viewport());schedule()})
@@ -210,10 +224,28 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
   host.saveLayout=()=>{
     sync()
     const {stack,windows}=story.snapshot()
-    return {os:xp?'xp':'w11',layout:wm.serialize(),icons:host.iconLayout?.snapshot(),story:{stack,windows},
-      native:entries.filter(v=>v.kind==='shell').map(({id,el})=>({
-        id, geometry:Object.fromEntries(['left','top','width','height'].map(k=>[k,el.style[k]]))
+    return {os:xp?'xp':'w11',layout:wm.serialize(),pinned:[...pinned],icons:host.iconLayout?.snapshot(),story:{stack,windows},
+      native:entries.filter(v=>v.kind==='shell').map(({id,app,el})=>({
+        id,app,full:el.dataset.size==='full',geometry:Object.fromEntries(['left','top','width','height'].map(k=>[k,el.style[k]]))
       }))}
+  }
+  host.rebindNative=data=>{
+    sync()
+    const current=entries.filter(w=>w.kind==='shell')
+    if(current.length!==data.native.length)throw Error('原生窗口数量未恢复')
+    const mapping=new Map()
+    for(const v of data.native){
+      const i=current.findIndex(w=>v.app===w.app)
+      if(i===-1)throw Error('无法恢复原生窗口 '+v.app)
+      const w=current.splice(i,1)[0]
+      mapping.set(v.id,w.id)
+      v.id=w.id
+    }
+    const order=entries.filter(w=>w.kind==='shell').map(w=>w.id)
+    data.native.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))
+    for(const w of data.layout.windows)w.id=mapping.get(w.id)||w.id
+    data.layout.order=data.layout.order.map(id=>mapping.get(id)||id)
+    return data
   }
   host.restoreLayout=data=>{
     sync()
@@ -224,10 +256,16 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
     native.forEach(({el},i)=>Object.assign(el.style,data.native[i].geometry))
     if(data.icons)host.iconLayout.restore(data.icons)
     story.restoreLayout(data.story)
+    pinned.clear()
+    for(const id of data.pinned||[])pinned.add(id)
     wm.hydrate(data.layout)
     previous=new Set(data.layout.windows.map(v=>v.id).filter(id=>!managed.has(id)))
     oldTop=data.story.stack.at(-1)
     sync()
+    for(const panel of managed.values())if(!panel.hidden){
+      const pin=panel.querySelector('[data-control$=".pin"]')
+      pin?.setAttribute('aria-pressed',String(pinned.has(panel.dataset.app)))
+    }
   }
   host.snapshot=()=>{
     sync()

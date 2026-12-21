@@ -5,6 +5,15 @@
     const work=()=>({w:innerWidth,h:Math.round(task.getBoundingClientRect().top)||innerHeight-48})
     let normal=preference?.normal||initial
     let full=!!preference?.full
+    if(win.id==='notepadApp')window.notePreference={
+      save:()=>({normal:{...normal},full}),
+      load:data=>{
+        if(!['x','y','width','height'].every(k=>Number.isInteger(data.normal?.[k]))||
+           data.normal.width<1||data.normal.height<1)throw Error('记事本窗口尺寸无效')
+        normal={...data.normal};full=!!data.full
+        if(visible()&&!full)restore()
+      }
+    }
     const restore=()=>{
       const {w,h}=work()
       const width=Math.min(w,normal.width),height=Math.min(h,normal.height)

@@ -25,7 +25,7 @@ def serve_story(route):
     route.abort()
 
 
-def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=None, wechat=None):
+def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=None, wechat=None, user="许满"):
     BACKENDS[os_name].ready(page)
     if os_name == "w11":
         page.evaluate((FILM/"engine/studio/window_defaults.js").read_text(encoding="utf-8-sig"),
@@ -34,12 +34,13 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
     for script in ("vendor/zenfs/core.js", "core/filesystem.js"):
         page.add_script_tag(path=str(FILM/"engine"/script))
     page.evaluate((FILM/"engine/studio/windows_disk.js").read_text(encoding="utf-8-sig"),
-                      dict(os=os_name, machineId=machine_id or os_name,
+                      dict(os=os_name, machineId=machine_id or os_name, user=user,
                            hasRecording=(FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
     page.add_script_tag(path=str(FILM/"engine/core/applications.js"))
     for script in ("studio/drag.js", "studio/interaction.js", "studio/selection.js", "studio/picker.js", "core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/chat_files.js", "studio/qq_media.js", "studio/conversations.js", "studio/gpt_tools.js"):
         page.add_script_tag(path=str(FILM/"engine"/script))
-    page.evaluate("([qq,wx])=>{desktop.qqProfile=qq;desktop.wechatProfile=wx}", [qq,wechat])
+    page.evaluate("([qq,wx,user])=>{desktop.qqProfile=qq;desktop.wechatProfile=wx;desktop.user=user}",
+                  [qq,wechat,user])
     page.add_script_tag(path=str(FILM/"engine/vendor/wmkit/core.js"))
     page.add_script_tag(path=str(FILM/"engine/vendor/aplayer/APlayer.min.js"))
     page.add_style_tag(path=str(FILM/"engine/studio/music.css"))
@@ -52,8 +53,9 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
     page.add_style_tag(path=str(FILM/"engine/studio/shell.css"))
     page.add_style_tag(path=str(FILM/"engine/studio/theme.css"))
     page.add_style_tag(path=str(FILM/"engine/studio/wechat.css"))
-    for script in ("shell.js","notifications.js","session.js","theme.js","cross.js","snip.js","viewers.js","browser.js","wechat_art.js","wechat.js"):
+    for script in ("shell.js","notifications.js","session.js","theme.js","cross.js","snip.js","direction.js","viewers.js","browser.js","wechat_art.js","wechat.js"):
         page.add_script_tag(path=str(FILM/"engine/studio"/script))
+    page.evaluate("desktop.wechatReady")
     page.wait_for_function("""()=>Array.from(document.querySelectorAll('.story-task:not([hidden])')).every(e=>{
       const r=e.getBoundingClientRect()
       return r.bottom<=innerHeight && r.top>=innerHeight-50
@@ -66,7 +68,7 @@ SYSTEMS = ("w11", "xp")
 
 class Studio:
     """One page and recording. Each live OS retains its own app state."""
-    def __init__(self, page, systems, *, shoot=False, machines=None, clocks=None, demo=False, qq_accounts=None, wechat_accounts=None, computers=None):
+    def __init__(self, page, systems, *, shoot=False, machines=None, clocks=None, demo=False, qq_accounts=None, wechat_accounts=None, computers=None, role_directory=None):
         self.page = page
         computers=computers or {}
         systems=list(dict.fromkeys([*systems,*computers]))
@@ -74,11 +76,19 @@ class Studio:
             raise ValueError("请指定有效的虚拟电脑名称")
         self.config={n:dict(computers.get(n,{})) for n in systems}
         origins={}
+        self.role_dir=Path(role_directory or FILM/"out/studio/roles")
+        roles=set()
         for i,(name,c) in enumerate(self.config.items()):
             os_name=c.setdefault("os",name)
             if os_name not in SYSTEMS or (name in SYSTEMS and name!=os_name):
                 raise ValueError("虚拟机系统需要指定 xp 或 w11")
-            c["machineId"]=c.get("machineId") or (machines or {}).get(name) or name
+            role=c.get("role")
+            if role is not None:
+                if not isinstance(role,str) or not role.strip() or role in roles or len(role)>80:
+                    raise ValueError("请提供唯一的角色编号")
+                roles.add(role)
+                c.setdefault("user",role)
+            c["machineId"]=c.get("machineId") or (machines or {}).get(name) or role or name
             origins[name]=BACKENDS[os_name].ORIGIN if name in SYSTEMS else f"https://desktop-{i}.xgram.invalid"
         if len(set(c["machineId"] for c in self.config.values()))!=len(systems):
             raise ValueError("每台电脑需要独立 machineId")
@@ -87,6 +97,12 @@ class Studio:
         from asset_bridge import attach_reader
         attach_reader(page)
         self.frames = {}
+        def save_role(source,snapshot):
+            f=source["frame"]
+            if f not in self.frames.values():
+                raise ValueError("只允许从角色桌面保存")
+            self.write_role(f.name,snapshot)
+        page.expose_binding("saveRoleDesktop",save_role)
         def snip(source, rect):
             import base64
             frame = source["frame"]
@@ -113,8 +129,10 @@ class Studio:
         page.add_script_tag(path=str(FILM/"engine/studio/remote_stage.js"))
         page.add_script_tag(path=str(FILM/"engine/core/network_queue.js"))
         page.evaluate((FILM/"engine/studio/network.js").read_text(encoding="utf-8-sig"), systems)
-        qq_accounts = qq_accounts or {}
-        wechat_accounts = wechat_accounts or {}
+        page.evaluate("labels=>{studio.labels=labels}",{k:c.get('label') or c['user']+' · '+c['os'].upper()
+                                                        for k,c in self.config.items() if c.get('user')})
+        qq_accounts = {**{k:c["qq"] for k,c in self.config.items() if c.get("qq")},**(qq_accounts or {})}
+        wechat_accounts = {**{k:c["wechat"] for k,c in self.config.items() if c.get("wechat")},**(wechat_accounts or {})}
         for channel,accounts in (("qq",qq_accounts),("wechat",wechat_accounts)):
             if not set(accounts).issubset(systems):
                 raise ValueError(f"{channel} 账号对应的系统没有加载")
@@ -130,17 +148,46 @@ class Studio:
             page.evaluate("a=>studio.mount(...a)", [name, url])
             frame = page.wait_for_selector(f'iframe[name="{name}"]').content_frame()
             frame.wait_for_url(url, wait_until="domcontentloaded")
-            if name=="w11" and "xp" in systems:
+            peers=[dict(name=key,role=other.get("role"),label=other.get("label") or
+                        ((other.get("user") or key)+" · "+other["os"].upper() if other.get("user") or key not in SYSTEMS else key.upper()))
+                   for key,other in self.config.items() if key!=name]
+            if c.get("remoteTarget"):
+                if not any(p["name"]==c["remoteTarget"] for p in peers):
+                    raise ValueError("远程目标未载入或为本机")
+                peers.sort(key=lambda p:p["name"]!=c["remoteTarget"])
+            frame.evaluate("p=>{window.remotePeers=p}",peers)
+            if peers:
                 frame.add_script_tag(path=str(FILM/"engine/studio/remote.js"))
-            attach_desktop(frame, c["os"], shoot, c["machineId"], demo, qq_accounts.get(name), wechat_accounts.get(name))
+            attach_desktop(frame, c["os"], shoot, c["machineId"], demo, qq_accounts.get(name), wechat_accounts.get(name), c.get("user","许满"))
             frame.evaluate((FILM/"engine/studio/machine.js").read_text(encoding="utf-8-sig"),c)
-            if "theme" in c:
-                frame.evaluate("m=>desktop.theme.set(m)",c["theme"])
             self.frames[name] = frame
+            saved=None
+            if c.get("role") and self.role_path(name).is_file():
+                saved=json.loads(self.role_path(name).read_text(encoding="utf-8"))
+            frame.evaluate((FILM/"engine/studio/role.js").read_text(encoding="utf-8-sig"),dict(c,saved=saved))
         self.select(systems[0])
         for name,c in self.config.items():
             self.network(name,c.get("network",{}))
         page.evaluate("()=>{studio.ready=true; studio.project(); document.getElementById('boot').remove()}")
+
+    def role_path(self,name):
+        role=self.config[name].get("role")
+        if not role:
+            raise ValueError("临时电脑没有角色存档")
+        return self.role_dir/(hashlib.sha256(role.encode()).hexdigest()[:32]+".json")
+
+    def write_role(self,name,snapshot):
+        path=self.role_path(name)
+        c=self.config[name]
+        personal=snapshot["state"]["personalization"]
+        if (snapshot["machine"]!=c["machineId"] or snapshot["os"]!=c["os"] or
+                personal["id"]!=c["role"] or personal["user"]!=c["user"]):
+            raise ValueError("角色与目标存档不一致")
+        path.parent.mkdir(parents=True,exist_ok=True)
+        tmp=path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(snapshot,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+        tmp.replace(path)
+        return path
 
     def network(self,name,options):
         result=self.page.evaluate("([n,p])=>studio.configureNetwork(n,p)",[name,options])
@@ -158,9 +205,10 @@ class Studio:
 
     def transfer(self, source, path, destination):
         """Explicit transfer between virtual disks, never through the host filesystem."""
-        if self.current()!=self.frames.get("w11") or not self.page.evaluate("!!studio.remote"):
-            raise RuntimeError("请先连接 XP 并显示远程窗口")
-        target = self.frames["xp" if source=="w11" else "w11"]
+        remote=self.page.evaluate("studio.remote")
+        if not remote or source not in (remote["host"],remote["guest"]):
+            raise RuntimeError("请先显示与来源电脑相连的远程窗口")
+        target=self.frames[remote["guest"] if source==remote["host"] else remote["host"]]
         payload = self.frames[source].evaluate("""path=>{
             const f=desktop.files, {size,modified}=f.stat(path)
             return {bytes:f.read(path).toBase64(),size,modified}
@@ -193,26 +241,57 @@ class Studio:
         return path
 
 
-def run_actions(page, actions, log=None, studio=None):
+def run_actions(page, actions, log=None, studio=None, *, director=None, root_frame=None):
     if not actions:
         return
     # A resizable preview has no configured Playwright viewport.
     size = page.viewport_size or page.evaluate("({width: innerWidth, height: innerHeight})")
     last = getattr(page, "_studio_pointer", [size["width"] * 1234 / 1920, size["height"] / 3])
-    root_frame = studio.current() if studio else page
+    from studio_direction import Director
+    director=director or Director(page,studio,log)
+    root_frame = root_frame or (studio.current() if studio else page)
+    auto_camera=None
     layouts = {}
     epoch = time.monotonic()
     for action in actions:
         if "at" in action:
             page.wait_for_timeout(max(0,(epoch+action["at"]-time.monotonic())*1000))
+        if "actor" in action:
+            director.actor(action["actor"])
+            continue
+        if "sound" in action:
+            director.sound_level(action["sound"])
+            continue
+        if "cue" in action:
+            director.cue(root_frame,action["cue"])
+            continue
+        if "schedule" in action:
+            director.schedule(action["schedule"],root_frame)
+            continue
+        if "join" in action:
+            director.join(action.get("timeout",30000))
+            continue
+        if "type" in action:
+            director.type_text(root_frame,action["type"])
+            continue
+        if "checkpoint" in action:
+            director.checkpoint(action["checkpoint"],root_frame,time.monotonic()-epoch)
+            continue
         if "camera" in action:
             from studio_camera import cue
+            if action["camera"]=="auto":
+                auto_camera=action
+                continue
+            auto_camera=None
             cue(page,studio,root_frame,action)
             continue
         if "system" in action:
             root_frame = studio.select(action["system"])
             continue
         if "computers" in action:
+            continue
+        if "saveRole" in action:
+            root_frame.evaluate("()=>desktop.role.save(false)")
             continue
         if "network" in action:
             result=studio.network(action.get("machine",root_frame.name),action["network"])
@@ -224,14 +303,17 @@ def run_actions(page, actions, log=None, studio=None):
             if not isinstance(enable,bool):
                 raise ValueError("shareRemote 需要布尔值")
             page.evaluate("v=>studio.shareRemote(v)",enable)
-            for key in ("w11","xp"):
+            pair=page.evaluate("studio.remote")
+            if not pair:
+                continue
+            for key in (pair["host"],pair["guest"]):
                 studio.frames[key].wait_for_function("v=>desktop.cross.active()===v",arg=enable,timeout=3000)
             continue
         if "linkUp" in action:
             up=action["linkUp"]
             if not isinstance(up,bool):
                 raise ValueError("linkUp expects a boolean")
-            studio.frames["w11"].evaluate("up=>desktop.setLink(up)",up)
+            studio.current().evaluate("up=>desktop.setLink(up)",up)
             page.wait_for_function("up=>!!studio.remote===up",arg=up,timeout=4000)
             root_frame=studio.current()
             continue
@@ -240,14 +322,18 @@ def run_actions(page, actions, log=None, studio=None):
             if log is not None:
                 log.append(dict(name="transfer",result=result))
             continue
+        if "connect" in action:
+            root_frame=studio.current()
+            root_frame.evaluate("name=>desktop.apps.send('remote','connect',{target:name})",action["connect"])
+            page.wait_for_function("n=>studio.remote?.guest===n",arg=action["connect"],timeout=5000)
+            continue
         if "remote" in action:
-            if studio.current()!=studio.frames.get("w11") or action["remote"] not in ("xp","host"):
-                raise ValueError("请先在 Win11 打开远程桌面")
-            if action["remote"]=="xp":
-                page.wait_for_function("()=>!!studio.remote",timeout=4000)
-                root_frame=studio.frames["xp"]
-            else:
+            if action["remote"]=="host":
                 root_frame=studio.current()
+            else:
+                name=action["remote"]
+                page.wait_for_function("n=>studio.remote&&(n==='guest'||studio.remote.guest===n)",arg=name,timeout=4000)
+                root_frame=studio.frames[page.evaluate("studio.remote.guest")]
             continue
         if "saveSession" in action or "loadSession" in action:
             load="loadSession" in action
@@ -326,19 +412,7 @@ def run_actions(page, actions, log=None, studio=None):
             page.keyboard.press(action["key"])
             continue
         if "compose" in action:
-            target=action["target"]
-            text=""
-            for group in action["compose"]:
-                py, *options=group
-                for count in range(1,len(py)+1):
-                    root_frame.evaluate("a=>desktop.compose(a)",dict(target=target,text=text,
-                                  py=py[:count],options=options))
-                    page.wait_for_timeout(94)
-                if py:
-                    page.wait_for_timeout(130)
-                text+=options[0]
-                root_frame.evaluate("a=>desktop.compose(a)",dict(target=target,text=text,py="",options=[]))
-                page.wait_for_timeout(120)
+            director.compose(root_frame,action)
             continue
         if "text" in action:
             page.keyboard.insert_text(action["text"])
@@ -378,16 +452,21 @@ def run_actions(page, actions, log=None, studio=None):
         else:
             box = item.bounding_box()
         x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-        if projected and not page.evaluate("""([x,y])=>document.elementFromPoint(x,y)===systems.get('xp')""",[x,y]):
+        if projected and not page.evaluate("""([x,y])=>document.elementFromPoint(x,y)===systems.get(studio.remote.guest)""",[x,y]):
             raise RuntimeError(f"远程目标被遮挡 {target}")
-        motion = root_frame.evaluate("args => pointerMotion.plan(...args)",
-                               [last, [x, y], min(box["width"], box["height"])])
+        if auto_camera:
+            from studio_camera import auto_frame
+            auto_frame(page,studio,root_frame,auto_camera,x,y,box["width"],box["height"])
+        motion = director.motion(root_frame.evaluate("args => pointerMotion.plan(...args)",
+                               [last, [x, y], min(box["width"], box["height"])]))
         start = root_frame.evaluate("performance.now()")
         while True:
             px, py, done = root_frame.evaluate("""([p,start]) => new Promise(resolve =>
               requestAnimationFrame(t=>{
                 const u=(t-start)/p.ms
-                resolve([...pointerMotion.point(p,u),u>=1])
+                const [x,y]=pointerMotion.point(p,u)
+                const k=p.repair&&u>.48?Math.sin(Math.PI*(u-.48)/.52)**2:0
+                resolve([x+(p.repair?.[0]||0)*k,y+(p.repair?.[1]||0)*k,u>=1])
               }))""", [motion, start])
             page.mouse.move(px, py)
             if done:
@@ -401,7 +480,7 @@ def run_actions(page, actions, log=None, studio=None):
             dest=studio.frames[action["toSystem"]] if "toSystem" in action else root_frame
             if dest!=root_frame and not page.evaluate("studio.sharing()"):
                 raise RuntimeError("请先开启远程共享")
-            if dest!=root_frame and {root_frame.name,dest.name}!={"w11","xp"}:
+            if dest!=root_frame and {root_frame.name,dest.name}!=set(page.evaluate("[studio.remote.host,studio.remote.guest]")):
                 raise RuntimeError("未连接这两台电脑")
             point=dest.evaluate("key=>desktop.drag.point(key)",zone)
             if dest!=root_frame:
@@ -467,6 +546,7 @@ def run_actions(page, actions, log=None, studio=None):
             item.click(modifiers=action.get("modifiers"))
         if target.startswith("music.") and getattr(page,"active_take",None):
             page.active_take.checkpoint()
+    director.join()
 
 
 def install_cursor(page, recording):
@@ -507,9 +587,12 @@ def remember_notepad(page, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("os", nargs="?", default="studio", choices=["studio", *PAGES, *BACKENDS])
+    parser.add_argument("--resume-from",type=Path,help="从录制的检查点恢复并重拍后续操作")
+    parser.add_argument("--until",help="录制到这个检查点后结束")
     parser.add_argument("--record", action="store_true", help="record interactive desktop until F10")
     parser.add_argument("--preview", action="store_true", help="open in preview mode, F10 toggles recording")
     parser.add_argument("--actions", type=Path)
+    parser.add_argument("--cast",type=Path,help="JSON map of role identifiers to desktop profiles")
     parser.add_argument("--w11-theme", choices=["light","dark"], default="dark", help="Initial Win11 theme")
     parser.add_argument("--xp-time", help="XP initial wall time (ISO local)")
     parser.add_argument("--w11-time", help="Win11 initial wall time (ISO local)")
@@ -523,6 +606,8 @@ def main():
         parser.error("--preview cannot be combined with --record")
     if args.preview and args.auto:
         parser.error("--preview cannot be combined with --auto")
+    if (args.resume_from or args.until) and not args.auto:
+        parser.error("检查点重拍使用 --auto")
     if args.auto and not args.actions:
         parser.error("--auto requires --actions")
     # Older command examples used film/tools/studio-*.json.
@@ -535,6 +620,11 @@ def main():
     if len(configs)>1:
         parser.error("只能设置一次 computers")
     computers=configs[0] if configs else {}
+    if args.cast:
+        if computers:
+            parser.error("角色表与 computers 请只选一个")
+        cast=json.loads(args.cast.read_text(encoding="utf-8-sig"))
+        computers={key:dict(profile,role=key) for key,profile in cast.items()}
     systems = list(computers) if computers else ([initial] if args.auto else list(SYSTEMS))
     if args.auto and actions and "system" in actions[0]:
         systems = [actions[0]["system"]]
@@ -543,7 +633,7 @@ def main():
             if not unified or step["system"] not in (*SYSTEMS,*computers):
                 parser.error("system 需要指定已配置的电脑名称")
             systems.append(step["system"])
-    if any("remote" in step or "transfer" in step or step.get("target") in ("task.remote","desktop.remote")
+    if not computers and any("connect" in step or "remote" in step or "transfer" in step or step.get("target") in ("task.remote","desktop.remote")
            or step.get("app")=="remote" for step in actions):
         systems.extend(SYSTEMS)
     profiles = [step["qqAccounts"] for step in actions if "qqAccounts" in step]
@@ -577,7 +667,7 @@ def main():
         ctx = browser.new_context(**options)
         studio = None
         page = ctx.new_page()
-        if manual and not actions:
+        if manual and not actions and not computers:
             remember_notepad(page, FILM / "out/studio/preferences/w11-note.json")
         page.set_default_timeout(25000 if unified else 5000)
         errors = []
@@ -585,10 +675,10 @@ def main():
         page.on("pageerror", lambda e: errors.append(e.stack or str(e)))
         try:
             if unified:
-                studio = Studio(page, systems, shoot=args.auto or bool(actions), demo=manual and not actions,
+                studio = Studio(page, systems, shoot=args.auto or bool(actions), demo=manual and not actions and not computers,
                                 qq_accounts=qq_accounts, wechat_accounts=wechat_accounts, computers=computers, clocks={"xp":args.xp_time,"w11":args.w11_time},
                                 machines={"xp":args.xp_machine,"w11":args.w11_machine})
-                if "w11" in studio.frames and "theme" not in computers.get("w11",{}):
+                if "w11" in studio.frames and "theme" not in computers.get("w11",{}) and not computers.get("w11",{}).get("role"):
                     studio.frames["w11"].evaluate("mode=>desktop.theme.set(mode)",args.w11_theme)
             else:
                 page.goto(PAGES[args.os].as_uri(),wait_until="domcontentloaded")
@@ -609,13 +699,24 @@ def main():
                 page.wait_for_event("close",timeout=0)
                 return
             install_cursor(page, True)
+            from studio_direction import Director, resume_actions
+            director=Director(page,studio,log)
+            first_frame=None
+            if args.resume_from:
+                saved,actions=resume_actions(actions,args.resume_from)
+                first_frame=director.resume(saved)
+            if args.until:
+                markers=[i for i,a in enumerate(actions) if a.get("checkpoint")==args.until]
+                if len(markers)!=1:
+                    raise ValueError("缺少或重复结束检查点")
+                actions=actions[:markers[0]+1]
             if unified:
                 from manual_record import Take
                 capture = Take(page,out/"take.mp4")
                 capture.start()
             started=time.monotonic()
             page.wait_for_timeout(400)
-            run_actions(page, actions,log,studio)
+            run_actions(page, actions,log,studio,director=director,root_frame=first_frame)
             if args.auto:
                 page.wait_for_timeout(700)
             else:
@@ -643,6 +744,8 @@ def main():
     (out/"take.json").write_text(json.dumps(dict(os=args.os,actions=actions,checks=log),
                                            indent=2,ensure_ascii=False),encoding="utf-8")
     if capture:
+        from studio_verify import audit
+        audit(capture.path,expected=round(capture.duration,3),require_audio=capture.camera.get("audio",False) or (out/"music.json").exists())
         return
     subprocess.run([str(FILM/"tools/bin/ffmpeg.exe"),"-v","error","-sseof",str(-elapsed),
                     "-i",str(video),"-an","-c:v","libx264","-crf","16",

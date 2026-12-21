@@ -103,6 +103,7 @@ class Take:
         self.active = False
         self.page.active_take = None
         end = time.monotonic()
+        self.duration=end-self.start_time-sum(b-a for a,b in self.camera['omit'])/FPS
         try:
             if not self.page.is_closed():
                 self.pipe.send("Page.stopScreencast")

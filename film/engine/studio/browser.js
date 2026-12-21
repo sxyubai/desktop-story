@@ -1,7 +1,7 @@
 // A scriptable, offline browser. Page definitions are data, never executable documents.
 (()=>{
   const host=desktop,fs=host.files,{node,button,panel,xp}=host.ui
-  const icon=host.icons.entries().find(v=>v.id==='desktop.browser')?.icon.cloneNode(true)
+  const icon=host.icons.get('desktop.browser')?.icon.cloneNode(true)
   if(!icon)return
   const ui=panel({id:'web',label:xp?'Internet Explorer':'Microsoft Edge',icon,shortcut:false,
     x:125,y:42,width:960,height:590,minWidth:565,minHeight:320})

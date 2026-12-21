@@ -14,22 +14,36 @@
 
 ## 体验桌面引擎
 
-在 Win11 桌面双击「远程桌面连接」，可以在窗口里操作 XP。F9 则切换整个桌面，两种方式共用同一台虚拟 XP。
+默认打开 Win11 和 XP。双击「远程桌面连接」可从标题栏选另一台电脑，F9 在已加载的桌面之间轮换。引擎按电脑编号连接，支持两台 Win11 互连和 XP 连接 Win11。[角色桌面与重拍指南](film/engine/STUDIO_GUIDE.md)
+
+双击[角色桌面](film/角色桌面.cmd)可体验三个独立桌面，也可在仓库根目录运行以下命令。示例包括两个 Win11 账号和一个 XP 账号。桌面空白处右键可换壁纸、切换角色或切换 Win11 深浅色。布局、快捷方式、设置和虚拟文件按角色保存，退出前按 F8 可立即保存。默认双击启动仍为临时桌面。
+
+```powershell
+python -X utf8 film/tools/studio.py --preview --cast film/stories/studio/cast-demo.json
+```
+
+[微信深色](film/out/studio/wechat-dark.png) · [微信浅色](film/out/studio/wechat-light.png) · [角色远程桌面](film/out/studio/roles-remote.png) · [两台 Win11 的文件收发演示](film/out/studio/studio-20261221-185312-980770/take.mp4)
+
+```powershell
+python -X utf8 film/tools/studio.py --preview --actions film/stories/studio/wechat-preview.json --w11-theme dark
+python -X utf8 film/tools/studio.py --preview --actions film/stories/studio/wechat-preview.json --w11-theme light
+```
 
 **新增应用从桌面双击启动。** 应用打开后才显示任务栏按钮，最小化时保留，关闭后移除。系统图标和应用快捷方式共用[桌面注册表](film/engine/DESKTOP.md#桌面图标)，与桌面文件在同一网格中按屏幕高度自动换列。两套系统分别使用[透明底 QQ 图标](film/site/assets/logos/SOURCES.md)，脚本演示拼音输入时至少显示 5 个候选词。
 
 | 系统 | 当前桌面 | 输入法预览 |
 | --- | --- | --- |
-| Win11 | [QQ、ChatGPT、扫描预览、清仓管理、音乐播放器、远程桌面连接](film/out/studio/icons/w11.png) | [QQNT](film/out/studio/icons/w11-ime.png) · [ChatGPT](film/out/studio/icons/gpt-ime.png) |
-| XP | [经典 QQ 和音乐播放器](film/out/studio/icons/xp.png) | [经典 QQ 全拼](film/out/studio/icons/xp-ime.png) |
+| Win11 | [微信、QQ、ChatGPT、浏览器、查看器、音乐及远程桌面等](film/out/studio/icons/w11.png) | [QQNT](film/out/studio/icons/w11-ime.png) · [ChatGPT](film/out/studio/icons/gpt-ime.png) |
+| XP | [经典 QQ、文件、音乐和远程桌面等](film/out/studio/icons/xp.png) | [经典 QQ 全拼](film/out/studio/icons/xp-ime.png) |
 
-在仓库根目录运行 `python -X utf8 film/tools/desktop_icons_check.py` 可重新生成上表截图。**下方录像仍是改版前的界面**，桌面布局和启动方式以上表为准。
+在仓库根目录运行 `python -X utf8 film/tools/desktop_icons_check.py` 可重新生成上表截图。早期的 44 秒联动和语音录像保留了当时的界面。
 
 ### 联动演示
 
 | 想看什么 | 本机演示 | 复现入口 |
 | --- | --- | --- |
-| 七秒录音完整播放、回听、峰值比较与未发送草稿 | [操作试排，约 67 秒](film/out/studio/studio-20261221-160931-389869/take.mp4) | [操作脚本](film/stories/studio/studio-qq-seven.json) · [证据清单与重录命令](作品/陨星之茫/报平安/制作/第01集_七秒录音验收.md) |
+| 两个 Win11 角色通过微信传文件、远程接收、回复 | [操作演示，30.64 秒](film/out/studio/studio-20261221-185312-980770/take.mp4) | [脚本与重拍点](film/stories/studio/engine-reel.json) · [验收数据](film/out/studio/studio-20261221-185312-980770/take.audit.json) |
+| 七秒录音完整播放、回听、峰值比较与未发送草稿 | [引擎回归，63.20 秒](film/out/studio/studio-20261221-183703-236502/take.mp4) | [操作脚本](film/stories/studio/studio-qq-seven.json) · [证据清单与重录命令](作品/陨星之茫/报平安/制作/第01集_七秒录音验收.md) |
 | XP 用 QQ 发录音，Win11 点击下载，拖入 GPT，发送后播放并对比波形 | [联动短片，约 44 秒](film/out/studio/qq253/qq-to-gpt.mp4) | [操作脚本](film/stories/studio/studio-qq-file.json) · [录制命令](film/engine/DESKTOP.md#跨机录制) |
 | QQNT 语音暂停、续播和切换 | [语音短片](film/out/studio/qq253/voice.mp4) | [语音录制测试](film/tools/qq_voice_check.py) |
 | XP 经典 QQ 与深色 QQNT 互发消息 | [私聊脚本](film/stories/studio/studio-qq.json) | [群聊脚本](film/stories/studio/studio-qq-group.json) · [界面验收](film/tools/qq_ui_check.py) |
@@ -38,7 +52,7 @@
 
 ### 跨窗口拖放
 
-桌面、资源管理器、QQ 本机文件卡、GPT 草稿附件、播放器曲目都可以作为拖动来源。拖到文件夹可复制，拖到 QQ 输入区会先选中文件等待确认，拖到播放器可追加音频。按 Esc 取消。详见[系统拖放和录制脚本](film/engine/DESKTOP.md#系统拖放)。
+桌面、资源管理器、QQ 和微信的本机文件卡、GPT 草稿附件、播放器曲目共用一套拖放规则。拖到文件夹可复制，拖到聊天输入区先选中文件等待确认，拖到播放器可追加音频。按 Esc 取消。多选后可批量复制和粘贴。远程共享默认关闭，显式开启后才允许跨桌面拖放和共享虚拟剪贴板。详见[系统拖放和录制脚本](film/engine/DESKTOP.md#系统拖放)。
 
 ### 从 QQ 拖文件到 GPT
 

@@ -1,5 +1,8 @@
 // A second, independent chat shell using the same file sources, inbox and network.
 (()=>{
+  const atlas=new Image()
+  atlas.src='/story/site/assets/avatars/chat-atlas.png'
+  desktop.wechatReady=atlas.decode()
   const host=desktop,{node,button,symbol,panel,xp}=host.ui
   const icon=symbol('#08bb60','M25 14C24 8 14 5 8 11Q2 18 10 23L9 27L14 25L16 25Q14 14 25 14ZM25 16C13 16 14 31 27 30L31 32L30 29C38 24 33 16 25 16ZM12 13a1.5 1.5 0 1 0 .01 0M19 13a1.5 1.5 0 1 0 .01 0M22 21a1 1 0 1 0 .01 0M28 21a1 1 0 1 0 .01 0')
   icon.lastChild.setAttribute('fill-rule','evenodd')
@@ -8,7 +11,7 @@
   const ui=panel({id:'wechat',label:'微信',icon,x:Math.round((innerWidth-width)/2),
     y:Math.max(0,Math.round((innerHeight-height-(xp?30:48))/2)),width,height,minWidth:576,minHeight:395})
   const header=ui.root.querySelector('header')
-  const profile=host.wechatProfile||{id:'self',name:'我',contacts:[{id:'helper',name:'文件传输助手',avatar:'helper'}]}
+  const profile=host.wechatProfile||{id:'self',name:host.user||'我',contacts:[{id:'helper',name:'文件传输助手',avatar:'helper'}]}
   const wrap=node('div','wx-layout'),rail=node('div','wx-rail'),side=node('div','wx-side'),room=node('div','wx-room')
   const search=node('input'),list=node('div','wx-list'),heading=node('div','wx-heading'),thread=node('div','wx-thread')
   const compose=node('div','wx-compose'),bar=node('div','wx-bar'),draft=node('textarea'),emoji=node('div','wx-emoji')
@@ -201,6 +204,7 @@
   }
   function paintThread(filesOnly=false){
     const c=selected(),key=history?panelSearch.value.trim().toLowerCase():''
+    if(ui.root.hidden)revealLatest=true
     const atBottom=ui.root.hidden||thread.scrollHeight-thread.scrollTop-thread.clientHeight<44
     const same=thread.dataset.chat===c.id
     thread.dataset.chat=c.id;thread.replaceChildren()
@@ -262,6 +266,13 @@
   }
   const chat=createMessenger(host,{channel:'wechat',label:'微信',profile,launch:ui.launch,
     connected:!!host.wechatProfile,muted:id=>muted.has(id),attach:get=>createChatFiles(host,get,xp,'wechat'),paint:s=>{state=s;refresh()}})
+  // Hidden panels have zero scroll height. Defer alignment until the WM actually reveals them.
+  let revealLatest=true
+  new MutationObserver(()=>{
+    if(ui.root.hidden||!revealLatest)return
+    thread.scrollTop=thread.scrollHeight
+    revealLatest=false
+  }).observe(ui.root,{attributes:true,attributeFilter:['hidden']})
   function launch(){
     ui.launch()
     list.querySelector('.chosen')?.scrollIntoView({block:'nearest'})

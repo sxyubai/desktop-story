@@ -18,9 +18,9 @@ names=>{
     if(network.state(from).pending)refreshPending(from,to)
   }
   function publish(){
-    const usable=key=>names.includes(key)&&network.state(key).online
+    const onlinePeers=names.filter(key=>network.state(key).online)
     for(const key of names)post(key,{networkState:network.state(key),
-      remoteAvailable:usable('xp')&&usable('w11')})
+      onlinePeers})
     studio.project()
   }
   studio.configureNetwork=(name,patch)=>{
@@ -42,6 +42,8 @@ names=>{
       power.set(name,e.data.machineOnline)
       studio.configureNetwork(name,{})
     }
+    if(e.data?.switchDesktop&&name===studio.active&&systems.has(e.data.switchDesktop))
+      studio.select(e.data.switchDesktop)
     if(e.data?.networkPatch)studio.configureNetwork(name,e.data.networkPatch)
   })
 }

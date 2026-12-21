@@ -1,0 +1,52 @@
+[
+  {"computers":{
+    "man":{"os":"w11","user":"许满","theme":"dark","clock":"2026-09-18T17:08:00",
+      "hidden":["desktop.scan","desktop.shop","desktop.video","desktop.photo","desktop.reader","desktop.music"],
+      "wechat":{"id":"man","name":"许满","avatar":0,"contacts":[
+        {"id":"yao","name":"林遥","avatar":1,"messages":[
+          {"text":"明天去海边拍日落，还记得吗？","time":"16:57"},
+          {"text":"当然，路线我整理好了。","time":"17:01","mine":true},
+          {"sticker":"cat","text":"[表情] 小鱼干"}]},
+        {"id":"helper","name":"文件传输助手","avatar":"helper"},
+        {"id":"he","name":"小荷","avatar":7,"messages":[{"text":"周末见","time":"昨天"}]}
+      ]}},
+    "yao":{"os":"w11","user":"林遥","theme":"light","clock":"2026-09-18T17:08:00",
+      "hidden":["desktop.gpt","desktop.shop","desktop.scan"],
+      "icons":{"positions":[["desktop.wechat",[94,6]],["desktop.photo",[94,96]]]},
+      "wechat":{"id":"yao","name":"林遥","avatar":1,"contacts":[
+        {"id":"man","name":"许满","avatar":0,"messages":[
+          {"text":"明天去海边拍日落，还记得吗？","time":"16:57","mine":true},
+          {"text":"当然，路线我整理好了。","time":"17:01"},
+          {"sticker":"cat","text":"[表情] 小鱼干","mine":true}]},
+        {"id":"helper","name":"文件传输助手","avatar":"helper"}
+      ]}}
+  }},
+  {"system":"man"},{"actor":{"style":"careful","seed":17}},{"sound":0.44},
+  {"file":"write","args":["C:/Users/许满/Desktop/海边路线.txt","周六 15:30 在老车站见面\n沿着海堤往西走，日落前到达灯塔。"]},
+  {"wait":450},{"target":"desktop.wechat","double":true},{"check":{"front":"wechat"}},{"wait":700},
+  {"schedule":[{"after":950,"machine":"yao","app":"wechat","verb":"send","data":{"text":"把路线发我一下吧。"}}]},
+  {"target":"wechat.input"},
+  {"camera":"move","target":"wechat.input","zoom":1.47,"offset":[-34,-155],"duration":0.72},
+  {"target":"wechat.input","compose":[
+    {"py":"haode","keys":"haodr\be","options":["好的","好得","好德"],"hold":230},
+    {"py":"","options":["，"]},{"py":"mashang","options":["马上","码上","马尚"],"hold":220},
+    {"py":"fa","options":["法","发","罚"],"pick":2,"hold":320}]},
+  {"wait":320},{"key":"Enter"},{"wait":760},
+  {"camera":"move","zoom":1,"duration":0.7},
+  {"dragFrom":"desktop.item.海边路线.txt","dragTo":"wechat.composer","duration":1.05},
+  {"wait":640},{"target":"wechat.pick.send"},{"wait":1200},
+  {"checkpoint":"sent"},
+  {"actor":{"style":"quick","seed":23}},
+  {"target":"wechat.min"},{"wait":380},
+  {"connect":"yao"},{"wait":950},{"remote":"guest"},
+  {"wechatWait":{"id":"man","count":6}},
+  {"target":"desktop.wechat","double":true},{"check":{"front":"wechat"}},{"wait":700},
+  {"camera":"auto","zoom":1.78,"duration":0.74},
+  {"target":"wechat.accept.man-2"},{"wait":1050},
+  {"file":"exists","args":["C:/Users/林遥/Downloads/海边路线.txt"],"expect":true},
+  {"target":"wechat.input"},{"type":["收倒",{"pause":260},{"backspace":1},"到了，明天见！"]},{"wait":300},{"key":"Enter"},
+  {"wait":900},{"camera":"move","zoom":1,"duration":0.9},
+  {"remote":"host"},{"target":"remote.close"},{"wait":430},
+  {"target":"task.wechat"},{"check":{"front":"wechat"}},{"wechatWait":{"id":"yao","count":7}},
+  {"wait":1900}
+]

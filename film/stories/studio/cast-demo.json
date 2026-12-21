@@ -1,0 +1,18 @@
+{
+  "man": {
+    "user":"许满","os":"w11","theme":"dark","wallpaper":"dark","remoteTarget":"yao",
+    "hidden":["desktop.shop","desktop.scan"],
+    "icons":{"positions":[["desktop.wechat",[274,96]],["desktop.gpt",[274,186]]]},
+    "wechat":{"id":"man","name":"许满","avatar":0,"contacts":[{"id":"yao","name":"林遥","avatar":1}]}
+  },
+  "yao": {
+    "user":"林遥","os":"w11","theme":"light","wallpaper":"light","remoteTarget":"man",
+    "hidden":["desktop.gpt","desktop.scan","desktop.shop"],
+    "icons":{"positions":[["desktop.wechat",[94,6]],["desktop.music",[94,96]],["desktop.photo",[94,186]]]},
+    "wechat":{"id":"yao","name":"林遥","avatar":1,"contacts":[{"id":"man","name":"许满","avatar":0}]}
+  },
+  "chen": {
+    "user":"陈川","os":"xp","wallpaper":"bliss","remoteTarget":"man",
+    "icons":{"positions":[["desktop.qq",[176,6]]]}
+  }
+}

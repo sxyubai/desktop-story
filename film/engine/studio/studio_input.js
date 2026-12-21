@@ -9,8 +9,7 @@
     else top.postMessage({studioKey:e.key},host)
   },true)
   if(top===window)return
-  if(location.origin==='https://xp.xgram.invalid')
-    addEventListener('pointerdown',()=>top.postMessage({guestDown:true},host),true)
+  addEventListener('pointerdown',()=>top.postMessage({guestDown:true},host),true)
   addEventListener('pointermove',e=>{
     if(!e.isTrusted)return
     let x=e.clientX,y=e.clientY

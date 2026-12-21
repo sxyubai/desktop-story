@@ -78,6 +78,7 @@
     return {os:xp?'xp':'w11',windows,controls,note:note??null}
   }
   const launchers=new Map()
+  let hidden=new Set()
   let repaint
   function register({id,name,icon,launch,order=1}){
     if(!id||!name||typeof launch!=='function'||!icon||id.startsWith('item.')||id==='grid')
@@ -95,7 +96,13 @@
   }
   const icons=Object.freeze({
     register,
-    entries:()=>[...launchers.values()].sort((a,b)=>a.order-b.order),
+    get:id=>launchers.get(id),
+    hidden:()=>[...hidden],
+    setHidden(ids){
+      if(!Array.isArray(ids)||ids.some(v=>typeof v!=='string'))throw Error('桌面图标列表无效')
+      hidden=new Set(ids);repaint?.()
+    },
+    entries:()=>[...launchers.values()].filter(v=>!hidden.has(v.id)).sort((a,b)=>a.order-b.order),
     onChange(fn){repaint=fn}
   })
   // Keep framework-owned launchers connected for their native event handlers.

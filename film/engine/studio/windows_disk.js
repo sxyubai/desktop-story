@@ -1,6 +1,7 @@
-async ({os,machineId,hasRecording})=>{
+async ({os,machineId,hasRecording,user='许满'})=>{
   const drives=['/C','/D'],bin='/@trash'
-  const desktop=os==='xp'?'/C/Documents and Settings/许满/桌面':'/C/Users/许满/Desktop'
+  validate(user)
+  const desktop=os==='xp'?'/C/Documents and Settings/'+user+'/桌面':'/C/Users/'+user+'/Desktop'
   function validate(label){
     if(typeof label!=='string'||!label||/[<>:"/\\|?*\x00-\x1f]|[ .]$/.test(label)||
       /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(label))throw Error('无效文件名 '+label)

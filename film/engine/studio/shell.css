@@ -43,7 +43,7 @@
 .sys-center header{display:flex;justify-content:space-between;align-items:center;gap:4px}
 .sys-center header strong{margin-right:auto;font-size:15px}
 .sys-center small,.sys-activity small{color:var(--sub);display:block}
-.sys-center time{font-size:11px;color:var(--sub);float:right}
+.sys-activity time,.sys-center time{font-size:11px;color:var(--sub);float:right;margin-left:10px}
 .sys-activity p,.sys-center p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .sys-activity progress,.sys-center progress{width:100%;height:5px;border:0;accent-color:var(--accent)}
 .sys-activity.sys-classic,.sys-center.sys-classic{background:#ffffe1;border:1px solid #444;bottom:36px;border-radius:4px}
@@ -122,3 +122,10 @@
 .machine-error::backdrop{background:#0002}
 .machine-error.classic,body[data-theme=light] .machine-error{background:#fafafa;color:#111}
 .machine-error.classic{border:3px solid #175de8;background:#ece9d8}
+
+.machine-ime{position:fixed;z-index:100012;pointer-events:none;font:15px/1.8 "Microsoft YaHei UI";padding:3px 10px;background:#fff;color:#333;border-radius:6px;border:1px solid #ccc;box-shadow:1px 3px 8px #0002;max-width:96vw}
+.machine-ime div{color:#1a4363;border-bottom:1px solid #ddd}
+.machine-ime span{display:inline-block;padding:1px 6px}
+.machine-ime span.selected{color:#ee642c}
+.machine-ime.classic{background:#d4d0c8;border:2px outset #eee;border-radius:0;font:15px/1.65 SimSun}
+.machine-ime.classic span.selected{background:#000080;color:white}

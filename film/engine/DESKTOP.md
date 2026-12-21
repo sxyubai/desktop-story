@@ -1,8 +1,10 @@
 # 桌面操作引擎
 
+[角色桌面、微信、跨机共享和检查点重拍](STUDIO_GUIDE.md) · [可运行的三角色配置](../stories/studio/cast-demo.json) · [自动拍摄脚本](../stories/studio/engine-reel.json)
+
 ## 同一引擎下的两个系统
 
-双击 [桌面引擎](../桌面引擎.cmd) 默认预览 Win11，F9 原地切换 XP，再按切回。F11 全屏，关闭窗口退出。两套桌面保留各自的窗口和输入内容，关闭后重置。切换只改变显示与焦点，后台时钟继续走，文件不互通。以下命令在仓库根目录运行，依赖 Edge、Python Playwright 和其 ffmpeg 组件。
+双击 [桌面引擎](../桌面引擎.cmd) 默认预览 Win11，F9 原地切换 XP，再按切回。F11 全屏，关闭窗口退出。两套桌面保留各自的窗口和输入内容，默认退出后重置。使用 --cast 或显式存档可跨次恢复角色数据。切换只改变显示与焦点，后台时钟继续走，文件不互通。以下命令在仓库根目录运行，依赖 Edge、Python Playwright 和其 ffmpeg 组件。
 
 ```powershell
 python film/tools/studio.py --record
@@ -46,7 +48,7 @@ python film/tools/studio.py xp --actions film/stories/studio/studio-windows.json
 
 1. 统一两端控件 ID、状态快照和可见目标查询，让 AI 能读状态、执行一步、检查结果。手动模式供检验。制作流程不要求观看、接管、录入或修正个人轨迹。
 2. 普通移动自动套用样本校准的节奏。只在剧情需要时安排停顿、误点或折返。脚本支持逐步回放和指定时刻恢复，用前后跳转与顺播画面对照验收。
-3. 复用 web-xp 的文件操作和窗口组件，打通文件夹、播放器与分析窗。XP 全拼，Win11 深色、保留调好的输入法。同步事件音轨与高分辨率输出，再做 Win7、Win10 适配评估。
+3. 复用 web-xp 的文件操作和窗口组件，打通文件夹、播放器与分析窗。XP 全拼，Win11 支持深浅色及原有输入法。新桌面系统先核对指定版本的参考和素材授权，现阶段仅支持 XP、Win11。
 
 ### 普通指向动作
 
@@ -137,9 +139,11 @@ Studio 加载每个桌面时创建一台独立的内存电脑，默认 ID 为 xp
 - 仓库根目录运行 python -X utf8 film/tools/disk_check.py，使用临时存档，在两个独立的 Edge 进程之间验证恢复及原音频字节一致性。
 - 离线依赖详见 vendor/zenfs/THIRD_PARTY.txt。构建时在独立 npm 目录安装 @zenfs/core@3.0.0 及表中对应版本，入口为 `export {fs} from '@zenfs/core'`，用 esbuild 0.28.2 加 `--bundle --minify --global-name=StudioZenFS --outfile=core.js` 打包。运行时无需 npm。
 
-## Win11 远程操作 XP
+## 按电脑连接远程桌面
 
-运行 film/桌面引擎.cmd，在 Win11 桌面双击「远程桌面连接」。点击 XP 内部即可操作。双击标题栏最大化，右下角拖动调整大小。关闭连接保留本次会话的 XP，再双击桌面图标重连。F9 进入同一台 XP 的全屏检查视图，再按一次返回，F10 控制录制。
+运行 film/桌面引擎.cmd，默认可在 Win11 与 XP 之间远程操作。双击「远程桌面连接」，从标题栏选择当前加载的其他电脑。双击标题栏最大化，右下角拖动调整大小。F9 轮换显示桌面。关闭连接保留目标电脑当前状态。
+
+用 [--cast](STUDIO_GUIDE.md) 可加载多台相同系统的电脑。连接按电脑编号路由，系统类型只决定其桌面实现。下方以兼容旧脚本的 Win11 → XP 为例。
 
 从仓库根目录录制示例（1280×720，25 fps，静音）：
 
@@ -149,10 +153,10 @@ python -X utf8 film/tools/remote_check.py
 ```
 
 - {"system":"w11"} 切到主机，再用 {"target":"desktop.remote","double":true} 双击桌面图标。{"remote":"xp"} 只切换后续操作目标，画面仍是 Win11。{"remote":"host"} 将目标切回 Win11。输入文字前先点击具体控件。拖动距离使用成片像素。
-- {"linkUp":false} 模拟断开，{"linkUp":true} 恢复，两者均要求远程窗口显示，随后操作目标回到主机。连接中断不会重置 XP。
-- {"transfer":{"source":"xp","path":"D:/test.txt","destination":"D:/收到.txt"}} 复制一个文件到另一台虚拟电脑。源可选 w11 或 xp。目标目录须存在，禁止覆盖。默认各自使用独立的虚拟文件剪贴板，未接管浏览器的系统文本剪贴板。
+- {"linkUp":false} 模拟断开，{"linkUp":true} 恢复，两者均要求远程窗口显示，随后操作目标回到主机。连接中断不会重置目标电脑，会取消共享。
+- {"transfer":{"source":"xp","path":"D:/test.txt","destination":"D:/收到.txt"}} 复制一个文件到另一台虚拟电脑。源可为当前连接的任一端，目标为另一端。目标目录须存在，禁止覆盖。两端默认使用独立的虚拟剪贴板。点击标题栏「共享」或使用 `{"shareRemote":true}` 后可跨机复制粘贴与拖放。
 - 两个时间参数可以省略，默认跟随当前日期。模拟的是各页面的 JS Date，播放与鼠标动画继续按真实经过的时长运行。静态写死的剧情时间不随之变动。
-- 远程画面由顶层舞台投影当前 XP 帧，宿主窗口管理器提供可见区域。仅限引擎内的两台虚拟电脑，不使用外部远程协议。暂不模拟网络延迟或两人同时争夺鼠标。
+- 远程画面由舞台投影目标电脑当前帧并裁剪遮挡区域。仅连接本地虚拟电脑。同一时刻显示一个远程窗口，不递归投影。网络设置可影响消息、文件共享及掉线状态，画面本身不做视频流延迟模拟。
 
 
 ## 统一资源管理器（2.2）
@@ -200,7 +204,7 @@ python -X utf8 film/tools/studio.py --auto --actions film/stories/studio/studio-
 | `{"camera":"wide"}` 或 `{"camera":"move","zoom":1,"duration":1.6}` | 直接回全景或平滑拉远 |
 | `{"camera":"skip"}` 到 `{"camera":"resume"}` | 其间操作实际执行，成片同步剪去画面和声音。不可嵌套 |
 
-target 和 label 均以当前操作电脑为准，远程 XP 自动映射到 Win11 上的显示区域。匹配多处可指定从 0 开始的 index，剧情层文字加 story 为 true。point 始终是全景坐标。目标只取一次位置，移动倍率 1 到 6，靠近边界会自动限制取景范围。高倍率会损失文字锐度。
+target 和 label 均以当前操作电脑为准，远程目标自动映射到主机上的显示区域。匹配多处可指定从 0 开始的 index，剧情层文字加 story 为 true。point 始终是全景坐标。目标只取一次位置，移动倍率 1 到 6，靠近边界会自动限制取景范围。高倍率会损失文字锐度。
 
 使用 --auto 或 --record 配合动作脚本。带镜头的录制目录保留 wide.mp4（带原音轨）、camera.json（源帧号，25 fps）和 take.mp4。离线调整时直接改 keys 的 frame、frames、from、to 或 omit，不必重新操作桌面。from 和 to 依次是归一化的左、上、裁切比例，cue 只记录原动作。omit 使用左闭右开帧区间。以下命令重剪并检查带音乐的样片。
 
@@ -231,7 +235,7 @@ python -X utf8 film/tools/apps_check.py
 
 - `app` 省略 verb 时调用 launch。重复启动播放器或远程桌面会置前，任务栏按钮仍可切换最小化。应用指令直接调度，不产生鼠标轨迹。镜头需要表现点击时使用 target。新脚本用 `{"target":"desktop.qq","double":true}` 启动，已运行时点 `task.qq` 切换。旧脚本首次点击未运行的应用会自动改为双击对应桌面图标。快捷方式被窗口遮住时先移开窗口。输入法演出保留脚本首选项，不足五项时按内置词表补足，未收录的拼音按首字母补齐。
 - 在应用安装阶段调用 `desktop.apps.register(id,{label,extensions,actions})`。动作以同步函数实现，收发可复制数据。扩展名不带点、忽略大小写，冲突会报错。用 `desktop.apps.send(id,verb,data)` 调用，用 `desktop.apps.subscribe(fn)` 监听成功动作，返回取消订阅函数。成功调度不代表媒体已加载，播放情况查 music.state。
-- 文件可传入 `{path}` 或通过 `desktop.apps.reference(file)` 生成的 `{ref}` 内层引用。引用随文件改名移动，文件进回收站后失效。跨电脑继续显式使用 transfer，在目标盘上重新取引用。远程窗口打开后仍须用 remote 指令选择操作目标。
+- 文件可传入 `{path}` 或通过 `desktop.apps.reference(file)` 生成的 `{ref}` 内层引用。引用随文件改名移动，文件进回收站后失效。跨电脑显式使用 transfer 或开启远程共享后拖放，在目标盘上重新取引用。远程窗口打开后仍须用 remote 指令选择操作目标。
 - 音乐支持 play、pause、stop、seek（data.seconds）、state、reveal。QQ、GPT 等剧情窗口目前只接入启动。系统外壳原生窗口仍沿用原控件。
 
 ## 2.5.2 虚拟 QQ 私聊
@@ -257,7 +261,7 @@ python -X utf8 film/tools/qq_check.py
 | `{"app":"qq","verb":"state"}` | 读取当前账号、会话、草稿、历史、未读数与待收数量 |
 | `{"qqWait":{"id":"dad","count":2}}` | 等当前电脑指定会话至少有两条消息，含初始和自己发的，超时 5 秒 |
 
-跨机投递是异步的。脚本操作远程 XP 前切到 remote xp，返回主机使用 remote host。时间按各端虚拟时钟显示，消息按到达顺序排列。未读依据桌面是否显示、QQ 是否置前、是否当前会话判断，未精确计算远程遮挡。数据只在本次 Studio 运行期间保留，不随磁盘快照存档。不接入真实 QQ。
+跨机投递是异步的。脚本操作远程 XP 前切到 remote xp，返回主机使用 remote host。时间按各端虚拟时钟显示，消息按到达顺序排列。未读依据桌面是否显示、QQ 是否置前、是否当前会话判断，未精确计算远程遮挡。单独的磁盘快照不含聊天。使用角色或 saveSession 同时保存聊天、草稿与待接收附件。不接入真实 QQ。
 
 ## 2.5.3 A · 群聊投递
 
@@ -325,7 +329,7 @@ const unregister = desktop.icons.register({
 
 ## 系统拖放
 
-每台虚拟电脑各有一个 [desktop.drag](studio/drag.js)。脚本和手动操作共用指针捕获、命中检测、高亮与取消。先露出来源和接收区域，再拖动。Esc 取消。跨机文件传递仍用 QQ 或显式 transfer。
+每台虚拟电脑各有一个 [desktop.drag](studio/drag.js)。脚本和手动操作共用指针捕获、命中检测、高亮与取消。先露出来源和接收区域，再拖动。Esc 取消。跨机可使用 QQ、微信、显式 transfer，或在远程窗口开启共享后双向拖放。
 
 ```json
 [
@@ -341,10 +345,11 @@ const unregister = desktop.icons.register({
 | --- | --- | --- |
 | 桌面、资源管理器 | desktop.item.文件名、files.item.文件名 | desktop.grid、files.grid 或相应的 item.目录名。默认复制，按住 Shift 可移动来自这两处的文件。拒绝覆盖同名文件，保留剪贴板 |
 | QQ | qq.file.消息编号，需有本机文件 | qq.composer 对应输入区，预选附件，确认发送后才投递 |
+| 微信 | wechat.file.消息编号，需有本机文件 | wechat.composer，预选附件后确认发送，接收方用 wechat.accept.消息编号下载 |
 | GPT | gpt.file.文件名，输入框中的草稿附件 | gpt.composer 对应主区，去重并等待发送 |
 | 播放器 | music.track.从零开始的序号 | music.list 对应播放器主区，只接受关联音频，追加去重，不打断播放 |
 
-接入新应用时，在元素上设置唯一的 data-control 供脚本定位。使用 desktop.drag.file(element, getRef) 提供本机文件引用，getRef 返回 desktop.apps.reference(file)。使用 desktop.drag.target(element, key, {accept, drop}) 注册接收区。accept(data, event) 返回 copy、move 或 false，drop(data, effect) 在松开后同步处理。可选 hover(on) 自绘高亮。文件数据包含 kind、ref、name 和 movable，接收方用 desktop.apps.lookup(data) 取当前文件。注册方法返回注销函数。其他数据可用 desktop.drag.source(element, provide) 自定义 kind 和 name，并由接收方声明支持。当前内置应用只传递单个文件。
+接入新应用时，在元素上设置唯一的 data-control 供脚本定位。使用 desktop.drag.file(element, getRef) 提供本机文件引用，getRef 返回 desktop.apps.reference(file)。使用 desktop.drag.target(element, key, {accept, drop}) 注册接收区。accept(data, event) 返回 copy、move 或 false，drop(data, effect) 在松开后同步处理。可选 hover(on) 自绘高亮。文件数据包含 kind、ref、name 和 movable，接收方用 desktop.apps.lookup(data) 取当前文件。注册方法返回注销函数。其他数据可用 desktop.drag.source(element, provide) 自定义 kind 和 name，并由接收方声明支持。多选时取 refs 数组，经 desktop.transfer.resolve 统一解析，接收方按自身能力校验整组。
 
 运行 `python -X utf8 film/tools/drag_check.py` 复测。测试只使用临时虚拟磁盘。
 
