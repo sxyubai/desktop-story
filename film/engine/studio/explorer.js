@@ -41,11 +41,11 @@
     b.onclick=e=>attempt(()=>fn(e))
     return b
   }
-  let popup,menu,pending,active,editor
+  let popup,pending,active,editor
   function attempt(fn){
     try{return fn()}catch(e){dialog('文件资源管理器',node('div','zf-error',e.message))}
   }
-  function dismiss(){menu?.remove();menu=null}
+  function dismiss(){host.menu.close()}
   function dialog(title,content,confirm){
     dismiss()
     popup?.remove()
@@ -106,35 +106,49 @@
   }
   const labels={desktop:'桌面',music:'音乐',open:'打开',new:'新建文件夹',txt:'新建文本文档',copy:'复制',cut:'剪切',paste:'粘贴',
     rename:'重命名',delete:'删除',undo:'还原',purge:'永久删除',empty:'清空回收站',properties:'属性',refresh:'刷新',sort:'排序',view:'查看'}
+  const layoutLabels={auto:'自动排列图标',snap:'将图标与网格对齐',byName:'按名称排序',byType:'按类型排序',byDate:'按修改时间排序',reset:'恢复默认排列'}
+  Object.assign(labels,layoutLabels,{selectAll:'全选',restoreAll:'全部还原'})
   function commands(view,v){
+    const many=v&&view.selection.selected().length>1
+    if(many&&view.selection.selected().some(item=>item.launch))return ['refresh']
+    if(many)return v.original?['undo','purge']:v.drive?['refresh']:['cut','copy','delete']
     if(v?.launch)return v.id==='desktop.bin'?['open','empty']:['open']
     if(v?.original)return ['undo','purge','properties']
     if(v)return v.drive?['open','properties']:['open','cut','copy','rename','delete','properties']
-    return view.path===BIN?['empty','refresh']:view.path===PC?['refresh']:['paste','new','txt','refresh']
+    if(view.path===BIN)return ['selectAll','restoreAll','empty','refresh']
+    if(view.path===PC)return ['refresh']
+    const ops=['paste','new','txt','selectAll','refresh']
+    if(view===desktopView)ops.push('auto','snap','byName','byType','byDate','reset')
+    return ops
   }
   function execute(view,op,v=view.selected){
     dismiss()
     if(op==='desktop'||op==='music')return view.go(op==='desktop'?desk:join(home,'音乐'))
+    if(op==='selectAll')return view.selection.all()
     if(op==='sort'){view.reverse=!view.reverse;return view.render()}
     if(op==='view'){view.details=!view.details;return view.render()}
     if(!commands(view,v).includes(op)){
       if(commands(view,null).includes(op))v=null
       else return
     }
+    const group=v&&view.selection.has(v.id)?view.selection.selected():v?[v]:[]
+    const ids=group.map(item=>item.id)
+    if(op==='auto'||op==='snap')return layout.configure({[op]:!layout[op]})
+    if(Object.hasOwn(layoutLabels,op))return layout.configure({sort:({byName:'name',byType:'type',byDate:'modified',reset:'default'})[op]})
     if(op==='open')return openItem(v,view)
     if(op==='refresh')return view.render()
     if(op==='properties')return properties(v)
     if(op==='rename')return rename(view,v)
     if(op==='paste')return fs.paste(view.path)
-    if(op==='undo')return fs.undelete(v.id)
+    if(op==='undo'||op==='restoreAll')return fs.batch('undelete',op==='undo'?ids:fs.trash().map(f=>f.id))
+    if(op==='copy'||op==='cut')return host.clipboard.write(host.transfer.files(group),op==='cut')
     if(op==='purge'||op==='empty'||op==='delete'){
+      const target=group.length>1?group.length+' 个项目':'“'+(v?.name||'')+'”'
       const message=op==='empty'?'确定要永久删除回收站中的所有项目吗？':
-        op==='purge'?'确定要永久删除“'+v.name+'”吗？':'确定要将“'+v.name+'”移入回收站吗？'
-      return dialog(labels[op],node('div','zf-error',message),()=>{
-        if(op==='delete')fs.delete(v.path)
-        else if(op==='purge')fs.purge(v.id)
-        else for(const item of fs.trash())fs.purge(item.id)
-      })
+        op==='purge'?'确定要永久删除'+target+'吗？':'确定要将'+target+'移入回收站吗？'
+      const affected=op==='empty'?fs.trash().map(f=>f.id):ids
+      if(!affected.length)return
+      return dialog(labels[op],node('div','zf-error',message),()=>fs.batch(op==='delete'?'delete':'purge',affected))
     }
     if(op==='new'||op==='txt'){
       const base=op==='new'?'新建文件夹':'新建文本文档',ext=op==='new'?'':'.txt'
@@ -144,19 +158,23 @@
       view.select(item);rename(view,item)
       return
     }
-    fs[op](v.path)
+    throw Error('未知文件操作 '+op)
   }
   function context(e,view,v,ops=commands(view,v)){
     e.preventDefault();e.stopPropagation();dismiss()
     active=view
-    const m=menu=node('div','zf-menu '+style)
-    for(const op of ops)m.append(button(labels[op],'menu.'+op,()=>execute(view,op,v),op))
-    document.body.append(m)
-    m.style.left=Math.max(0,Math.min(e.clientX,innerWidth-m.offsetWidth-3))+'px'
-    m.style.top=Math.max(0,Math.min(e.clientY,innerHeight-m.offsetHeight-3))+'px'
+    const hints={copy:'Ctrl+C',cut:'Ctrl+X',paste:'Ctrl+V',rename:'F2',delete:'Del',selectAll:'Ctrl+A',refresh:'F5'}
+    host.menu.open(e,ops.map(op=>({
+      id:op,control:'files.menu.'+op,label:labels[op],hint:hints[op],
+      checked:op==='auto'||op==='snap'?layout[op]:undefined,
+      disabled:op==='paste'?!fs.clipboard():['restoreAll','empty'].includes(op)&&!fs.trash().length,
+      icon:icons[op]?image(op):null,run:()=>attempt(()=>execute(view,op,v))
+    })),view===desktopView?'desktop':'files',{view,item:v,selection:view.selection.selected()})
   }
   const views=new Map()
   const desktopView={path:desk,root:node('div','zf-desk '+style)}
+  const layout=createIconLayout(desktopView,xp)
+  host.iconLayout=layout
   const native=host.mountIcons(desktopView.root)
   const openExplorer=native.find(v=>v.id==='files').launch
   for(const entry of native){
@@ -171,29 +189,27 @@
     host.drag.target(el,key,{
       hit:node=>!background||!node.closest('.window,.floatTab,.taskbar,.tsbar,[data-control],#studioMusic,#studioRemote'),
       accept(data,event){
+        if(background&&data.icons&&event.type!=='paste')return !layout.auto&&'place'
         const dest=path()
-        if(data.kind!=='file'||dest===PC||dest===BIN||fs.exists(join(dest,data.name)))return false
-        return data.movable&&event.shiftKey?'move':'copy'
+        if(dest===PC||dest===BIN)return false
+        const files=host.transfer.resolve(data)
+        if(!files.length)return false
+        const op=data.movable&&event.shiftKey?'move':'copy'
+        return fs.canBatch(op,files.map(f=>f.id),dest)&&op
       },
-      drop(data,effect){
-        const file=host.apps.lookup(data),to=join(path(),file.name)
-        if(fs.exists(to))throw Error('同名文件已存在')
-        if(effect==='move')fs.move(file.path,to)
-        else fs.duplicate(file.path,to)
+      drop(data,effect,event){
+        if(effect==='place')return layout.place(data.icons,event.clientX,event.clientY)
+        fs.batch(effect,host.transfer.resolve(data).map(f=>f.id),path())
       }
     })
   }
   function setup(view,grid){
-    view.items=new Map()
-    view.select=v=>{
-      active=view
-      view.selected=v
-      for(const [id,item] of view.items)item.classList.toggle('zf-selected',id===v?.id)
-    }
+    view.selection=createSelection(view,()=>{active=view})
+    view.select=view.selection.choose
     grid.dataset.control=view===desktopView?'desktop.grid':'files.grid'
     const background=view===desktopView
     folderTarget(background?$(xp?'#desktop':'.desktop'):grid,grid.dataset.control,()=>view.path,background)
-    grid.onmousedown=e=>{if(!e.target.closest('.zf-item'))view.select(null)}
+    if(!background)grid.onpointerdown=e=>view.selection.box(e,grid)
     grid.oncontextmenu=e=>context(e,view,null)
     view.render=()=>{
       if(editor&&grid.contains(editor))editor=null
@@ -202,9 +218,7 @@
         p===BIN?fs.trash():fs.list(p)
       if(p!==PC)list.sort((a,b)=>Number(b.dir)-Number(a.dir)||(view.reverse?-1:1)*a.name.localeCompare(b.name,'zh-CN',{numeric:true}))
       const match=list.filter(v=>!view.query||v.name.toLowerCase().includes(view.query))
-      const selected=view.selected?.id
-      view.selected=null
-      view.items.clear()
+      view.items.clear();view.records.clear()
       grid.replaceChildren()
       const details=view.details&&p!==PC
       grid.classList.toggle('zf-details',details)
@@ -225,32 +239,30 @@
         const icon=v.id==='desktop.bin'?image(fs.trash().length?'full':'bin'):v.icon||image(kind(v))
         item.append(icon,node('span','zf-label',v.name))
         if(details)item.append(node('span','',date(v.modified)),node('span','',type(v)),node('span','',v.dir?'':size(v.size)))
-        if(p!==BIN&&!v.launch){
-          if(v.dir)folderTarget(item,item.dataset.control,()=>v.path)
-          else host.drag.file(item,()=>host.apps.reference(v),{movable:true})
-        }
-        item.onmousedown=e=>{if(e.target!==editor)view.select(v)}
+        view.selection.bind(item,v)
+        if(p!==BIN&&!v.launch&&v.dir)folderTarget(item,item.dataset.control,()=>v.path)
+        if(p!==BIN&&!v.drive)host.drag.source(item,()=>{
+          if(!view.selection.has(v.id))return
+          const selection=view.selection.selected()
+          const data=selection.some(entry=>entry.launch)?
+            {kind:'icons',name:selection.length===1?v.name:selection.length+' 个项目'}:host.transfer.files(selection,true)
+          if(background)data.icons=[v.id,...selection.filter(f=>f.id!==v.id).map(f=>f.id)]
+          return data
+        })
         item.ondblclick=()=>attempt(()=>openItem(v,view))
-        item.oncontextmenu=e=>{view.select(v);context(e,view,v)}
-        if(background)item.onfocus=()=>view.select(v)
+        item.oncontextmenu=e=>{if(!view.selection.has(v.id))view.select(v);context(e,view,v)}
         grid.append(item)
-        view.items.set(v.id,item)
-        if(selected===v.id){view.selected=v;item.classList.add('zf-selected')}
       }
+      view.selection.refresh()
+      paintCut(view)
       view.update?.(match.length)
-      if(view===desktopView)arrange()
+      if(background)layout.arrange()
     }
     view.render()
   }
-  function arrange(){
-    const dx=xp?86:90,dy=xp?84:90
-    const rows=Math.max(1,Math.floor((innerHeight-(xp?34:52))/dy))
-    let i=0
-    for(const item of desktopView.items.values()){
-      Object.assign(item.style,{left:(Math.floor(i/rows)*dx+4)+'px',top:((i%rows)*dy+6)+'px',
-        width:(dx-8)+'px',height:(dy-4)+'px'})
-      i++
-    }
+  function paintCut(view){
+    const clip=fs.clipboard(),cut=new Set(clip?.cut?clip.ids:[])
+    for(const [id,tile] of view.items)tile.classList.toggle('zf-cut',cut.has(id))
   }
   function navigate(view,path,item){
     view.go(path)
@@ -286,6 +298,7 @@
     search.placeholder='搜索';search.dataset.control='files.search'
     const main=node('div','zf-main'),side=node('div','zf-side'),grid=node('div','zf-grid')
     const count=node('div','zf-count')
+    view.count=n=>{count.textContent=view.items.size+' 个项目'+(n?'     已选择 '+n+' 项':'')}
     main.append(side,grid)
     const back=button(xp?'后退':'←','back',()=>step(-1),xp?'back':'')
     const forward=button(xp?'':'→','forward',()=>step(1),xp?'forward':'')
@@ -343,6 +356,7 @@
         view.history.splice(++view.cursor,Infinity,path)
       }
       active=view
+      view.select(null)
       view.path=path
       view.dirId=path===PC||path===BIN?null:fs.stat(path).id
       search.value=view.query=''
@@ -350,7 +364,7 @@
       view.render()
     }
     view.update=n=>{
-      if(n!==undefined)count.textContent=n+' 个项目'
+      if(n!==undefined)view.count(view.selection.selected().length)
       address.value=view.path
       back.disabled=view.cursor<=0;forward.disabled=view.cursor>=view.history.length-1
       up.disabled=view.path===PC
@@ -387,10 +401,12 @@
   }
   setup(desktopView,desktopView.root)
   host.icons.onChange(desktopView.render)
-  addEventListener('resize',arrange)
+  addEventListener('resize',layout.arrange)
+  host.clipboard.subscribe(()=>{for(const view of [desktopView,...views.values()])paintCut(view)})
   new MutationObserver(scan).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-hide','data-max','data-app']})
   scan()
-  fs.subscribe(()=>{
+  fs.subscribe(({op})=>{
+    if(['copy','cut','stage','clearClipboard'].includes(op))return
     desktopView.render()
     for(const view of views.values()){
       if(view.dirId){
@@ -402,11 +418,10 @@
     }
   })
   addEventListener('pointerdown',e=>{
-    if(!menu?.contains(e.target))dismiss()
     if(!e.target.closest('.zf-pane,.zf-desk,.zf-menu,.zf-dialog')){
       active=null
       if(e.target.closest(xp?'#desktop':'.desktop')&&!e.target.closest('.window,.floatTab,[data-control]'))
-        desktopView.select(null)
+        desktopView.selection.box(e,desktopView.root)
     }
   },true)
   addEventListener('contextmenu',e=>{
@@ -420,13 +435,22 @@
     if(active?.win&&(!active.win.isConnected||active.win.matches('[data-hide=true],[data-max=false]')))active=null
     if(!active)return
     const key=e.key.toLowerCase()
-    const op=e.ctrlKey?{c:'copy',x:'cut',v:'paste'}[key]:{delete:'delete',f2:'rename',enter:'open',f5:'refresh'}[key]
+    const op=e.ctrlKey?{c:'copy',x:'cut',v:'paste',a:'selectAll'}[key]:{delete:'delete',f2:'rename',enter:'open',f5:'refresh'}[key]
     if(!op)return
+    if(e.repeat&&['open','delete','paste'].includes(op))return
     e.preventDefault();e.stopImmediatePropagation()
     attempt(()=>execute(active,op))
   },true)
   host.apps.register('files',{label:'资源管理器',actions:{
     launch(){launch(PC)},
+    selection:({desktop=false})=>(desktop?desktopView:active)?.selection.selected().map(v=>v.name)||[],
+    layout:()=>layout.snapshot(),
+    arrange:data=>layout.configure(data),
+    position:({targets,x,y})=>{
+      if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('无效桌面坐标')
+      const ids=targets.map(key=>[...desktopView.items].find(([,item])=>item.dataset.control===key)?.[0])
+      layout.place(ids,x,y)
+    },
     open(data){
       const item=host.apps.lookup(data)
       if(!item.dir)throw Error('请选择目录')

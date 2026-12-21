@@ -37,7 +37,7 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
                       dict(os=os_name, machineId=machine_id or os_name,
                            hasRecording=(FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
     page.add_script_tag(path=str(FILM/"engine/core/applications.js"))
-    for script in ("studio/drag.js", "core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/qq_media.js", "studio/gpt_tools.js"):
+    for script in ("studio/drag.js", "studio/interaction.js", "studio/selection.js", "core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/qq_media.js", "studio/gpt_tools.js"):
         page.add_script_tag(path=str(FILM/"engine"/script))
     page.evaluate("p=>{desktop.qqProfile=p}", qq)
     page.add_script_tag(path=str(FILM/"engine/vendor/wmkit/core.js"))
@@ -366,11 +366,11 @@ def run_actions(page, actions, log=None, studio=None):
             page.mouse.click(x,y,button="right" if action.get("right") else "left",
                              click_count=2 if action.get("double") else 1)
         elif action.get("double"):
-            item.dblclick()
+            item.dblclick(modifiers=action.get("modifiers"))
         elif action.get("right"):
-            item.click(button="right")
+            item.click(button="right",modifiers=action.get("modifiers"))
         else:
-            item.click()
+            item.click(modifiers=action.get("modifiers"))
         if target.startswith("music.") and getattr(page,"active_take",None):
             page.active_take.checkpoint()
 

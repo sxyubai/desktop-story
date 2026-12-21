@@ -103,3 +103,14 @@
 .zf-pane .zf-drives .zf-item img{width:48px;height:48px}
 .zf-xp .zf-tools button:disabled img{filter:grayscale(1)}
 .zf-pane .zf-details .zf-item span{padding-left:5px}
+.zf-marquee{position:fixed;pointer-events:none;background:#398fff30;border:1px solid #3994f9;z-index:100000}
+.zf-cut>img{opacity:.45}
+.zf-menu{width:222px;max-height:calc(100vh - 8px);overflow:auto}
+.zf-menu.zf-xp{width:182px}
+.zf-menu button{position:relative;text-align:left}
+.zf-menu button[aria-checked=true]::before{position:absolute;left:11px;content:'✓'}
+.zf-menu button small{margin-left:auto;font:12px Segoe UI,Tahoma;color:inherit;opacity:.72}
+.zf-menu button:focus-visible{outline:1px solid #559eee;outline-offset:-2px}
+.zf-menu hr{border:0;border-top:1px solid #8885;margin:4px 8px}
+.zf-menu button:disabled{pointer-events:none}
+.zf-count{white-space:pre}

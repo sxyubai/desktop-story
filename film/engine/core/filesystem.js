@@ -118,6 +118,53 @@ window.createStoryDisk = ({machineId, paths, assets={}, clock=()=>new Date().toI
     check(item?.original,'回收站项目不存在')
     return item
   }
+  // Build the full plan before touching ZenFS. One batch emits one change event.
+  function plan(op,ids,to){
+    check(Array.isArray(ids)&&ids.length&&new Set(ids).size===ids.length,'请选择不同的项目')
+    check(['copy','move','delete','undelete','purge'].includes(op),'未知批量操作')
+    const dest=['copy','move'].includes(op)?folder(resolve(to)):null
+    const seen=new Set()
+    const steps=ids.map(id=>{
+      const item=['undelete','purge'].includes(op)?recycled(id):byId(id)
+      check(item&&!protectedPath(item.path),'系统目录或来源不可用')
+      if(!['undelete','purge'].includes(op))check(!inside(item.path,paths.bin),'文件已移除')
+      const from=item.path
+      if(op==='purge')return {from,item}
+      const target=destination(op==='undelete'?item.original:op==='delete'?paths.bin+'/'+id:dest+'/'+name(from))
+      check(!seen.has(key(target)),'目标中有重复文件名')
+      seen.add(key(target))
+      check(!inside(key(parent(target)),key(from)),'不能放入自身目录')
+      return {from,target,item}
+    })
+    check(!steps.some(a=>steps.some(b=>a!==b&&inside(a.from,b.from))),'不能同时选择目录及其内容')
+    return steps
+  }
+  function batch(op,ids,to){
+    const steps=plan(op,ids,to)
+    if(op==='purge'){
+      for(const {from} of steps)remove(from)
+      return []
+    }
+    const done=[]
+    try{
+      for(const step of steps){
+        step.result=relocate(step.from,step.target,op==='copy')
+        done.push(step)
+      }
+    }catch(error){
+      for(const step of done.reverse()){
+        if(op==='copy')remove(step.target)
+        else relocate(step.target,step.from)
+      }
+      throw error
+    }
+    return steps.map(({from,result})=>{
+      if(op==='delete')Object.assign(result,{original:from,deleted:clock()})
+      if(op==='undelete'){delete result.original;delete result.deleted}
+      return info(result)
+    })
+  }
+  const clipIds=clip=>clip?.ids||(clip?.id?[clip.id]:[])
   const api={
     machineId,desktop:external(paths.desktop),
     pathOf(id){
@@ -125,6 +172,8 @@ window.createStoryDisk = ({machineId, paths, assets={}, clock=()=>new Date().toI
       return item&&!inside(item.path,paths.bin)?external(item.path):null
     },
     subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)},
+    canBatch(op,ids,to){try{plan(op,ids,to);return true}catch{return false}},
+    clipboard:()=>disk.clipboard?{ids:[...clipIds(disk.clipboard)],cut:disk.clipboard.cut}:null,
     drives:()=>paths.drives.map(p=>info(get(p))),
     list:path=>children(folder(resolve(path))).map(info),
     stat:path=>info(get(resolve(path))),
@@ -176,29 +225,24 @@ window.createStoryDisk = ({machineId, paths, assets={}, clock=()=>new Date().toI
     },
     move:(path,to)=>info(relocate(resolve(path),resolve(to))),
     duplicate:(path,to)=>info(relocate(resolve(path),resolve(to),true)),
-    copy(path){disk.clipboard={id:get(resolve(path)).id,cut:false}},
-    cut(path){disk.clipboard={id:get(resolve(path)).id,cut:true}},
+    batch,
+    stage(ids,cut=false){
+      check(Array.isArray(ids)&&ids.length&&ids.every(id=>api.pathOf(id)),'剪贴板来源不可用')
+      disk.clipboard={ids:[...new Set(ids)],cut:!!cut}
+    },
+    clearClipboard(){disk.clipboard=null},
+    copy(path){mutations.stage([get(resolve(path)).id])},
+    cut(path){mutations.stage([get(resolve(path)).id],true)},
     paste(path){
-      const clip=disk.clipboard,item=clip&&byId(clip.id)
-      check(item&&!inside(item.path,paths.bin),'剪贴板来源不可用')
-      const moved=relocate(item.path,folder(resolve(path))+'/'+name(item.path),!clip.cut)
+      const clip=disk.clipboard,ids=clipIds(clip)
+      check(ids.length&&ids.every(id=>api.pathOf(id)),'剪贴板来源不可用')
+      const items=batch(clip.cut?'move':'copy',ids,path)
       if(clip.cut)disk.clipboard=null
-      return info(moved)
+      return items.length===1?items[0]:items
     },
-    delete(path){
-      const item=get(resolve(path)),original=item.path
-      relocate(original,paths.bin+'/'+item.id)
-      Object.assign(item,{original,deleted:clock()})
-      return info(item)
-    },
-    undelete(id){
-      const item=recycled(id)
-      relocate(item.path,item.original)
-      delete item.original
-      delete item.deleted
-      return info(item)
-    },
-    purge(id){remove(recycled(id).path)},
+    delete:path=>batch('delete',[get(resolve(path)).id])[0],
+    undelete:id=>batch('undelete',[id])[0],
+    purge(id){batch('purge',[id])},
     restore(snapshot){
       check(snapshot.version===1&&snapshot.machineId===machineId,'快照版本或电脑不匹配')
       const previous=disk
@@ -226,7 +270,12 @@ window.createStoryDisk = ({machineId, paths, assets={}, clock=()=>new Date().toI
           put(path,record,dir?null:asset?assets[asset]:Uint8Array.fromBase64(content))
         }
         for(const root of paths.roots)folder(root)
-        disk.clipboard=structuredClone(snapshot.clipboard??null)
+        const clip=snapshot.clipboard
+        if(clip){
+          const ids=clipIds(clip)
+          check(Array.isArray(ids)&&ids.length&&ids.every(id=>typeof id==='string')&&typeof clip.cut==='boolean','剪贴板记录无效')
+          disk.clipboard={ids:[...new Set(ids)],cut:clip.cut}
+        }
       }catch(err){
         const failed=disk
         disk=previous

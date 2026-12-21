@@ -7,6 +7,17 @@
     targets.set(el,options)
     return ()=>{targets.delete(el);delete el.dataset.dropZone}
   }
+  function paste(node,data=host.clipboard.read()){
+    const el=node.closest('[data-drop-zone]')
+    const zone=targets.get(el)
+    if(!zone||!data)return false
+    const event={type:'paste',shiftKey:data.movable}
+    const effect=zone.accept(data,event)
+    if(!effect)throw Error('此处无法粘贴')
+    zone.drop(data,effect,event)
+    if(effect==='move'&&data.movable)host.clipboard.clear()
+    return true
+  }
   function hit(x,y){
     let node=document.elementFromPoint(x,y)
     if(node===stage)node=stage.contentDocument.elementFromPoint(x,y)
@@ -29,7 +40,8 @@
   function highlight(el,on){
     if(!el)return
     const zone=targets.get(el)
-    if(zone?.hover)return zone.hover(on)
+    if(!zone)return
+    if(zone.hover)return zone.hover(on)
     if(on){
       active.outline=[el.style.outline,el.style.outlineOffset]
       el.style.outline='2px dashed #399bff';el.style.outlineOffset='-3px'
@@ -45,13 +57,14 @@
       document.body.append(a.badge)
     }
     const el=hit(e.clientX,e.clientY)
-    const effect=el&&targets.get(el).accept(a.data,e)
+    let effect
+    try{effect=el&&targets.get(el).accept(a.data,e)}catch{effect=false}
     const next=effect?el:null
     if(next!==a.over){
       highlight(a.over,false);a.over=next;highlight(next,true)
     }
     a.effect=effect
-    a.badge.textContent=(effect==='move'?'移动 ':effect?'+ ':'⊘ ')+a.data.name
+    a.badge.textContent=(effect==='move'?'移动 ':effect==='place'?'定位 ':effect?'+ ':'⊘ ')+a.data.name
     Object.assign(a.badge.style,{left:e.clientX+12+'px',top:e.clientY+15+'px'})
     a.el.style.cursor=effect==='move'?'move':effect?'copy':'no-drop'
   }
@@ -73,8 +86,8 @@
     result=null
     if(!released||!a.over?.isConnected||!a.el.isConnected)return
     try{
-      if(a.data.kind==='file')host.apps.lookup(a.data)
-      targets.get(a.over).drop(a.data,a.effect)
+      host.transfer.resolve(a.data)
+      targets.get(a.over).drop(a.data,a.effect,e)
       result={target:a.over.dataset.dropZone,effect:a.effect}
     }catch(error){
       result={error:error.message}
@@ -87,7 +100,7 @@
   function source(el,provide){
     function begin(e){
       if(active||e.button!==0||e.target.closest('input,textarea,button:not([data-drag-source])'))return
-      const data=provide()
+      const data=provide(e)
       if(!data)return
       result=null
       el.setPointerCapture(e.pointerId)
@@ -98,14 +111,27 @@
     return ()=>{el.removeEventListener('pointerdown',begin);delete el.dataset.dragSource}
   }
   function file(el,getRef,{movable=false}={}){
-    return source(el,()=>{
+    const provide=()=>{
       const ref=getRef()
       if(!ref)return
       try{
         const item=host.apps.lookup({ref})
-        if(!item.dir)return {kind:'file',ref,name:item.name,movable}
+        if(!item.dir)return host.transfer.files([item],movable)
       }catch{return null}
+    }
+    const stop=source(el,provide)
+    const unbind=host.menu.bind(el,'attachment',()=>{
+      const data=provide()
+      return data?[{id:'copy',label:'复制文件',hint:'Ctrl+C',run:()=>host.clipboard.write(data)}]:[]
     })
+    el.tabIndex=0
+    const key=e=>{
+      if(e.ctrlKey&&e.key.toLowerCase()==='c'&&provide()){
+        e.preventDefault();e.stopPropagation();host.clipboard.write(provide())
+      }
+    }
+    el.addEventListener('keydown',key)
+    return ()=>{stop();unbind();el.removeEventListener('keydown',key)}
   }
   let stage
   function listen(doc){
@@ -122,7 +148,7 @@
     doc.defaultView.addEventListener('blur',()=>{if(!document.hasFocus())finish()})
   }
   listen(document)
-  host.drag=Object.freeze({source,file,target,point,preview,cancel:finish,result:()=>result,
-    mount(frame){stage=frame;docs.push(frame.contentDocument);listen(frame.contentDocument)}
+  host.drag=Object.freeze({source,file,target,point,paste,preview,cancel:finish,result:()=>result,
+    mount(frame){stage=frame;docs.push(frame.contentDocument);listen(frame.contentDocument);host.menu.attach(frame.contentDocument)}
   })
 })()

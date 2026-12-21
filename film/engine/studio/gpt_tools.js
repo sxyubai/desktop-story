@@ -24,7 +24,8 @@ window.installGPTTools=(host,story,launch,d)=>{
   const tray=el(compose,'div','display:flex;gap:10px;overflow-x:auto;scrollbar-width:thin')
   compose.prepend(tray)
   function hover(on){overlay.style.display=on?'block':'none'}
-  host.drag.target(main,'gpt.composer',{accept:data=>data.kind==='file'&&'copy',hover,drop})
+  host.drag.target(main,'gpt.composer',{accept:data=>host.transfer.accepts(data)&&'copy',hover,
+    drop(data){for(const file of host.transfer.resolve(data))drop({ref:host.apps.reference(file)})}})
   function clearFile(){tray.replaceChildren();attachments.clear()}
   function drop(data){
     const file=host.apps.lookup(data)

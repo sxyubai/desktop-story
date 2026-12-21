@@ -175,7 +175,7 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
   host.saveLayout=()=>{
     sync()
     const {stack,windows}=story.snapshot()
-    return {os:xp?'xp':'w11',layout:wm.serialize(),story:{stack,windows},
+    return {os:xp?'xp':'w11',layout:wm.serialize(),icons:host.iconLayout?.snapshot(),story:{stack,windows},
       native:entries.filter(v=>v.kind==='shell').map(({id,el})=>({
         id, geometry:Object.fromEntries(['left','top','width','height'].map(k=>[k,el.style[k]]))
       }))}
@@ -187,6 +187,7 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
       data.native.some((v,i)=>v.id!==native[i].id))
       throw Error('请先恢复原生窗口及其顺序')
     native.forEach(({el},i)=>Object.assign(el.style,data.native[i].geometry))
+    if(data.icons)host.iconLayout.restore(data.icons)
     story.restoreLayout(data.story)
     wm.hydrate(data.layout)
     previous=new Set(data.layout.windows.map(v=>v.id).filter(id=>!managed.has(id)))

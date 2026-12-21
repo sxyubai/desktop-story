@@ -80,14 +80,16 @@ window.installMusic=(panel,xp,show)=>{
     })
   }
   desktop.drag.target(panel.querySelector('main'),'music.list',{
-    accept:data=>data.kind==='file'&&desktop.apps.resolve(data)==='music'&&'copy',
+    accept:data=>desktop.transfer.accepts(data,item=>!item.dir&&desktop.apps.resolve(item)==='music')&&'copy',
     drop(data){
-      const f=desktop.apps.lookup(data)
-      if(!ap)return open([f],f.id,false)
-      if(tracks.some(t=>t.id===f.id))return
-      const t=track(f)
-      tracks.push(t)
-      ap.list.add([{name:'Track '+(tracks.length-1),url:t.url,artist:'-',type:'normal'}])
+      const files=desktop.transfer.resolve(data)
+      if(!ap)return open(files,files[0].id,false)
+      for(const f of files){
+        if(tracks.some(t=>t.id===f.id))continue
+        const t=track(f)
+        tracks.push(t)
+        ap.list.add([{name:'Track '+(tracks.length-1),url:t.url,artist:'-',type:'normal'}])
+      }
       renderList();paint()
     }
   })

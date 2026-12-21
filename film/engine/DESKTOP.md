@@ -347,3 +347,24 @@ const unregister = desktop.icons.register({
 接入新应用时，在元素上设置唯一的 data-control 供脚本定位。使用 desktop.drag.file(element, getRef) 提供本机文件引用，getRef 返回 desktop.apps.reference(file)。使用 desktop.drag.target(element, key, {accept, drop}) 注册接收区。accept(data, event) 返回 copy、move 或 false，drop(data, effect) 在松开后同步处理。可选 hover(on) 自绘高亮。文件数据包含 kind、ref、name 和 movable，接收方用 desktop.apps.lookup(data) 取当前文件。注册方法返回注销函数。其他数据可用 desktop.drag.source(element, provide) 自定义 kind 和 name，并由接收方声明支持。当前内置应用只传递单个文件。
 
 运行 `python -X utf8 film/tools/drag_check.py` 复测。测试只使用临时虚拟磁盘。
+
+## 选择、布局和剪贴板
+
+桌面和资源管理器可用 Ctrl 增减选中项、Shift 连选、Ctrl+A 全选和左键框选。右键已选中的文件保留整组选区。批量删除先进回收站，还原和永久删除支持多选。复制、移动或还原前按整批检查重名、嵌套和目标路径。剪切在粘贴成功后才清空。选区包含系统入口时禁用磁盘操作。
+
+桌面空白处右键切换自动排列、网格对齐、排序与重置。默认可手动拖动，拖到桌面空白处只改位置，拖到目录沿用文件传递规则。位置按文件 ID 保存，重命名后保留。saveLayout 和 restoreLayout 包含图标位置。录制可使用 modifiers 组合按键，也可用 files.position 设定图标中心。以下各项需要对应的文件和窗口已存在。
+
+~~~json
+[
+  {"target":"desktop.item.一.txt"},
+  {"target":"desktop.item.二.txt","modifiers":["Control"]},
+  {"key":"Control+c"},
+  {"target":"gpt.input"},
+  {"key":"Control+v"},
+  {"app":"files","verb":"position","data":{"targets":["desktop.qq"],"x":500,"y":320}}
+]
+~~~
+
+[交互服务](studio/interaction.js) 提供每台电脑独立的虚拟剪贴板，不读写宿主剪贴板。文本通过可编辑控件选区操作，文件与图片使用虚拟文件引用。用 clipboard.text 设置文字，clipboard.copy 接受 paths 和 cut，clipboard.paste 接受 path，clipboard.clear 清空。单文件保留原有 ref，多项使用 refs。应用通过 desktop.transfer.resolve 解析整组，拖放和粘贴共用接收区。磁盘存档保留文件剪贴板，不保存文本。
+
+desktop.menu.bind(element, scope, getItems) 绑定菜单，desktop.menu.register(scope, provider) 追加上下文命令，均返回注销函数。菜单项包含 id、label、run，可选 hint、icon、disabled、checked。桌面与资源管理器可分别扩展 desktop 和 files，回调可读 item 与 selection。旧 files.menu.* 控件继续有效。回归运行 python -X utf8 film/tools/interaction_check.py。
