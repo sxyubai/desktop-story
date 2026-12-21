@@ -37,7 +37,7 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
                       dict(os=os_name, machineId=machine_id or os_name,
                            hasRecording=(FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
     page.add_script_tag(path=str(FILM/"engine/core/applications.js"))
-    for script in ("core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/qq_media.js", "studio/gpt_tools.js"):
+    for script in ("studio/drag.js", "core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/qq_media.js", "studio/gpt_tools.js"):
         page.add_script_tag(path=str(FILM/"engine"/script))
     page.evaluate("p=>{desktop.qqProfile=p}", qq)
     page.add_script_tag(path=str(FILM/"engine/vendor/wmkit/core.js"))
@@ -266,7 +266,7 @@ def run_actions(page, actions, log=None, studio=None):
         if "text" in action:
             page.keyboard.insert_text(action["text"])
             continue
-        target=action.get("target","")
+        target=action.get("dragFrom",action.get("target",""))
         # Older takes used pinned buttons. Launch closed apps via their desktop shortcuts.
         if studio and target.startswith("task.") and root_frame.locator(
                 f'.story-task[hidden][data-control="{target}"]').count():
@@ -274,7 +274,15 @@ def run_actions(page, actions, log=None, studio=None):
             action={**action,"double":True}
         story=next((f for f in root_frame.child_frames if f.name=="story"),None) if studio else None
         root=story if story and target.split(".")[0] in {"qq","chat","gpt","scan","shop","friends"} else root_frame
-        item = (root.get_by_text(action["label"], exact=True) if "label" in action
+        if "dragTo" in action:
+            # An app can register sources in either surface, regardless of its name.
+            selector='[data-drag-source][data-control='+json.dumps(target,ensure_ascii=False)+']:visible'
+            root=next((f for f in (root_frame,story) if f and f.locator(selector).count()),None)
+            if not root:
+                raise RuntimeError(f"拖动来源未显示或未注册 {target}")
+            item=root.locator(selector).first
+        else:
+            item = (root.get_by_text(action["label"], exact=True) if "label" in action
                 else root.locator('[data-control="' + target + '"]:visible').first)
         item.scroll_into_view_if_needed()
         projected=studio and root_frame!=studio.current()
@@ -310,18 +318,13 @@ def run_actions(page, actions, log=None, studio=None):
         page.wait_for_timeout(motion["settle"])
         last = page._studio_pointer = [x, y]
         if "dragTo" in action:
-            if not story or projected or action["dragTo"]!="gpt":
-                raise ValueError("拖放需要当前桌面可见的 GPT 对话区")
-            point=story.evaluate("""()=>{
-                const area=document.querySelector('.gpt-main'),r=area.getBoundingClientRect()
-                for(const y of [.55,.35,.75])for(const x of [.28,.18,.09,.5,.78,.92]){
-                    const a=r.left+x*r.width,b=r.top+y*r.height
-                    if(area.contains(document.elementFromPoint(a,b))&&
-                       parent.document.elementFromPoint(a,b)===frameElement)return [a,b]
-                }
-            }""")
-            if not point:
-                raise RuntimeError("请先移开 QQ，露出 GPT 对话区")
+            zone=action["dragTo"]
+            if zone=="gpt":
+                zone="gpt.composer"
+            point=root_frame.evaluate("key=>desktop.drag.point(key)",zone)
+            if projected:
+                point=[point[i]*view["scale"]+view[k] for i,k in enumerate(("left","top"))]
+            root_frame.evaluate("desktop.drag.cancel()")
             action=dict(action,dx=point[0]-x,dy=point[1]-y)
         if "dx" in action:
             if studio and not item.evaluate("""el=>{
@@ -330,8 +333,11 @@ def run_actions(page, actions, log=None, studio=None):
                   (window.name!=='story'||parent.document.elementFromPoint(x,y)===frameElement)
             }"""):
                 raise RuntimeError(f"拖动目标已被遮挡 {target}")
-            page.mouse.down()
+            shift=action.get("effect")=="move" and "dragTo" in action
+            if shift:
+                page.keyboard.down("Shift")
             try:
+                page.mouse.down()
                 drag_start=time.monotonic()
                 duration=max(.04,action.get("duration",.6))
                 while True:
@@ -344,10 +350,18 @@ def run_actions(page, actions, log=None, studio=None):
                     page.wait_for_timeout(12)
                 if "dragTo" in action:
                     page.wait_for_timeout(320)
+                    pending=root_frame.evaluate("desktop.drag.preview()")
+                    if pending!={"target":zone,"effect":action.get("effect","copy")}:
+                        root_frame.evaluate("desktop.drag.cancel()")
+                        raise RuntimeError(f"接收区域不可用 {target} → {zone} {pending}")
             finally:
                 page.mouse.up()
+                if shift:
+                    page.keyboard.up("Shift")
             if "dragTo" in action:
-                story.locator('[data-control="gpt.removeFile"]').last.wait_for(state="visible",timeout=2000)
+                result=root_frame.evaluate("desktop.drag.result()")
+                if not result or result.get("target")!=zone or result.get("effect")!=action.get("effect","copy"):
+                    raise RuntimeError(f"拖放未完成 {target} → {zone} {result}")
         elif projected:
             page.mouse.click(x,y,button="right" if action.get("right") else "left",
                              click_count=2 if action.get("double") else 1)

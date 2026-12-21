@@ -170,6 +170,22 @@
     desktopView.root.append(tile)
     shortcuts.set(id,tile)
   }
+  function folderTarget(el,key,path,background=false){
+    host.drag.target(el,key,{
+      hit:node=>!background||!node.closest('.window,.floatTab,[fs-id],.dskApp,.taskbar,.tsbar,[data-control],#studioMusic,#studioRemote'),
+      accept(data,event){
+        const dest=path()
+        if(data.kind!=='file'||dest===PC||dest===BIN||fs.exists(join(dest,data.name)))return false
+        return data.movable&&event.shiftKey?'move':'copy'
+      },
+      drop(data,effect){
+        const file=host.apps.lookup(data),to=join(path(),file.name)
+        if(fs.exists(to))throw Error('同名文件已存在')
+        if(effect==='move')fs.move(file.path,to)
+        else fs.duplicate(file.path,to)
+      }
+    })
+  }
   function setup(view,grid){
     view.items=new Map()
     view.select=v=>{
@@ -178,6 +194,8 @@
       for(const [id,item] of view.items)item.classList.toggle('zf-selected',id===v?.id)
     }
     grid.dataset.control=view===desktopView?'desktop.grid':'files.grid'
+    const background=view===desktopView
+    folderTarget(background?$(xp?'#desktop':'.desktop'):grid,grid.dataset.control,()=>view.path,background)
     grid.onmousedown=e=>{if(!e.target.closest('.zf-item'))view.select(null)}
     grid.oncontextmenu=e=>context(e,view,null)
     view.render=()=>{
@@ -209,6 +227,10 @@
         item.title=v.name+(v.dir?'':'\n'+size(v.size)+'\n修改时间: '+date(v.modified))
         item.append(image(kind(v)),node('span','zf-label',v.name))
         if(details)item.append(node('span','',date(v.modified)),node('span','',type(v)),node('span','',v.dir?'':size(v.size)))
+        if(p!==BIN){
+          if(v.dir)folderTarget(item,item.dataset.control,()=>v.path)
+          else host.drag.file(item,()=>host.apps.reference(v),{movable:true})
+        }
         item.onmousedown=e=>{if(e.target!==editor)view.select(v)}
         item.ondblclick=()=>attempt(()=>openItem(v,view))
         item.oncontextmenu=e=>context(e,view,v)

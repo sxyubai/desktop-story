@@ -17,6 +17,7 @@ async (os)=>{
     d.head.append(script)
   })
   const story=w.desktop,host=window.desktop
+  host.drag.mount(frame)
   const buttons=new Map()
   const apps=xp?['qq']:['qq','gpt','scan','shop']
   apps.push('music')
@@ -66,7 +67,7 @@ async (os)=>{
       if(host.snapshot().windows[0]?.id!==id)host.toggleWindow(id)
     }}
     if(id==='music')continue // The player registers its file and transport actions during installation.
-    if(id==='qq')Object.assign(actions,installQQ(host,story,actions.launch))
+    if(id==='qq')Object.assign(actions,installQQ(host,story,actions.launch,d))
     if(id==='gpt')Object.assign(actions,installGPTTools(host,story,actions.launch,d))
     host.apps.register(id,{label:labels[id],actions})
   }

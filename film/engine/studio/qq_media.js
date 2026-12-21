@@ -1,5 +1,5 @@
 // The sender snapshots bytes once. Only descriptors enter chat history or action logs.
-window.installQQMedia=(host,story,mailbox)=>{
+window.installQQMedia=(host,story,mailbox,d,launch)=>{
   const disk=host.files,clips=host.clips,xp=story.qqDefaults.seconds
   const entries=new Map()
   const record=id=>{
@@ -93,6 +93,7 @@ window.installQQMedia=(host,story,mailbox)=>{
       paint(current?.key===a.id?current:null)
       return
     }
+    host.drag.file(body,()=>entry.ref)
     if(!xp){
       const card=body
       card.style.cssText='position:relative;box-sizing:border-box;width:339px;height:135px;padding:15px;color:#eee;font:21px/33px "Microsoft YaHei UI";cursor:pointer;user-select:none'
@@ -125,11 +126,10 @@ window.installQQMedia=(host,story,mailbox)=>{
         info.style.whiteSpace='pre'
       }
       entry.refresh=paint;paint()
-      let drag,moved=false
       const error=e=>{info.textContent=e.message;info.style.color='#ffad98'}
       card.onclick=e=>{
         e.stopPropagation()
-        if(moved||entry.status!=='pending')return
+        if(entry.status!=='pending')return
         if(entry.timer){
           if(arrow.contains(e.target)){clearTimeout(entry.timer);entry.timer=null;disc.textContent='↓'}
           return
@@ -140,36 +140,11 @@ window.installQQMedia=(host,story,mailbox)=>{
           try{if(entry.status==='pending')accept({id:a.id})}catch(e){error(e)}
         },350)
       }
-      card.ondblclick=()=>{if(entry.ref&&!moved)try{host.apps.open(local(a.id))}catch(e){error(e)}}
-      card.onpointerdown=e=>{
-        if(e.button!==0)return
-        moved=false
-        if(!entry.ref)return
-        card.setPointerCapture(e.pointerId)
-        drag={x:e.clientX,y:e.clientY}
-      }
-      const over=e=>doc.elementFromPoint(e.clientX,e.clientY)?.closest('.gpt-main')&&
-        document.elementFromPoint(e.clientX,e.clientY)===doc.defaultView.frameElement
-      card.onpointermove=e=>{
-        if(!drag||!moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return
-        moved=true
-        if(!drag.badge)drag.badge=add(doc.body,'span','+','position:fixed;pointer-events:none;z-index:2147483647;background:white;border:1px solid #555;color:#222;font:bold 12px/11px Arial;padding:0 2px')
-        Object.assign(drag.badge.style,{left:e.clientX+11+'px',top:e.clientY+15+'px',display:over(e)?'block':'none'})
-        story.onGPT.hover(!!over(e))
-        card.style.cursor=over(e)?'copy':'grabbing'
-      }
-      function finish(e){
-        if(!drag)return
-        drag.badge?.remove();drag=null;card.style.cursor='pointer'
-        story.onGPT.hover(false)
-        if(moved&&e.type==='pointerup'&&over(e)){
-          try{story.onGPT.drop(local(a.id))}catch(e){error(e)}
-        }
-      }
-      card.onpointerup=card.onpointercancel=card.onlostpointercapture=finish
+      card.ondblclick=()=>{if(entry.ref)try{host.apps.open(local(a.id))}catch(e){error(e)}}
       return
     }
     const refresh=()=>{
+      if(entry.ref)body.dataset.control='qq.file.'+m.uid
       body.replaceChildren();notice.textContent=''
       add(body,'div',a.name,'font-weight:600;overflow-wrap:anywhere')
       add(body,'div',a.size.toLocaleString('zh-CN')+' 字节','opacity:.72;font-size:.84em')
@@ -186,7 +161,13 @@ window.installQQMedia=(host,story,mailbox)=>{
     }
     entry.refresh=refresh;refresh()
   }
-  function choose(root,voice=false){
+  const input=d.querySelector('[data-control="qq.input"]')
+  const root=input.closest('[data-app="qq"]')
+  host.drag.target(input,'qq.composer',{
+    accept:data=>data.kind==='file'&&!root.querySelector('[data-picker]')&&'copy',
+    drop(data){launch();choose(root,false,host.apps.lookup(data))}
+  })
+  function choose(root,voice=false,initial){
     root.querySelector('[data-picker]')?.remove()
     const make=(p,t,s,label)=>{
       const n=root.ownerDocument.createElement(t)
@@ -208,10 +189,12 @@ window.installQQMedia=(host,story,mailbox)=>{
       b.onclick=()=>{try{fn()}catch(e){status.textContent=e.message}}
       return b
     }
+    const recipient=mailbox().snapshot().selected
     let selected,previous
     function submit(){
       if(!selected)return
-      send({path:selected.path},voice);shade.remove()
+      if(mailbox().snapshot().selected!==recipient)throw Error('会话已切换，请重新选择文件')
+      send({ref:host.apps.reference(selected)},voice);shade.remove()
     }
     function show(path){
       const items=path?disk.list(path):disk.drives()
@@ -233,7 +216,11 @@ window.installQQMedia=(host,story,mailbox)=>{
     btn(tools,'desktop','桌面',()=>show(disk.desktop))
     btn(footer,'send','发送',submit)
     btn(footer,'cancel','取消',()=>shade.remove())
-    show()
+    if(initial){
+      show(initial.path.slice(0,initial.path.lastIndexOf('\\')+1))
+      const row=list.querySelector('[data-control="qq.pick.item.'+encodeURIComponent(initial.name)+'"]')
+      row.click();row.scrollIntoView({block:'nearest'})
+    }else show()
   }
   host.qqMedia={render,choose}
   return {

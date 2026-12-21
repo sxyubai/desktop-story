@@ -6,6 +6,12 @@
 
 当前优先开发可操作、可脚本控制、可录制的统一桌面引擎，正片暂停。先看 [Win11 桌面](film/out/studio/icons/w11.png)和 [XP 桌面](film/out/studio/icons/xp.png)。[文件联动](film/out/studio/qq253/qq-to-gpt.mp4)、[语音播放](film/out/studio/qq253/voice.mp4)和下方七秒录音试排均录于桌面改版前，尚未重录。架构背景见[选型报告](research/desktop-selection/README.md)。
 
+## 系统拖放
+
+引擎功能优先做成通用能力。新应用通过 [desktop.drag](film/engine/studio/drag.js) 分别注册拖出和接收，不添加来源到目标的专用通道。见[协议、目标名和脚本](film/engine/DESKTOP.md#系统拖放)。已接入桌面、资源管理器、两版 QQ、GPT 和播放器。文件夹默认复制，Shift 移动仅限来自桌面和资源管理器的文件。QQ 需确认后才发送。旧 QQ → GPT 脚本仍可用。
+
+[拖放专项](film/tools/drag_check.py)使用临时磁盘，覆盖双系统复制与移动、播放列表、QQ 发送确认、取消、同名拒绝和从妈妈文件夹拖入 GPT 后分析七秒录音。另见[来源截图](film/out/studio/qq253/drag-source.png)。封面用文本文件占位，未验收真实空白末曲画面。复测运行 `python -X utf8 film/tools/drag_check.py`。
+
 ## 桌面入口与输入法 · 2026-12-21
 
 | 后续修改要保留的行为 | 实现与复查入口 |
@@ -69,7 +75,7 @@ QQ 内保留原生风格的文件卡，不添加 GPT 快捷链接。[拍摄脚�
 ## 接下来做什么
 
 1. 另存测试混音，保留原测试基准。爸爸和“老许，关了”要能听出是两个人，广播用连续分轨跨过停唱点。先盲听再决定是否用“广播还在”，不能凭峰值断言剪辑。
-2. 按[桌面录制修改方案](作品/陨星之茫/报平安/制作/第01-03集_桌面录制修改方案.md)验证妈妈文件夹与空白末曲同框、从资源管理器拖入 GPT。不要把试排里爸爸账号发文件当成剧情来历。
+2. 资源管理器拖入 GPT 已跑通。按[桌面录制修改方案](作品/陨星之茫/报平安/制作/第01-03集_桌面录制修改方案.md)用真实封面验证妈妈文件夹与空白末曲同框，复核拖入后的构图。不要把试排里爸爸账号发文件当成剧情来历。
 
 窗口与资源管理器回归可复用[三窗检查](film/tools/window_check.py)、[资源管理器检查](film/tools/explorer_check.py)、[远程文件脚本](film/stories/studio/studio-explorer.json)和[双系统音乐录制测试](film/tools/music_check.py)。
 

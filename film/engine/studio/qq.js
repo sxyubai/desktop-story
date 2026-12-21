@@ -1,4 +1,4 @@
-window.installQQ=(host,story,launch)=>{
+window.installQQ=(host,story,launch,d)=>{
   const profile=host.qqProfile||story.qqDefaults
   const origin='https://studio.xgram.invalid'
   let inView=false,front=false
@@ -8,7 +8,7 @@ window.installQQ=(host,story,launch)=>{
     front=value
     if(visible())mailbox.read()
   }
-  const media=host.clips?installQQMedia(host,story,()=>mailbox):null
+  const media=host.clips?installQQMedia(host,story,()=>mailbox,d,launch):null
   const mailbox=createQQMailbox({
     profile,
     clock:()=>new Date().toTimeString().slice(0,(profile.seconds??story.qqDefaults.seconds)?8:5),

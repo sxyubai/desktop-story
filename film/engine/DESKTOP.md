@@ -305,3 +305,28 @@ foreach ($case in 'qq_check','remote_check','qq_group_check','qq_ui_check','qq_f
     if ($LASTEXITCODE) { throw $case }
 }
 ```
+
+## 系统拖放
+
+每台虚拟电脑各有一个 [desktop.drag](studio/drag.js)。脚本和手动操作共用指针捕获、命中检测、高亮与取消。先露出来源和接收区域，再拖动。Esc 取消。跨机文件传递仍用 QQ 或显式 transfer。
+
+```json
+[
+  {"dragFrom":"files.item.爸爸唱歌.wav","dragTo":"gpt.composer"},
+  {"dragFrom":"desktop.item.测试.wav","dragTo":"music.list"},
+  {"dragFrom":"desktop.item.说明.txt","dragTo":"desktop.item.归档","effect":"move"}
+]
+```
+
+这些是独立示例。旧脚本的 target 和 dragTo 值 gpt 继续可用。录制器松开前会核对目标和操作类型。目标被挡住或拒收时脚本报错。
+
+| 应用 | 拖出 | 接收 |
+| --- | --- | --- |
+| 桌面、资源管理器 | desktop.item.文件名、files.item.文件名 | desktop.grid、files.grid 或相应的 item.目录名。默认复制，按住 Shift 可移动来自这两处的文件。拒绝覆盖同名文件，保留剪贴板 |
+| QQ | qq.file.消息编号，需有本机文件 | qq.composer 对应输入区，预选附件，确认发送后才投递 |
+| GPT | gpt.file.文件名，输入框中的草稿附件 | gpt.composer 对应主区，去重并等待发送 |
+| 播放器 | music.track.从零开始的序号 | music.list 对应播放器主区，只接受关联音频，追加去重，不打断播放 |
+
+接入新应用时，在元素上设置唯一的 data-control 供脚本定位。使用 desktop.drag.file(element, getRef) 提供本机文件引用，getRef 返回 desktop.apps.reference(file)。使用 desktop.drag.target(element, key, {accept, drop}) 注册接收区。accept(data, event) 返回 copy、move 或 false，drop(data, effect) 在松开后同步处理。可选 hover(on) 自绘高亮。文件数据包含 kind、ref、name 和 movable，接收方用 desktop.apps.lookup(data) 取当前文件。注册方法返回注销函数。其他数据可用 desktop.drag.source(element, provide) 自定义 kind 和 name，并由接收方声明支持。当前内置应用只传递单个文件。
+
+运行 `python -X utf8 film/tools/drag_check.py` 复测。测试只使用临时虚拟磁盘。

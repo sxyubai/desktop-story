@@ -24,6 +24,7 @@ window.installGPTTools=(host,story,launch,d)=>{
   const tray=el(compose,'div','display:flex;gap:10px;overflow-x:auto;scrollbar-width:thin')
   compose.prepend(tray)
   function hover(on){overlay.style.display=on?'block':'none'}
+  host.drag.target(main,'gpt.composer',{accept:data=>data.kind==='file'&&'copy',hover,drop})
   function clearFile(){tray.replaceChildren();attachments.clear()}
   function drop(data){
     const file=host.apps.lookup(data)
@@ -38,6 +39,9 @@ window.installGPTTools=(host,story,launch,d)=>{
     title.title=file.name
     const close=button(chip,'removeFile','×',()=>{chip.remove();attachments.delete(file.id)})
     close.style.cssText+=';position:absolute;right:5px;top:5px;padding:0;width:24px;height:24px;line-height:22px'
+    chip.onclick=e=>e.stopPropagation()
+    chip.dataset.control='gpt.file.'+file.name
+    host.drag.file(chip,()=>data.ref)
     attachments.set(file.id,{chip,data,name:file.name})
     tray.scrollLeft=tray.scrollWidth
     d.querySelector('.gpt-input').focus()
@@ -65,7 +69,7 @@ window.installGPTTools=(host,story,launch,d)=>{
     }
     thread.scrollTop=thread.scrollHeight
   }
-  story.onGPT={reset,prompt,hover,drop,hasFile:()=>attachments.size>0,close:()=>{hover(false);clearFile();stop();if(clips.state()?.key.startsWith('gpt:'))clips.stop()}}
+  story.onGPT={reset,prompt,hasFile:()=>attachments.size>0,close:()=>{hover(false);clearFile();stop();if(clips.state()?.key.startsWith('gpt:'))clips.stop()}}
   function reply({text,cps=72}){
     if(typeof text!=='string'||!text.trim()||!Number.isFinite(cps)||cps<=0)throw Error('请提供回复与正数输出速度')
     launch();stop()

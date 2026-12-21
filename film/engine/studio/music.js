@@ -60,7 +60,38 @@ window.installMusic=(panel,xp,show)=>{
   control('mute').onclick=()=>setVolume(volume?0:lastVolume)
   control('volume').oninput=e=>setVolume(e.target.value/100)
   control('seek').oninput=e=>{if(ap?.audio.duration)ap.seek(ap.audio.duration*e.target.value/1000)}
-  function open(files,id){
+  function track(f){
+    const bytes=fs.read(f.path)
+    const ext=f.name.split('.').at(-1).toLowerCase()
+    const url=URL.createObjectURL(new Blob([bytes],{type:'audio/'+(ext==='mp3'?'mpeg':ext)}))
+    return {id:f.id,name:f.name,url,bytes}
+  }
+  function renderList(){
+    const list=$('.m-list')
+    list.replaceChildren()
+    $('small').textContent=tracks.length+' 首'
+    tracks.forEach((t,i)=>{
+      const row=document.createElement('button')
+      row.value=i;row.dataset.control='music.track.'+i
+      row.textContent=String(i+1).padStart(2,'0')+'.   '+t.name
+      row.ondblclick=()=>select(i)
+      desktop.drag.file(row,()=>desktop.apps.reference(t))
+      list.append(row)
+    })
+  }
+  desktop.drag.target(panel.querySelector('main'),'music.list',{
+    accept:data=>data.kind==='file'&&desktop.apps.resolve(data)==='music'&&'copy',
+    drop(data){
+      const f=desktop.apps.lookup(data)
+      if(!ap)return open([f],f.id,false)
+      if(tracks.some(t=>t.id===f.id))return
+      const t=track(f)
+      tracks.push(t)
+      ap.list.add([{name:'Track '+(tracks.length-1),url:t.url,artist:'-',type:'normal'}])
+      renderList();paint()
+    }
+  })
+  function open(files,id,autoplay=true){
     show()
     if(ap){
       // Retiring an element can discard its queued pause event on a rapid reopen.
@@ -71,22 +102,8 @@ window.installMusic=(panel,xp,show)=>{
       engine.replaceChildren()
     }
     error='';playing=false
-    tracks=files.map(f=>{
-      const bytes=fs.read(f.path)
-      const ext=f.name.split('.').at(-1).toLowerCase()
-      const url=URL.createObjectURL(new Blob([bytes],{type:'audio/'+(ext==='mp3'?'mpeg':ext)}))
-      return {id:f.id,name:f.name,url,bytes}
-    })
-    const list=$('.m-list')
-    list.replaceChildren()
-    $('small').textContent=tracks.length+' 首'
-    tracks.forEach((t,i)=>{
-      const row=document.createElement('button')
-      row.value=i;row.dataset.control='music.track.'+i
-      row.textContent=String(i+1).padStart(2,'0')+'.   '+t.name
-      row.ondblclick=()=>select(i)
-      list.append(row)
-    })
+    tracks=files.map(track)
+    renderList()
     const current=ap=new APlayer({container:engine,loop:'none',mutex:false,volume,autoplay:false,
       audio:tracks.map(({url},i)=>({name:'Track '+i,url,artist:'-',type:'normal'}))})
     const a=ap.audio
@@ -123,7 +140,7 @@ window.installMusic=(panel,xp,show)=>{
       animate()
     })
     a.volume=volume
-    select(tracks.findIndex(t=>t.id===id))
+    if(autoplay)select(tracks.findIndex(t=>t.id===id))
     paint()
   }
   paint()
