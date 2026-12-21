@@ -81,6 +81,18 @@ window.createQQMailbox=({profile,clock,sendPacket,changed})=>{
   }
   return {
     snapshot,receive,
+    save:()=>structuredClone({...snapshot(),queue,seen:[...seen],order,sequence}),
+    load(data){
+      if(data.id!==id||!data.dialogs.some(d=>d.id===data.selected)||!Array.isArray(data.queue)||
+        !data.dialogs.every(d=>Array.isArray(d.messages)&&typeof d.draft==='string'))throw Error('QQ 存档与账号不匹配')
+      const copy=structuredClone(data)
+      chats.clear();seen.clear()
+      for(const item of copy.dialogs)chats.set(item.id,item)
+      for(const key of copy.seen)seen.add(key)
+      queue.splice(0,queue.length,...copy.queue)
+      ;({selected,online,sequence,order}=copy)
+      publish()
+    },
     select(key){
       const item=chat(key)
       if(item.archived)throw Error('联系人已删除')

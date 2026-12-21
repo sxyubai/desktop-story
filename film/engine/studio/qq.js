@@ -9,6 +9,7 @@ window.installQQ=(host,story,launch,d)=>{
     if(visible())mailbox.read()
   }
   const media=host.clips?installQQMedia(host,story,()=>mailbox,d,launch):null
+  let unread=new Map(),restoring=false
   const mailbox=createQQMailbox({
     profile,
     clock:()=>new Date().toTimeString().slice(0,(profile.seconds??story.qqDefaults.seconds)?8:5),
@@ -17,9 +18,28 @@ window.installQQ=(host,story,launch,d)=>{
       const body=media?.outgoing(packet)
       parent.postMessage(body?{qqSend:{...packet,body}}:{qqSend:packet},origin)
     },
-    changed:s=>story.paintQQ(s)
+    changed:s=>{
+      story.paintQQ(s)
+      for(const item of s.dialogs){
+        if(!restoring&&item.unread>(unread.get(item.id)||0)){
+          const last=item.messages.at(-1)
+          host.notifications?.push({app:'qq',verb:'open',data:{id:item.id},id:'qq-'+item.id,
+            title:'QQ · '+item.name,message:last?.text||'收到一条新消息'})
+        }
+        if(!item.unread)host.notifications?.read('qq',item.id)
+        unread.set(item.id,item.unread)
+      }
+    }
   })
   story.connectQQ(mailbox)
+  host.qqSession={
+    save:()=>({mailbox:mailbox.save(),media:media?.save(),serial}),
+    load:data=>{
+      restoring=true
+      try{media?.load(data.media);serial=data.serial;mailbox.load(data.mailbox)}
+      finally{restoring=false}
+    }
+  }
   addEventListener('message',e=>{
     if(e.source!==parent||e.origin!==origin)return
     if(e.data?.qqReceive){

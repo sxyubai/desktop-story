@@ -1,0 +1,56 @@
+.sys-window,.sys-pop,.sys-activity,.sys-center,.sys-task{
+  --bg:#202020;--raised:#2c2c2d;--line:#ffffff20;--ink:#f6f6f6;--sub:#b2b2b8;--accent:#96d6ff;--hover:#ffffff14;
+  box-sizing:border-box;font:13px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--ink);
+  & *{box-sizing:border-box}
+  &[hidden],& [hidden]{display:none!important}
+  & input,& textarea,& button,& select{font:inherit;color:inherit;background:transparent;border:0;outline-offset:1px}
+  & button{padding:5px 10px;border-radius:4px;cursor:default;white-space:nowrap}
+  & button:hover{background:var(--hover)}
+  & button:disabled{opacity:.45}
+  & input,& textarea,& select{background:var(--bg);border:1px solid var(--line);padding:6px 9px;min-width:0;border-radius:4px}
+  & input:focus,& textarea:focus{outline:1px solid var(--accent)}
+  &.sys-classic{--bg:#fff;--raised:#ece9d8;--line:#b8b5a6;--ink:#121212;--sub:#60616a;--accent:#0757bf;--hover:#dbeaff;font:12px/1.5 Tahoma,SimSun}
+}
+.sys-window{
+  position:fixed;z-index:90004;display:flex;flex-direction:column;background:var(--bg);border:1px solid #636363;
+  border-radius:8px;overflow:hidden;user-select:none;text-align:left;
+  & > header{display:flex;align-items:center;background:var(--raised);height:34px;flex:none;touch-action:none;gap:0}
+  & > header svg,& > header img{height:18px;width:18px;margin:0 8px;pointer-events:none}
+  & > header span{pointer-events:none;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+  & > header button{border-radius:0;height:100%;width:44px;line-height:14px;font-size:16px}
+  & > header button:last-child:hover{background:#bf2313;color:white}
+  & > main{display:flex;flex-direction:column;position:relative;min-height:0;overflow:hidden;flex:1}
+  & > i{position:absolute;bottom:0;right:0;width:13px;height:10px;background:repeating-linear-gradient(135deg,transparent 0 2px,#9997 2px 3px);cursor:nwse-resize;touch-action:none}
+  &.sys-classic{border:3px solid #0756db;border-radius:7px 7px 1px 1px}
+  &.sys-classic > header{height:26px;background:linear-gradient(#1a72ee,#064fda 77%,#034abd);color:white;padding-right:2px;font-weight:bold}
+  &.sys-classic > header button{height:21px;width:21px;border-radius:3px;border:1px solid white;background:linear-gradient(120deg,#7eadff,#1753d8);padding:0;margin-left:3px;color:white}
+  &.sys-classic > header button:last-child{background:linear-gradient(120deg,#ff9475,#cd2c0a)}
+  & .sys-tools{display:flex;align-items:center;background:var(--raised);border-bottom:1px solid var(--line);padding:5px;gap:3px;flex-wrap:wrap}
+  & .sys-tools input{flex:1}
+  & .sys-info{padding:4px 12px;border-top:1px solid var(--line);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+}
+.sys-task{height:40px;width:42px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;border-radius:4px}
+.sys-task.classic{width:110px;max-width:15vw;height:25px;gap:5px;justify-content:start}
+.sys-task span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zf-open-with{display:grid;gap:4px;padding:16px 22px}
+.zf-open-with strong{margin-bottom:6px;overflow-wrap:anywhere}
+.zf-open-with label{display:flex;align-items:center;gap:6px;margin-top:12px}
+.zf-open-with button{text-align:left;border:1px solid #8885;padding:9px;border-radius:4px}
+.sys-activity,.sys-center{position:fixed;right:12px;bottom:55px;z-index:100006;width:330px;background:#27282bed;backdrop-filter:blur(18px);border:1px solid #ffffff2a;box-shadow:0 5px 22px #0004;border-radius:10px;text-align:left}
+.sys-center{max-height:75vh;overflow:auto;padding:14px}
+.sys-activity{padding:14px 18px;pointer-events:none}
+.sys-center article{margin-top:10px;padding:10px;border-radius:6px;background:var(--hover);overflow-wrap:anywhere}
+.sys-center header{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.sys-center header strong{margin-right:auto;font-size:15px}
+.sys-center small,.sys-activity small{color:var(--sub);display:block}
+.sys-center time{font-size:11px;color:var(--sub);float:right}
+.sys-activity p,.sys-center p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sys-activity progress,.sys-center progress{width:100%;height:5px;border:0;accent-color:var(--accent)}
+.sys-activity.sys-classic,.sys-center.sys-classic{background:#ffffe1;border:1px solid #444;bottom:36px;border-radius:4px}
+.sys-activity.sys-classic:after{content:"";position:absolute;right:18px;bottom:-8px;width:14px;height:14px;background:#ffffe1;transform:rotate(45deg);border:solid #444;border-width:0 1px 1px 0}
+.story-task.sys-unread:not(.on){animation:task-alert 1.4s ease-in-out 4;box-shadow:inset 0 -3px #f09b45}
+@keyframes task-alert{50%{background:#fd952e99}}
+.sys-bell{border:0;background:transparent;color:white;cursor:default;font:12px Tahoma;display:flex;align-items:center;justify-content:center;gap:3px;height:25px;min-width:28px;position:relative}
+.sys-bell svg{width:17px;height:17px}
+.sys-bell[hidden]{display:none}
+.sys-bell:hover{background:#ffffff20}

@@ -37,7 +37,7 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
                       dict(os=os_name, machineId=machine_id or os_name,
                            hasRecording=(FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
     page.add_script_tag(path=str(FILM/"engine/core/applications.js"))
-    for script in ("studio/drag.js", "studio/interaction.js", "studio/selection.js", "core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/qq_media.js", "studio/gpt_tools.js"):
+    for script in ("studio/drag.js", "studio/interaction.js", "studio/selection.js", "studio/picker.js", "core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/qq_media.js", "studio/gpt_tools.js"):
         page.add_script_tag(path=str(FILM/"engine"/script))
     page.evaluate("p=>{desktop.qqProfile=p}", qq)
     page.add_script_tag(path=str(FILM/"engine/vendor/wmkit/core.js"))
@@ -49,6 +49,9 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
     page.add_style_tag(path=str(FILM/"engine/studio/explorer.css"))
     page.evaluate((FILM/"engine/studio/explorer.js").read_text(encoding="utf-8-sig"),
                   dict(xp=os_name=="xp",demo=demo and (FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
+    page.add_style_tag(path=str(FILM/"engine/studio/shell.css"))
+    for script in ("shell.js","notifications.js","session.js"):
+        page.add_script_tag(path=str(FILM/"engine/studio"/script))
     page.wait_for_function("""()=>Array.from(document.querySelectorAll('.story-task:not([hidden])')).every(e=>{
       const r=e.getBoundingClientRect()
       return r.bottom<=innerHeight && r.top>=innerHeight-50
@@ -122,20 +125,21 @@ class Studio:
             return f.write(path,Uint8Array.fromBase64(bytes),{size,modified})
         }""",dict(path=destination,**payload))
 
-    def disk_snapshot(self, slot, *, load=False, directory=None, frame=None):
+    def disk_snapshot(self, slot, *, load=False, directory=None, frame=None, session=False):
         """Named per-machine checkpoints outside browser storage."""
         if not isinstance(slot, str) or not slot.isidentifier() or len(slot)>64:
             raise ValueError("存档名只支持文字、数字和下划线，不能以数字开头")
         frame = frame or self.current()
-        folder = directory or FILM/"out/studio/disks"
+        folder = directory or FILM/"out/studio"/("sessions" if session else "disks")
         machine = frame.evaluate("desktop.files.machineId")
         key = hashlib.sha256(machine.encode()).hexdigest()[:24]
-        path = folder / f"{frame.name}-{key}-{slot}.json"
+        prefix="session-" if session else ""
+        path = folder / f"{prefix}{frame.name}-{key}-{slot}.json"
         if load:
             data = json.loads(path.read_text(encoding="utf-8"))
-            frame.evaluate("s=>desktop.files.restore(s)", data)
+            frame.evaluate("s=>desktop.session.load(s)" if session else "s=>desktop.files.restore(s)", data)
         else:
-            data = frame.evaluate("desktop.files.snapshot()")
+            data = frame.evaluate("desktop.session.save()" if session else "desktop.files.snapshot()")
             folder.mkdir(exist_ok=True, parents=True)
             tmp = path.with_suffix(".tmp")
             tmp.write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8")
@@ -183,6 +187,10 @@ def run_actions(page, actions, log=None, studio=None):
                 root_frame=studio.frames["xp"]
             else:
                 root_frame=studio.current()
+            continue
+        if "saveSession" in action or "loadSession" in action:
+            load="loadSession" in action
+            studio.disk_snapshot(action["loadSession" if load else "saveSession"],load=load,frame=root_frame,session=True)
             continue
         if "saveDisk" in action or "loadDisk" in action:
             load = "loadDisk" in action

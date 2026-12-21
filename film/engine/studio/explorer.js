@@ -107,14 +107,14 @@
   const labels={desktop:'桌面',music:'音乐',open:'打开',new:'新建文件夹',txt:'新建文本文档',copy:'复制',cut:'剪切',paste:'粘贴',
     rename:'重命名',delete:'删除',undo:'还原',purge:'永久删除',empty:'清空回收站',properties:'属性',refresh:'刷新',sort:'排序',view:'查看'}
   const layoutLabels={auto:'自动排列图标',snap:'将图标与网格对齐',byName:'按名称排序',byType:'按类型排序',byDate:'按修改时间排序',reset:'恢复默认排列'}
-  Object.assign(labels,layoutLabels,{selectAll:'全选',restoreAll:'全部还原'})
+  Object.assign(labels,layoutLabels,{openWith:'打开方式…',selectAll:'全选',restoreAll:'全部还原'})
   function commands(view,v){
     const many=v&&view.selection.selected().length>1
     if(many&&view.selection.selected().some(item=>item.launch))return ['refresh']
     if(many)return v.original?['undo','purge']:v.drive?['refresh']:['cut','copy','delete']
     if(v?.launch)return v.id==='desktop.bin'?['open','empty']:['open']
     if(v?.original)return ['undo','purge','properties']
-    if(v)return v.drive?['open','properties']:['open','cut','copy','rename','delete','properties']
+    if(v)return v.drive?['open','properties']:['open',...(!v.dir?['openWith']:[]),'cut','copy','rename','delete','properties']
     if(view.path===BIN)return ['selectAll','restoreAll','empty','refresh']
     if(view.path===PC)return ['refresh']
     const ops=['paste','new','txt','selectAll','refresh']
@@ -135,6 +135,24 @@
     const ids=group.map(item=>item.id)
     if(op==='auto'||op==='snap')return layout.configure({[op]:!layout[op]})
     if(Object.hasOwn(layoutLabels,op))return layout.configure({sort:({byName:'name',byType:'type',byDate:'modified',reset:'default'})[op]})
+    if(op==='openWith'){
+      const content=node('div','zf-open-with')
+      content.append(node('strong','',v.name))
+      const always=node('input')
+      always.type='checkbox';always.dataset.control='files.always'
+      const check=node('label','','始终使用此应用打开同类文件')
+      check.prepend(always)
+      for(const app of host.apps.choices(v)){
+        const row=button(app.label+(app.default?'  （默认）':''),'with.'+app.id,()=>{
+          popup.close();popup.remove();popup=null
+          host.apps.openWith({ref:host.apps.reference(v),app:app.id,always:always.checked})
+        })
+        content.append(row)
+      }
+      content.append(check)
+      dialog('选择打开方式',content)
+      return
+    }
     if(op==='open')return openItem(v,view)
     if(op==='refresh')return view.render()
     if(op==='properties')return properties(v)
@@ -465,7 +483,7 @@
   host.apps.register('properties',{label:'属性',actions:{
     open(data){properties(host.apps.lookup(data))}
   }})
-  host.apps.register('text',{label:'文本预览',extensions:['txt'],actions:{
+  host.apps.register('text',{label:'文本预览',extensions:['txt','md','log','json','csv','srt'],actions:{
     open(data){
       const v=host.apps.lookup(data)
       dialog(v.name,node('pre','zf-text',new TextDecoder().decode(fs.read(v.path))))

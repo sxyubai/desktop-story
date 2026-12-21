@@ -128,11 +128,12 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
       focus(win.id)
     }
   },true)
+  const configs=new Map()
   host.toggleWindow=id=>{
     sync()
     if(managed.has(id)){
       const music=wm.serialize().windows.find(v=>v.id===id)
-      if(!music)wm.open(id==='remote'?remote.initial(viewport()):{id,x:70,y:125,width:440,height:290,minSize:{width:356,height:220}})
+      if(!music)wm.open(id==='remote'?remote.initial(viewport()):configs.get(id)?.initial||{id,x:70,y:125,width:440,height:290,minSize:{width:356,height:220}})
       else if(entries[0]?.id===id)wm.minimize(id)
       else wm.focus(id)
     }else{
@@ -142,7 +143,7 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
     }
     sync()
   }
-  for(const [id,panel] of managed){
+  function bindPanel(id,panel){
     let drag
     panel.onpointerdown=e=>{
       focus(id)
@@ -165,11 +166,33 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
       const op=e.target.dataset.control
       if(op===id+'.min')wm.minimize(id)
       if(op===id+'.max')wm.toggleMaximize(id)
-      if(op===id+'.close'){if(id==='music')host.music.stop();wm.close(id)}
+      if(op===id+'.close'){if(id==='music')host.music.stop();configs.get(id)?.close?.();wm.close(id)}
       sync()
     }
     panel.ondblclick=e=>{
-      if(e.target.tagName==='HEADER'){wm.toggleMaximize(id);sync()}
+      if(e.target.dataset.control===id+'.title'){wm.toggleMaximize(id);sync()}
+    }
+  }
+  for(const [id,panel] of managed)bindPanel(id,panel)
+  host.windows={
+    add(id,panel,button,initial,close){
+      if(buttons.has(id))throw Error('窗口已存在 '+id)
+      managed.set(id,panel);buttons.set(id,button)
+      configs.set(id,{initial:{...initial,id},close})
+      bindPanel(id,panel)
+      sync()
+    },
+    show(id){
+      if(!managed.has(id))throw Error('未知窗口 '+id)
+      if(!wm.serialize().windows.some(w=>w.id===id))host.toggleWindow(id)
+      else focus(id)
+    },
+    maximize(id){wm.toggleMaximize(id);sync()},
+    front:()=>entries[0]?.id,
+    close(id){
+      if(!managed.has(id))return
+      configs.get(id)?.close?.()
+      wm.close(id);sync()
     }
   }
   host.saveLayout=()=>{

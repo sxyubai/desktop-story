@@ -43,6 +43,7 @@ window.installQQMedia=(host,story,mailbox,d,launch)=>{
     const file=disk.write(dest,entry.bytes,{modified:entry.a.modified})
     entry.ref=host.apps.reference(file)
     entry.status='saved'
+    host.notifications?.push({id,app:'files',verb:'reveal',data:{ref:entry.ref},title:'已接收文件',message:file.name,progress:100,silent:true})
     entry.refresh?.()
     return file.path
   }
@@ -131,10 +132,12 @@ window.installQQMedia=(host,story,mailbox,d,launch)=>{
         e.stopPropagation()
         if(entry.status!=='pending')return
         if(entry.timer){
-          if(arrow.contains(e.target)){clearTimeout(entry.timer);entry.timer=null;disc.textContent='↓'}
+          if(arrow.contains(e.target)){clearTimeout(entry.timer);entry.timer=null;disc.textContent='↓'
+            host.notifications?.push({id:a.id,title:'已取消下载',message:a.name,silent:true})}
           return
         }
         disc.textContent='×'
+        host.notifications?.push({id:a.id,title:'QQ 文件传输',message:a.name,progress:0,silent:true})
         entry.timer=setTimeout(()=>{
           entry.timer=null;disc.textContent='↓'
           try{if(entry.status==='pending')accept({id:a.id})}catch(e){error(e)}
@@ -164,66 +167,31 @@ window.installQQMedia=(host,story,mailbox,d,launch)=>{
   const input=d.querySelector('[data-control="qq.input"]')
   const root=input.closest('[data-app="qq"]')
   host.drag.target(input,'qq.composer',{
-    accept:data=>data.kind==='file'&&!root.querySelector('[data-picker]')&&'copy',
-    drop(data){launch();choose(root,false,host.apps.lookup(data))}
+    accept:data=>host.transfer.accepts(data)&&!root.querySelector('[data-picker]')&&'copy',
+    drop(data){launch();choose(root,false,host.transfer.resolve(data))}
   })
-  function choose(root,voice=false,initial){
-    root.querySelector('[data-picker]')?.remove()
-    const make=(p,t,s,label)=>{
-      const n=root.ownerDocument.createElement(t)
-      n.style.cssText=s;n.textContent=label||'';p.append(n);return n
-    }
-    const shade=make(root,'div','position:absolute;inset:0;z-index:500;background:#0003;display:grid;place-items:center')
-    shade.dataset.picker='true'
-    shade.onclick=e=>e.stopPropagation()
-    const panel=make(shade,'section','width:770px;box-shadow:0 10px 40px #0006;border-radius:12px;overflow:hidden;'+
-      (xp?'background:#ece9d8;color:#111;border:5px solid #0054e3;font:29px SimSun':'background:#282828;color:#eee;border:1px solid #666;font:22px Microsoft YaHei UI'))
-    make(panel,'div','padding:14px 22px;color:white;'+(xp?'background:linear-gradient(#398aff,#0050e5);font-weight:bold':''),voice?'发送语音':'发送文件')
-    const tools=make(panel,'div','display:flex;gap:14px;padding:16px')
-    const list=make(panel,'div','margin:0 16px;overflow:auto;height:320px;border:1px solid #888;background:'+(xp?'white':'#191919'))
-    const footer=make(panel,'div','display:flex;gap:18px;align-items:center;padding:18px')
-    const status=make(footer,'div','flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis')
-    function btn(parent,key,label,fn){
-      const b=make(parent,'button','font:inherit;color:inherit;border:1px solid #888;border-radius:5px;background:transparent;padding:7px 16px;cursor:pointer',label)
-      b.dataset.control='qq.pick.'+key
-      b.onclick=()=>{try{fn()}catch(e){status.textContent=e.message}}
-      return b
-    }
+  function choose(root,voice=false,initial=[]){
     const recipient=mailbox().snapshot().selected
-    let selected,previous
-    function submit(){
-      if(!selected)return
-      if(mailbox().snapshot().selected!==recipient)throw Error('会话已切换，请重新选择文件')
-      send({ref:host.apps.reference(selected)},voice);shade.remove()
-    }
-    function show(path){
-      const items=path?disk.list(path):disk.drives()
-      status.textContent=path||'请选择磁盘'
-      list.replaceChildren();selected=previous=null
-      items.filter(f=>f.dir||!voice||/\.wav$/i.test(f.name)).forEach(f=>{
-        const b=btn(list,'item.'+encodeURIComponent(path?f.name:f.path[0]),f.dir?'▸  '+(path?f.name:f.path):f.name,()=>{
-          if(f.dir)return show(f.path)
-          if(previous)previous.style.background='transparent'
-          selected=f;previous=b;b.style.background=xp?'#b9dafd':'#3b556b'
-          status.textContent=f.name
-        })
-        b.style.cssText+=';display:block;text-align:left;width:100%;border:none;border-radius:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden'
-        if(!f.dir)b.ondblclick=submit
-      })
-      list.scrollTop=0
-    }
-    btn(tools,'drives',xp?'我的电脑':'此电脑',()=>show())
-    btn(tools,'desktop','桌面',()=>show(disk.desktop))
-    btn(footer,'send','发送',submit)
-    btn(footer,'cancel','取消',()=>shade.remove())
-    if(initial){
-      show(initial.path.slice(0,initial.path.lastIndexOf('\\')+1))
-      const row=list.querySelector('[data-control="qq.pick.item.'+encodeURIComponent(initial.name)+'"]')
-      row.click();row.scrollIntoView({block:'nearest'})
-    }else show()
+    host.picker.show({root,scope:'qq.pick',title:voice?'发送语音':'发送文件',confirm:'发送',
+      multiple:!voice,initial,accept:f=>!voice||/\.wav$/i.test(f.name),
+      submit(files){
+        if(mailbox().snapshot().selected!==recipient)throw Error('会话已切换，请重新选择文件')
+        for(const file of files)send({ref:host.apps.reference(file)},voice)
+      }
+    })
   }
   host.qqMedia={render,choose}
   return {
+    save:()=>[...entries].map(([id,{a,status,ref,bytes}])=>({id,a,status,ref,content:bytes?.toBase64()})),
+    load(records){
+      for(const e of entries.values())clearTimeout(e.timer)
+      entries.clear()
+      for(const {id,a,status,ref,content} of records){
+        const bytes=content===undefined?null:Uint8Array.fromBase64(content)
+        if(id!==a.id||status!=='rejected'&&bytes?.length!==a.size)throw Error('QQ 附件记录无效')
+        entries.set(id,{a,status,ref,bytes})
+      }
+    },
     receive,outgoing:p=>p.attachment?record(p.attachment.id).bytes:null,
     actions:{
       sendFile:data=>send(data,false),sendVoice:data=>send(data,true),accept,reject,

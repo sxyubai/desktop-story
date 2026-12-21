@@ -26,6 +26,13 @@ window.installGPTTools=(host,story,launch,d)=>{
   function hover(on){overlay.style.display=on?'block':'none'}
   host.drag.target(main,'gpt.composer',{accept:data=>host.transfer.accepts(data)&&'copy',hover,
     drop(data){for(const file of host.transfer.resolve(data))drop({ref:host.apps.reference(file)})}})
+  const addFile=d.querySelector('.gpt-plus')
+  addFile.title='添加文件'
+  addFile.onclick=e=>{
+    e.stopPropagation()
+    host.picker.show({root:main,scope:'gpt.pick',title:'添加文件',multiple:true,
+      submit:files=>files.forEach(file=>drop({ref:host.apps.reference(file)}))})
+  }
   function clearFile(){tray.replaceChildren();attachments.clear()}
   function drop(data){
     const file=host.apps.lookup(data)

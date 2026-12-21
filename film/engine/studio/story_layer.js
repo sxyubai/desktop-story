@@ -57,6 +57,7 @@ async (os)=>{
     btn.onclick=()=>host.toggleWindow(id)
     group.append(btn);buttons.set(id,btn)
   }
+  host.taskGroup=group
   host.story=story
   story.taskBounds=id=>buttons.get(id)?.getBoundingClientRect()
   host.clips=createClipTransport()

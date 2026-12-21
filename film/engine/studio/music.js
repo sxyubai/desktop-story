@@ -80,7 +80,7 @@ window.installMusic=(panel,xp,show)=>{
     })
   }
   desktop.drag.target(panel.querySelector('main'),'music.list',{
-    accept:data=>desktop.transfer.accepts(data,item=>!item.dir&&desktop.apps.resolve(item)==='music')&&'copy',
+    accept:data=>desktop.transfer.accepts(data,item=>!item.dir&&desktop.apps.supports('music',item))&&'copy',
     drop(data){
       const files=desktop.transfer.resolve(data)
       if(!ap)return open(files,files[0].id,false)
@@ -93,8 +93,8 @@ window.installMusic=(panel,xp,show)=>{
       renderList();paint()
     }
   })
-  function open(files,id,autoplay=true){
-    show()
+  function open(files,id,autoplay=true,showWindow=true){
+    if(showWindow)show()
     if(ap){
       // Retiring an element can discard its queued pause event on a rapid reopen.
       if(playing)window.studioMusicEvent?.({at:performance.timeOrigin+performance.now(),
@@ -162,9 +162,9 @@ window.installMusic=(panel,xp,show)=>{
     launch:show,state,stop,reveal,
     open(data){
       const file=desktop.apps.lookup(data)
-      if(desktop.apps.resolve(file)!=='music')throw Error('不支持的音频格式')
+      if(!desktop.apps.supports('music',file))throw Error('不支持的音频格式')
       const folder=file.path.slice(0,file.path.lastIndexOf('\\')+1)
-      const list=fs.list(folder).filter(item=>desktop.apps.resolve(item)==='music')
+      const list=fs.list(folder).filter(item=>desktop.apps.supports('music',item))
       open(list,file.id)
     },
     play(){
@@ -178,5 +178,25 @@ window.installMusic=(panel,xp,show)=>{
       ap.seek(seconds)
     }
   }})
-  return {open,state,stop,reveal}
+  function save(){return {...state(),ids:tracks.map(t=>t.id)}}
+  function load(saved){
+    volume=saved.volume
+    const items=saved.ids.map(id=>fs.pathOf(id)).filter(Boolean).map(path=>fs.stat(path))
+    if(!items.length){
+      if(ap)ap.destroy()
+      for(const t of tracks)URL.revokeObjectURL(t.url)
+      ap=null;tracks=[];playing=false;error='';renderList();paint();return
+    }
+    const id=saved.ids[saved.index]
+    open(items,id,false,false)
+    const pos=items.findIndex(f=>f.id===id)
+    if(pos>0)ap.list.switch(pos)
+    ap.pause()
+    const current=ap
+    const seek=()=>{if(ap===current&&pos>=0&&saved.position>0)ap.seek(saved.position)}
+    if(ap.audio.readyState)seek()
+    else ap.audio.addEventListener('loadedmetadata',seek,{once:true})
+    paint()
+  }
+  return {open,state,stop,reveal,save,load}
 }
