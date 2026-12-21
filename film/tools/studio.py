@@ -10,6 +10,7 @@ from urllib.parse import unquote, urlsplit
 from playwright.sync_api import sync_playwright
 import clone_preview
 import xp_desktop
+from studio_cast import device_path, read_json, save_json, studio_configs, validate_snapshot
 
 FILM = Path(__file__).resolve().parents[1]
 PAGES = {"xp-port": FILM.parent / "research/xp-port/index.html",
@@ -25,7 +26,7 @@ def serve_story(route):
     route.abort()
 
 
-def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=None, wechat=None, user="许满"):
+def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=None, wechat=None, user="许满", role_name=None, avatar=None):
     BACKENDS[os_name].ready(page)
     if os_name == "w11":
         page.evaluate((FILM/"engine/studio/window_defaults.js").read_text(encoding="utf-8-sig"),
@@ -39,8 +40,9 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
     page.add_script_tag(path=str(FILM/"engine/core/applications.js"))
     for script in ("studio/drag.js", "studio/interaction.js", "studio/selection.js", "studio/picker.js", "core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/chat_files.js", "studio/qq_media.js", "studio/conversations.js", "studio/gpt_tools.js"):
         page.add_script_tag(path=str(FILM/"engine"/script))
-    page.evaluate("([qq,wx,user])=>{desktop.qqProfile=qq;desktop.wechatProfile=wx;desktop.user=user}",
-                  [qq,wechat,user])
+    page.evaluate("""([qqProfile,wechatProfile,user,roleAvatar])=>
+        {Object.assign(desktop,{qqProfile,wechatProfile,user,roleAvatar})}""",
+                  [qq,wechat,role_name or user,avatar])
     page.add_script_tag(path=str(FILM/"engine/vendor/wmkit/core.js"))
     page.add_script_tag(path=str(FILM/"engine/vendor/aplayer/APlayer.min.js"))
     page.add_style_tag(path=str(FILM/"engine/studio/music.css"))
@@ -68,7 +70,7 @@ SYSTEMS = ("w11", "xp")
 
 class Studio:
     """One page and recording. Each live OS retains its own app state."""
-    def __init__(self, page, systems, *, shoot=False, machines=None, clocks=None, demo=False, qq_accounts=None, wechat_accounts=None, computers=None, role_directory=None):
+    def __init__(self, page, systems, *, shoot=False, machines=None, clocks=None, demo=False, qq_accounts=None, wechat_accounts=None, computers=None, role_directory=None, film_copy=False):
         self.page = page
         computers=computers or {}
         systems=list(dict.fromkeys([*systems,*computers]))
@@ -77,18 +79,26 @@ class Studio:
         self.config={n:dict(computers.get(n,{})) for n in systems}
         origins={}
         self.role_dir=Path(role_directory or FILM/"out/studio/roles")
-        roles=set()
+        self.film_copy=film_copy
+        self.shoot=shoot
+        storage=set()
         for i,(name,c) in enumerate(self.config.items()):
             os_name=c.setdefault("os",name)
             if os_name not in SYSTEMS or (name in SYSTEMS and name!=os_name):
                 raise ValueError("虚拟机系统需要指定 xp 或 w11")
             role=c.get("role")
             if role is not None:
-                if not isinstance(role,str) or not role.strip() or role in roles or len(role)>80:
-                    raise ValueError("请提供唯一的角色编号")
-                roles.add(role)
+                if not isinstance(role,str) or not role.strip() or len(role)>80 or "\x00" in role:
+                    raise ValueError("无效的角色编号")
+                c.setdefault("device",name)
+                if c["device"]!=name:
+                    raise ValueError("电脑配置与编号不匹配")
+                path=device_path(self.role_dir,c)
+                if path in storage:
+                    raise ValueError("电脑存档位置重复")
+                storage.add(path)
                 c.setdefault("user",role)
-            c["machineId"]=c.get("machineId") or (machines or {}).get(name) or role or name
+            c["machineId"]=c.get("machineId") or (machines or {}).get(name) or name
             origins[name]=BACKENDS[os_name].ORIGIN if name in SYSTEMS else f"https://desktop-{i}.xgram.invalid"
         if len(set(c["machineId"] for c in self.config.values()))!=len(systems):
             raise ValueError("每台电脑需要独立 machineId")
@@ -136,6 +146,8 @@ class Studio:
         for channel,accounts in (("qq",qq_accounts),("wechat",wechat_accounts)):
             if not set(accounts).issubset(systems):
                 raise ValueError(f"{channel} 账号对应的系统没有加载")
+            for key, profile in accounts.items():
+                self.config[key][channel]=profile
             page.evaluate((FILM/"engine/studio/qq_router.js").read_text(encoding="utf-8-sig"),
                           dict(profiles=accounts,channel=channel,machines=list(systems)))
         for name in systems:
@@ -158,35 +170,29 @@ class Studio:
             frame.evaluate("p=>{window.remotePeers=p}",peers)
             if peers:
                 frame.add_script_tag(path=str(FILM/"engine/studio/remote.js"))
-            attach_desktop(frame, c["os"], shoot, c["machineId"], demo, qq_accounts.get(name), wechat_accounts.get(name), c.get("user","许满"))
+            attach_desktop(frame, c["os"], shoot, c["machineId"], demo, qq_accounts.get(name), wechat_accounts.get(name), c.get("user","许满"),
+                           c.get("roleName"),c.get("roleAvatar"))
             frame.evaluate((FILM/"engine/studio/machine.js").read_text(encoding="utf-8-sig"),c)
             self.frames[name] = frame
             saved=None
-            if c.get("role") and self.role_path(name).is_file():
-                saved=json.loads(self.role_path(name).read_text(encoding="utf-8"))
-            frame.evaluate((FILM/"engine/studio/role.js").read_text(encoding="utf-8-sig"),dict(c,saved=saved))
+            if not self.film_copy and c.get("role") and self.role_path(name).is_file():
+                saved=read_json(self.role_path(name))
+                validate_snapshot(c,saved)
+            frame.evaluate((FILM/"engine/studio/role.js").read_text(encoding="utf-8-sig"),dict(c,saved=saved,filmCopy=self.film_copy))
         self.select(systems[0])
         for name,c in self.config.items():
             self.network(name,c.get("network",{}))
         page.evaluate("()=>{studio.ready=true; studio.project(); document.getElementById('boot').remove()}")
 
     def role_path(self,name):
-        role=self.config[name].get("role")
-        if not role:
-            raise ValueError("临时电脑没有角色存档")
-        return self.role_dir/(hashlib.sha256(role.encode()).hexdigest()[:32]+".json")
+        return device_path(self.role_dir,self.config[name])
 
     def write_role(self,name,snapshot):
+        if self.film_copy:
+            raise ValueError("拍摄副本不能写回布置，请使用拍摄进度存档")
+        validate_snapshot(self.config[name],snapshot)
         path=self.role_path(name)
-        c=self.config[name]
-        personal=snapshot["state"]["personalization"]
-        if (snapshot["machine"]!=c["machineId"] or snapshot["os"]!=c["os"] or
-                personal["id"]!=c["role"] or personal["user"]!=c["user"]):
-            raise ValueError("角色与目标存档不一致")
-        path.parent.mkdir(parents=True,exist_ok=True)
-        tmp=path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(snapshot,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
-        tmp.replace(path)
+        save_json(path,snapshot)
         return path
 
     def network(self,name,options):
@@ -256,6 +262,9 @@ def run_actions(page, actions, log=None, studio=None, *, director=None, root_fra
     for action in actions:
         if "at" in action:
             page.wait_for_timeout(max(0,(epoch+action["at"]-time.monotonic())*1000))
+        recorder=getattr(page,"recording_track",None)
+        if recorder:
+            recorder.cue(action,root_frame)
         if "actor" in action:
             director.actor(action["actor"])
             continue
@@ -558,6 +567,7 @@ def install_cursor(page, recording):
       cursor.innerHTML='<svg width="18" height="24"><path fill="white" stroke="black" stroke-width="1.5" d="M1 1V19L6 14L10 22L13 20L9 13H16Z"/></svg>'
       window.studioCursor=cursor;cursor.hidden=!recording;document.body.append(cursor)
       window.addEventListener('pointermove',e=>{
+        if(e.isTrusted&&window.studio?.pointerLayer&&!studio.pointerLayer.moves)return
         cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px'
       },true)
       const style=document.createElement('style')
@@ -592,7 +602,9 @@ def main():
     parser.add_argument("--record", action="store_true", help="record interactive desktop until F10")
     parser.add_argument("--preview", action="store_true", help="open in preview mode, F10 toggles recording")
     parser.add_argument("--actions", type=Path)
-    parser.add_argument("--cast",type=Path,help="JSON map of role identifiers to desktop profiles")
+    parser.add_argument("--cast",type=Path,help="旧版角色表或多电脑角色库")
+    parser.add_argument("--role-dir",type=Path,help="独立的角色桌面存储目录")
+    parser.add_argument("--from-point",type=Path,help="从角色管理器的拍摄存档启动隔离副本")
     parser.add_argument("--w11-theme", choices=["light","dark"], default="dark", help="Initial Win11 theme")
     parser.add_argument("--xp-time", help="XP initial wall time (ISO local)")
     parser.add_argument("--w11-time", help="Win11 initial wall time (ISO local)")
@@ -620,17 +632,24 @@ def main():
     if len(configs)>1:
         parser.error("只能设置一次 computers")
     computers=configs[0] if configs else {}
+    scene = None
+    if args.from_point:
+        if not unified or computers or args.cast or args.role_dir or any(
+                "qqAccounts" in a or "wechatAccounts" in a for a in actions):
+            parser.error("拍摄存档已包含角色和账号配置，请只提供后续操作")
+        from cast_library import read_scene
+        cast,scene=read_scene(args.from_point)
+        computers=studio_configs(cast)
     if args.cast:
         if computers:
             parser.error("角色表与 computers 请只选一个")
-        cast=json.loads(args.cast.read_text(encoding="utf-8-sig"))
-        computers={key:dict(profile,role=key) for key,profile in cast.items()}
+        computers=studio_configs(read_json(args.cast))
     systems = list(computers) if computers else ([initial] if args.auto else list(SYSTEMS))
     if args.auto and actions and "system" in actions[0]:
         systems = [actions[0]["system"]]
     for step in actions:
         if "system" in step:
-            if not unified or step["system"] not in (*SYSTEMS,*computers):
+            if not unified or step["system"] not in (computers if computers else SYSTEMS):
                 parser.error("system 需要指定已配置的电脑名称")
             systems.append(step["system"])
     if not computers and any("connect" in step or "remote" in step or "transfer" in step or step.get("target") in ("task.remote","desktop.remote")
@@ -653,7 +672,7 @@ def main():
     manual = unified and not args.auto
     if not args.preview and not manual:
         out.mkdir(parents=True)
-    size = dict(width=1280, height=720)
+    size = (scene or {}).get("viewport",dict(width=1280, height=720))
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="msedge", headless=args.auto)
         options = (dict(no_viewport=True) if args.preview or manual else
@@ -677,7 +696,9 @@ def main():
             if unified:
                 studio = Studio(page, systems, shoot=args.auto or bool(actions), demo=manual and not actions and not computers,
                                 qq_accounts=qq_accounts, wechat_accounts=wechat_accounts, computers=computers, clocks={"xp":args.xp_time,"w11":args.w11_time},
-                                machines={"xp":args.xp_machine,"w11":args.w11_machine})
+                                machines={"xp":args.xp_machine,"w11":args.w11_machine},
+                                role_directory=args.role_dir,film_copy=scene is not None)
+                page.replay_studio=studio
                 if "w11" in studio.frames and "theme" not in computers.get("w11",{}) and not computers.get("w11",{}).get("role"):
                     studio.frames["w11"].evaluate("mode=>desktop.theme.set(mode)",args.w11_theme)
             else:
@@ -687,6 +708,9 @@ def main():
                 from manual_record import interactive
                 print("F9 切换系统，F10 开始或结束录制，F11 全屏。", flush=True)
                 install_cursor(page, False)
+                if scene:
+                    from studio_direction import Director
+                    Director(page,studio,log).resume(scene)
                 if args.preview:
                     run_actions(page, actions, studio=studio)
                     interactive(page)
@@ -705,6 +729,8 @@ def main():
             if args.resume_from:
                 saved,actions=resume_actions(actions,args.resume_from)
                 first_frame=director.resume(saved)
+            elif scene:
+                first_frame=director.resume(scene)
             if args.until:
                 markers=[i for i,a in enumerate(actions) if a.get("checkpoint")==args.until]
                 if len(markers)!=1:

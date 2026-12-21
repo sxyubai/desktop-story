@@ -20,6 +20,7 @@
     const id=++serial
     jobs.set(id,setTimeout(()=>{
       try{
+        host.tape?.emit({kind:'action',action:cue?{cue}:{app,verb,data}})
         if(cue)fx(cue)
         else host.apps.send(app,verb,data)
       }catch(error){errors.push({id,app,verb,error:error.message})}
@@ -31,6 +32,7 @@
     jobs.clear();errors.length=0
   }
   function compose({target,text,py,options,highlight=1,exact=false}){
+    host.tape?.emit({kind:'text',target,text,py,options,highlight,exact})
     const input=document.querySelector('[data-control="'+CSS.escape(target)+'"]')
     if(!input)return host.compose({target,text,py,options,highlight,exact})
     if(document.activeElement!==input||!input.setSelectionRange)throw Error('输入焦点不匹配 '+target)
@@ -57,6 +59,6 @@
       if(!Number.isFinite(value)||value<0||value>1)throw Error('音效音量需要在 0 和 1 之间')
       sound=value
     },fx,schedule,cancel,compose,
-    status:()=>({pending:jobs.size,errors:[...errors]})
+    status:()=>({pending:jobs.size,errors:[...errors],sound})
   }
 })()

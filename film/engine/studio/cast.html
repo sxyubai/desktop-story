@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>角色管理器 · 星茫桌面引擎</title>
+  <link rel="stylesheet" href="cast.css">
+  <link rel="stylesheet" href="retake.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><path d="M3 13 18 4l15 9v10l-15 9L3 23Z" fill="#9dabff" opacity=".26"/><path d="M3 13 18 4l15 9-15 9Z" fill="#adbeff"/><path d="m3 18 15 9 15-9v5l-15 9-15-9Z" fill="#8c98ff"/><path d="m18 7 1.8 4 6.5 2-6.5 1.7L18 19l-1.8-4.3L10 13l6.2-2Z" fill="#353651"/></svg>
+      <span>星茫</span><span class="brand-title">角色管理器</span>
+    </div>
+    <nav id="nav"></nav><div id="topTools"></div>
+  </header>
+  <div id="live" hidden></div>
+  <div class="shell">
+    <aside>
+      <div id="asideTop"></div>
+      <div class="search" id="searchBar"><input id="search" type="search" autocomplete="off" placeholder="搜索角色" aria-label="搜索角色"></div>
+      <div id="items"></div>
+      <div class="asideBottom" id="summary"></div>
+    </aside>
+    <main id="main"></main>
+  </div>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="dialog"><form id="form"></form></dialog>
+  <div id="working" aria-live="polite" hidden><div><i></i><span id="operation">正在打开角色库…</span></div></div>
+  <script src="retake.js"></script>
+  <script src="cast.js"></script>
+</body>
+</html>

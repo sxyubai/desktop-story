@@ -11,7 +11,7 @@
   const ui=panel({id:'wechat',label:'微信',icon,x:Math.round((innerWidth-width)/2),
     y:Math.max(0,Math.round((innerHeight-height-(xp?30:48))/2)),width,height,minWidth:576,minHeight:395})
   const header=ui.root.querySelector('header')
-  const profile=host.wechatProfile||{id:'self',name:host.user||'我',contacts:[{id:'helper',name:'文件传输助手',avatar:'helper'}]}
+  const profile=host.wechatProfile||{id:'self',name:host.user||'我',avatar:host.roleAvatar,contacts:[{id:'helper',name:'文件传输助手',avatar:'helper'}]}
   const wrap=node('div','wx-layout'),rail=node('div','wx-rail'),side=node('div','wx-side'),room=node('div','wx-room')
   const search=node('input'),list=node('div','wx-list'),heading=node('div','wx-heading'),thread=node('div','wx-thread')
   const compose=node('div','wx-compose'),bar=node('div','wx-bar'),draft=node('textarea'),emoji=node('div','wx-emoji')

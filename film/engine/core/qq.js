@@ -87,6 +87,12 @@ window.createQQMailbox=window.createChatMailbox=({profile,clock,sendPacket,chang
       if(data.id!==id||!data.dialogs.some(d=>d.id===data.selected)||!Array.isArray(data.queue)||
         !data.dialogs.every(d=>Array.isArray(d.messages)&&typeof d.draft==='string'))throw Error(label+' 存档与账号不匹配')
       const copy=structuredClone(data)
+      // A new cast computer may have joined since this desktop was last saved.
+      for(const peer of contacts)if(peer.castPeer){
+        const prior=copy.dialogs.find(d=>d.id===peer.id)
+        if(prior)prior.name=peer.name
+        else copy.dialogs.push({id:peer.id,name:peer.name,draft:'',messages:[],unread:0})
+      }
       chats.clear();seen.clear()
       for(const item of copy.dialogs)chats.set(item.id,item)
       for(const key of copy.seen)seen.add(key)

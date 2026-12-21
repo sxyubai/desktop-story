@@ -10,7 +10,22 @@
   bell.append(counter);host.taskGroup.append(bell)
   toast.hidden=center.hidden=bell.hidden=true
   document.body.append(toast,center)
-  let records=[],quiet=false,timer,serial=0
+  let records=[],quiet=false,timer,serial=0,until=0,toastId
+  function popup(item,remaining){
+    clearTimeout(timer)
+    toast.hidden=true
+    if(!item||remaining<=0)return
+    toastId=item.id
+    until=performance.now()+remaining
+    toast.replaceChildren();body(toast,item);toast.hidden=false
+    timer=setTimeout(()=>toast.hidden=true,remaining)
+  }
+  function currentToast(){
+    return toast.hidden?null:{id:toastId,remaining:Math.max(0,until-performance.now())}
+  }
+  function restoreToast(info){
+    popup(records.find(n=>n.id===info?.id),info?.remaining||0)
+  }
   function body(root,item){
     if(root===center)return
     root.append(node('time','',item.time),node('strong','',item.title),node('p','',item.message))
@@ -51,9 +66,8 @@
     records=[item,...records.filter(r=>r.id!==item.id)].slice(0,60)
     if(center.hidden&&!quiet&&!silent){
       host.director?.fx(['wechat','qq'].includes(app)?'message':'alert')
-      clearTimeout(timer)
-      toast.replaceChildren();body(toast,item);toast.hidden=false
-      timer=setTimeout(()=>toast.hidden=true,2800)
+      popup(item,2800)
+      host.tape?.emit({kind:'notice',id:item.id,remaining:2800})
     }
     paint()
     return item.id
@@ -85,7 +99,7 @@
     clear();center.hidden=true
     records=structuredClone(s.records);quiet=s.quiet;serial=s.serial;paint()
   }
-  host.notifications=Object.freeze({push,read,state,restore})
+  host.notifications=Object.freeze({push,read,state,restore,currentToast,restoreToast})
   host.apps.register('notifications',{label:'通知中心',actions:{
     launch:()=>{if(center.hidden)toggle()},push,state,clear,quiet:({value})=>{quiet=!!value;toast.hidden=true;paint()}
   }})

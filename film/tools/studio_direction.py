@@ -132,21 +132,12 @@ class Director:
             display("",[],key="heavy")
             self.pause(group.get("settle",120))
 
-    def checkpoint(self,name,root,at):
-        if not name.isidentifier() or len(name)>64:
-            raise ValueError("检查点需要有效名称")
+    def snapshot(self,root=None,at=0):
+        """Capture exactly the same live state for script checkpoints and manual shoot points."""
         self.join()
-        take=getattr(self.page,"active_take",None)
-        if not take:
-            raise ValueError("检查点需要开启录制")
         if self.page.evaluate("[...systems.keys()].some(n=>studio.network.state(n).pending)"):
-            raise ValueError("请等待在途传输结束后再保存检查点")
-        directory=take.path.parent/"checkpoints"
-        directory.mkdir(exist_ok=True)
-        path=directory/(name+".json")
-        if path.exists():
-            raise ValueError("检查点重名")
-        data=dict(version=1,active=self.studio.current().name,root=root.name,at=at,actor=self.options,
+            raise ValueError("请等待在途传输结束后再保存")
+        data=dict(version=1,active=self.studio.current().name,root=(root or self.studio.current()).name,at=at,actor=self.options,
                   random=self.rng.getstate(),sound=self.sound,pointer=getattr(self.page,"_studio_pointer",None),
                   computers={},shared=self.page.evaluate("studio.sharing()"))
         for key,frame in self.studio.frames.items():
@@ -160,8 +151,24 @@ class Director:
               if(unsupported)throw Error('检查点暂不支持该原生窗口 '+unsupported.app)
               return {layout,snapshot:desktop.session.save(),remote:desktop.remote?.state(),
                   viewers,files:desktop.explorer().map(v=>v.path),note:desktop.snapshot().note,
-                  network:machine.network,selected:document.activeElement?.dataset.control}
+                  network:machine.network,selected:document.activeElement?.dataset.control||
+                    (document.activeElement?.name==='story'?document.activeElement.contentDocument?.activeElement?.dataset.control:null)}
             }""")
+        data["viewport"]=self.page.evaluate("({width:innerWidth,height:innerHeight})")
+        return data
+
+    def checkpoint(self,name,root,at):
+        if not name.isidentifier() or len(name)>64:
+            raise ValueError("检查点需要有效名称")
+        take=getattr(self.page,"active_take",None)
+        if not take:
+            raise ValueError("检查点需要开启录制")
+        directory=take.path.parent/"checkpoints"
+        directory.mkdir(exist_ok=True)
+        path=directory/(name+".json")
+        if path.exists():
+            raise ValueError("检查点重名")
+        data=self.snapshot(root,at)
         take.checkpoint()
         data["frame"]=round((time.monotonic()-take.start_time)*take.camera["fps"])
         tmp=path.with_suffix(".tmp")
@@ -204,7 +211,13 @@ class Director:
                     self.page.wait_for_timeout(250)
             f.evaluate("s=>desktop.restoreLayout(desktop.rebindNative(s))",layout)
             if info.get("selected"):
-                f.evaluate("""id=>document.querySelector('[data-control="'+CSS.escape(id)+'"]')?.focus({preventScroll:true})""",info["selected"])
+                f.evaluate("""id=>{
+                    const selector='[data-control="'+CSS.escape(id)+'"]'
+                    const main=document.querySelector(selector),story=document.querySelector('iframe[name=story]')?.contentDocument
+                    const el=main||story?.querySelector(selector)
+                    if(!main&&el?.isContentEditable)el.click()
+                    el?.focus({preventScroll:true})
+                }""",info["selected"])
         self.studio.select(data["active"])
         if data["shared"]:
             self.page.wait_for_function("!!studio.remote",timeout=4000)

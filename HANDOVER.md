@@ -10,13 +10,27 @@
 
 需要给 DeepSeek 派工时，先读 [并行开发指南](film/engine/DEEPSEEK.md)。里面有可复用的临时配置、文件隔离、命令和验收步骤。
 
-本轮[统一桌面引擎五批](film/ROADMAP.md)已完成联调，正片暂停。重点入口为[角色桌面与重拍](film/engine/STUDIO_GUIDE.md)、[三角色配置](film/stories/studio/cast-demo.json)、[两台 Win11 互发文件的实录](film/out/studio/studio-20261221-185312-980770/take.mp4)及[微信深色](film/out/studio/wechat-dark.png)和[浅色](film/out/studio/wechat-light.png)。[早期文件联动](film/out/studio/qq253/qq-to-gpt.mp4)、[语音播放](film/out/studio/qq253/voice.mp4)保留旧画面。架构背景见[选型报告](research/desktop-selection/README.md)。
+[角色管理器](film/角色管理器.cmd)已经接入同一角色的多台独立电脑、拍摄起点、进度、复位与分支，以及用户追加的[局部重录](film/engine/STUDIO_GUIDE.md#只重录有问题的几秒)。日常使用从这里进入。旧版[角色桌面](film/角色桌面.cmd)和[临时桌面](film/桌面引擎.cmd)保留。验收使用虚构角色和临时工作区，未写入原有角色目录。
+
+- [角色页面](film/out/studio/manager-check/home.png)、[拍摄存档](film/out/studio/manager-check/timeline.png)、[局部重录页面](film/out/studio/manager-check/retake-demo.png)、[接管设置](film/out/studio/manager-check/retake-defaults.png)、[远程入点](film/out/studio/manager-check/retake-guest.png)均为实际界面截图。
+- [控制器](film/tools/cast_manager.py)管理浏览器与本地素材，角色及电脑身份见 [studio_cast](film/tools/studio_cast.py)，拍摄副本见 [cast_library](film/tools/cast_library.py)。默认工作区在 `film/out/studio/manager/`。旧版角色存档只在首启时复制，副本禁写回布置。
+- [操作轨](film/tools/studio_tape.py)和[虚拟输入](film/engine/studio/performance.js)记录虚拟场景、输入内容的变化、事件时刻与电脑编号。节奏控制不需要记录操作者用来打拍子的键名。[重录](film/tools/retake.py)按选区还原独立场景，[合片](film/tools/retake_video.py)按视频帧和音频采样数剪接。重录版本可继续接管，来源目录需保留。旧 MP4 没有操作轨时，需要用原剧本或起点重录一次。
+
+此前[统一桌面引擎五批](film/ROADMAP.md)已完成联调，正片暂停。重点入口为[角色桌面与重拍](film/engine/STUDIO_GUIDE.md)、[三角色配置](film/stories/studio/cast-demo.json)、[两台 Win11 互发文件的实录](film/out/studio/studio-20261221-185312-980770/take.mp4)及[微信深色](film/out/studio/wechat-dark.png)和[浅色](film/out/studio/wechat-light.png)。[早期文件联动](film/out/studio/qq253/qq-to-gpt.mp4)、[语音播放](film/out/studio/qq253/voice.mp4)保留旧画面。架构背景见[选型报告](research/desktop-selection/README.md)。
 
 - 远程目标按电脑 ID 选择。可加载多台同系统的电脑。Win11 互连、XP → Win11、Win11 → XP、切换目标撤销共享均有回归。角色独立保存壁纸、图标布局与隐藏项、主题、记事本尺寸、通知、应用状态和虚拟盘，重新排列加载顺序也不应串号。双击[角色桌面](film/角色桌面.cmd)或使用带 `--cast` 的预览，F8 存当前角色，F9 轮换。
 - 只实现 Win11 与 XP。用户没有提供 Win7 的参考，不凭想象开发。未来如要重启，先核对实物参考或有许可的开源桌面及版本。
 - 微信主聊天视图依据用户提供的 1233×972 深色截图 `codex-clipboard-173445c0-edf3-48ad-8b74-b1c56ddfa162.png`，按实际渲染核对了分栏、工具栏、会话、气泡和输入框。头像为合成素材，人物和消息为虚构。浅色为同布局配色适配，没有单独的浅色实物截图。通话等未提供流程的入口仅作提示，未接任何外部通信服务。
 
-### 本轮验收
+### 角色管理和接管验收
+
+在[双角色原片](film/out/studio/studio-20261221-193811-333654/take.mp4)的 4.40–9.60 秒，使用自动化鼠标与连续 23 次 a 键推进拼音和纠错，推迟回车发送。[新版本](film/out/studio/retake-20261221-201217-832497/take.mp4)保留运镜和接下来的拖放，742 帧、29.68 秒，音轨 29.67 秒，[核验](film/out/studio/retake-20261221-201217-832497/take.audit.json)无错误和复查项。[接缝和选词抽帧](film/out/studio/retake-20261221-201217-832497/check.png)已核对。选区外的两段音频与原片相关系数均超过 0.9999。另一份[同角色两台电脑](film/out/studio/studio-20261221-193723-531278/take.mp4)验证从已保存的场景开拍和中途还原远程草稿。
+
+- [角色管理检查](film/tools/cast_manager_check.py)在隔离工作区新建、复制、编辑、布置和切换多机，复核进度、分支、复位备份、重开和原始文件字节。生成的 `film/out/studio/manager-check/synthetic-base.json` 可配合[接续剧本](film/stories/studio/cast-retake.json)使用。
+- [接管检查](film/tools/retake_check.py)覆盖 F10 手录、选区、按住与连按、鼠标与点击分开、回车和自动发送、自由输入、保留原片、变长与等长、再次重录、倒计时、F7 取消和清理。[输入控件检查](film/tools/retake_editors_check.py)覆盖两套 QQ、GPT、记事本、微信搜索、文件重命名与切换电脑。
+- 运行 `python -X utf8 -m unittest discover -s film/tools -p "test_*.py"`，33 项通过。旧的 78 项 Node 测试和 26 项桌面专项检查也已复跑。未做长录压力测试。场景仍要求在稳定桌面开始录制，画面中途出现的异步动画和播放进度可能与原片有差异。只替换选区，若剧情变化延续到后面，需扩大选区或另开拍摄分支。
+
+### 上一轮验收
 
 [微信跨机演示](film/out/studio/studio-20261221-185312-980770/take.mp4)共 766 帧、30.64 秒，音轨 30.63 秒。[核验记录](film/out/studio/studio-20261221-185312-980770/take.audit.json)和[抽帧](film/out/studio/studio-20261221-185312-980770/check.png)均可在本机查看。控制台单测覆盖 55 项基础、7 项 QQ 群聊、5 项双通道与附件、11 项网络队列。26 个专项检查脚本均已通过，包含 [角色存储与账户名](film/tools/roles_check.py)、[远程](film/tools/remote_check.py)、[双向共享](film/tools/cross_check.py)、[微信](film/tools/wechat_check.py)、[会话存档](film/tools/session_check.py)等。右键菜单和通知显示时，远程画面会为它们留出区域，见[主机通知](film/out/studio/roles-notice.png)。[从发送完成后重拍的片段](film/out/studio/studio-20261221-185515-741958/take.mp4)为 14.92 秒，373 帧。另用独立测试恢复资源管理器和隐藏了桌面快捷方式的记事本，核对了前台窗口、文字和文件。录制产物和角色私有存档均不提交 Git。
 
@@ -105,10 +119,11 @@ QQ 内保留原生风格的文件卡，不添加 GPT 快捷链接。[拍摄脚�
 
 ## DeepSeek 派工与接续
 
-本轮两项 DSH 工作已结束，退出码均为 0，无后台派工。仅传递必要的聊天模块或接口约定、虚构测试数据，没有提供微信参考图、真实聊天或个人素材。两次均用 DeepSeek Flash。
+三项 DSH 工作已结束，退出码均为 0，无后台派工。仅传递必要的聊天模块或接口约定、虚构测试数据，没有提供微信参考图、真实聊天或个人素材。均用 DeepSeek Flash。局部重录涉及多处联调，由主工作区完成。
 
 | 临时工作目录（位于系统 TEMP） | DeepSeek 产出 | 主工作区复核 |
 | --- | --- | --- |
+| `xgram-dsh-cast-7b118460c78e4e8aa3bd009841b6f802` | [角色与电脑身份测试](film/tools/test_cast_identity.py) | 主工作区修正旧用户名与电脑名的断言，10 项通过 |
 | `xgram-dsh-4cb60854a3ab4330b4ca32db8d4af684` | [双通道和附件回归](film/engine/tests/chat-channels.mjs) | 检查路由隔离、来源、字节快照和附件重载，5 项通过 |
 | `xgram-dsh-network-1797848201991` | [网络队列](film/engine/core/network_queue.js)与[单测](film/engine/tests/network-queue.mjs) | 主工作区调整大包引用释放、长定时器和测试路径，11 项通过 |
 

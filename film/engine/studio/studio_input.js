@@ -1,7 +1,7 @@
 (() => {
   const host='https://studio.xgram.invalid'
   addEventListener('keydown',e=>{
-    if(!['F9','F10'].includes(e.key))return
+    if(!['F9','F10'].includes(e.key)&&!window.castKeys?.includes(e.key))return
     e.preventDefault()
     e.stopImmediatePropagation()
     if(e.repeat)return
@@ -9,6 +9,15 @@
     else top.postMessage({studioKey:e.key},host)
   },true)
   if(top===window)return
+  // A virtual editor reports rendered changes only while the local recorder is armed.
+  // Forward nested story and Notepad events within their own desktop origin.
+  const owner=window.parent===top?window:window.frameElement?window.parent:null
+  if(owner){
+    for(const name of ['pointermove','pointerdown','pointerup','mousedown','mouseup','dblclick',
+                       'click','wheel','beforeinput','input','keydown','paste','compositionstart']){
+      addEventListener(name,e=>owner.desktop?.tape?.handle(e,window),{capture:true,passive:false})
+    }
+  }
   addEventListener('pointerdown',()=>top.postMessage({guestDown:true},host),true)
   addEventListener('pointermove',e=>{
     if(!e.isTrusted)return

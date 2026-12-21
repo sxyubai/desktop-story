@@ -1,6 +1,6 @@
 # 桌面操作引擎
 
-[角色桌面、微信、跨机共享和检查点重拍](STUDIO_GUIDE.md) · [可运行的三角色配置](../stories/studio/cast-demo.json) · [自动拍摄脚本](../stories/studio/engine-reel.json)
+[角色管理器与局部重录](STUDIO_GUIDE.md#只重录有问题的几秒) · [角色桌面、微信、跨机共享和检查点重拍](STUDIO_GUIDE.md) · [可运行的三角色配置](../stories/studio/cast-demo.json) · [自动拍摄脚本](../stories/studio/engine-reel.json)
 
 ## 同一引擎下的两个系统
 
