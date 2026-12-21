@@ -68,7 +68,7 @@ Git 忽略 legacy/、references/、film/tools/bin/ 和部分临时输出。换�
 
 ## 使用 DeepSeek 协作
 
-本机在终端输入 `dsh` 会启动 Web 界面，适合手动对话和配置模型。要让 GPT 直接分派任务，可用 DSH 的 Headless 模式。当前 `dsh.bat` 固定启动 Web，不转发命令参数。命令行步骤见 [交接中的派工流程](HANDOVER.md#deepseek-派工与接续)。
+本机在终端输入 `dsh` 会启动 Web 界面，适合手动对话和配置模型。要让 GPT 直接分派任务，可用 DSH 的 Headless 模式。当前 `dsh.bat` 固定启动 Web，不转发命令参数。完整命令见[并行开发指南](film/engine/DEEPSEEK.md)，接续任务见[交接中的派工流程](HANDOVER.md#deepseek-派工与接续)。
 
 适合并行的任务包括独立界面、数据整理和专项测试。先约定接口、可改文件和验收样例，再由 DeepSeek 在副本中实现，GPT 同时处理不重叠的模块，最后回到主工程验证。涉及界面时还要检查实际操作和录制画面。
 
