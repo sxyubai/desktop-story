@@ -36,3 +36,23 @@
 本地 main 初始快照 f4d5e1a。旧 Studio 和原型在 legacy/，参考在 references/，均按原设置忽略，另有项目同级本地归档 桌面故事_归档_f4d5e1a.zip。未推送。
 
 [桌面预览](film/site/桌面预览.html)支持真实操作和 F8 自动自检。现有《报平安》Win11 交互与自动测试共用同一套桌面，详见[运行和验证说明](film/engine/DESKTOP.md)。尚未重新拍片，XP 远程协助待接入。历史 v04 的界面和时序不代表当前引擎。
+
+## DeepSeek 派工与接续
+
+1. **确认进度。** 先看当前工作树和正在执行的任务。QQ 群聊投递与两套界面已有实现，旧任务书中的 A、B 批只作示例。发现上次任务未结束时，先核对进程、输出和实际差异，避免重复派工。
+2. **划分文件。** 写明目标、可改和只读文件、接口示例、验收命令及停止条件。从当前工作树复制必要文件到本次临时目录的 `base` 和 `work`，保留未提交改动。保留 `base` 作比较，只在 `work` 启动 DSH。双方避免同时编辑同一文件或写同一录制目录。
+3. **选择入口。** 用 `Get-Command dsh -All` 检查本机入口。已验证版本为 DSH 0.3.0-rc.4。PowerShell 中将 `$cli` 指向该包的 `lib/bin.js`，先运行 `node $cli headless --help`。本机完整步骤见 `DEEPSEEK.md` 第 2 至 4 节。临时 `$patch` 启用托管凭据服务，使用 `deepseek-official` 和 `deepseek-flash`，不在文件或聊天中填写密钥。
+4. **执行与验收。** 在副本内先验证只读任务。确认范围后，按下方命令运行，记录退出码。返回 0 后仍需比较 `base` 与 `work`，检查越界修改和测试断言。主仓文件若已变化，以 `base` 为共同基线逐段合并。回主仓复测，并记录哪些改动由谁完成。
+5. **交接或中断。** 留下批次、临时目录、可改文件、进程状态、退出码、已通过和待验收项目。只记录必要结果，不提交凭据或诊断日志。统计效率时分开记录模型用量、并行等待和人工返工，不能直接折算为 GPT 额度。
+
+以下命令在指南初始化变量、设置 `$task` 并进入 `$work` 后执行。每次使用独立的 `$job` 目录。
+
+```powershell
+node $cli headless --patch $patch --permission-mode workspace-write --approval-policy never $task 1> "$job/result.txt" 2> "$job/diagnostics.log"
+$code = $LASTEXITCODE
+Set-Content -LiteralPath "$job/exit-code.txt" -Value $code
+if ($code) { throw "DSH 退出码 $code，请检查本次诊断" }
+git diff --no-index --stat -- $base $work
+```
+
+比较副本时，Git 退出码 1 表示有差异，大于 1 才表示比较失败。
