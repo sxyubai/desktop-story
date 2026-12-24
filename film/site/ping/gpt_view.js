@@ -58,7 +58,7 @@ window.createChatView=(win,studio)=>{
     b.onclick=e=>{e.stopPropagation();callback(b)}
     return b
   }
-  win.classList.add('gpt-live')
+  win.classList.add('gpt-live','gpt-effort-enabled')
   const mark=elem('img','gpt-mark')
   mark.alt='';mark.src='assets/logos/openai.svg'
   find('.gptw-tl').replaceChildren(mark.cloneNode(),'ChatGPT')
@@ -157,3 +157,4 @@ window.createChatView=(win,studio)=>{
     folded:()=>win.classList.contains('gpt-folded'),
     setFolded:on=>win.classList.toggle('gpt-folded',!!on)}
 }
+

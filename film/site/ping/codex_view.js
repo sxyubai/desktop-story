@@ -91,7 +91,7 @@ window.installCodexView=({win,doc,body,compose,topIcons,engine,input,elem,icon,b
       skin=value
     }
     win.classList.toggle('gpt-black',codex&&skin==='black')
-    if(!codex)intensity.close()
+    // The effort picker remains available in both visual shells.
     input.setAttribute('aria-placeholder',codex?(skin==='black'?'随心输入':'和 Codex 一起工作'):'询问任何问题')
     togglePane.replaceChildren(icon(skin==='black'?'next':'panel'))
   }
@@ -100,3 +100,4 @@ window.installCodexView=({win,doc,body,compose,topIcons,engine,input,elem,icon,b
     preferences:()=>({skin,...intensity.preferences()}),
     restorePreferences:intensity.restore}}
 }
+

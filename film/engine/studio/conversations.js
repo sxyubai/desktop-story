@@ -67,6 +67,26 @@ window.installConversations=({host,story,d,thread,read,draw})=>{
       row.append(label);recent.append(row)
       row.title=chat.title
       row.onclick=e=>{e.stopPropagation();hideSearch();select(id)}
+      row.oncontextmenu=e=>{
+        e.preventDefault();e.stopPropagation()
+        host.menu?.open(e,[
+          {id:'pin',label:'置顶',hint:'P',disabled:true},
+          {id:'rename',label:'重命名',hint:'R',disabled:true},
+          {id:'share',label:'分享',disabled:true},
+          {id:'copy',label:'复制',disabled:true},
+          {separator:true},
+          {id:'unread',label:'标记为未读',hint:'U',disabled:true},
+          {id:'project',label:'移至项目',disabled:true},
+          {id:'section',label:'移至分区',disabled:true},
+          {separator:true},
+          {id:'branch',label:'分叉',disabled:true},
+          {separator:true},
+          {id:'window',label:'在新窗口中打开',hint:'W',disabled:true},
+          {separator:true},
+          {id:'archive',label:'归档',hint:'A',disabled:true},
+          {id:'delete',label:'删除',run:()=>remove(id)}
+        ],'gpt-chat',{el:row,event:e})
+      }
       const folder=folders.get(chat.project)
       if(grouped?folder:project.childElementCount<6){
         if(grouped&&chat.title==='新对话'&&!chat.history.length&&!(id===current&&read().history.length))continue
@@ -122,6 +142,14 @@ window.installConversations=({host,story,d,thread,read,draw})=>{
     for(const entry of old)chats.set(...entry)
     display(id)
   }
+  function remove(id){
+    if(!chats.has(id))return
+    const ids=[...chats.keys()]
+    if(ids.length===1){chats.set(id,empty('新对话'));display(id);return}
+    const next=ids.find(key=>key!==id)
+    chats.delete(id)
+    if(current===id)display(next);else sidebar()
+  }
   function title(value){
     if(typeof value!=='string'||!value.trim())throw Error('请输入会话标题')
     chats.get(current).title=value.trim()
@@ -143,7 +171,7 @@ window.installConversations=({host,story,d,thread,read,draw})=>{
     }
   }
   return {
-    create,select,title,remember,organize,sidebar,
+    create,remove,select,title,remember,organize,sidebar,
     find({id,project,title}){
       if(id!==undefined)return String(id)
       if(!project&&!title)throw Error('请指定会话编号、项目或标题')

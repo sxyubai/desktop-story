@@ -79,7 +79,7 @@ window.installCodexEffort=({win,doc,compose,engine,elem,icon,button})=>{
     animate()
   }
   function animate(){
-    lights.show(!picker.hidden&&win.classList.contains('gpt-codex')&&picker.getClientRects().length?picker.dataset.level:null,fast,reduced.matches)
+    lights.show(!picker.hidden&&win.classList.contains('gpt-effort-enabled')&&picker.getClientRects().length?picker.dataset.level:null,fast,reduced.matches)
   }
   reduced.addEventListener('change',animate)
   // Window minimisation and session restore can hide the whole app at once.
@@ -314,3 +314,4 @@ window.installCodexEffort=({win,doc,compose,engine,elem,icon,button})=>{
     }}
   }
 }
+

@@ -41,6 +41,17 @@ def check(p):
     g("newChat")
     snap("chatgpt-start")
     assert f.locator('.gpt-welcome').is_visible()
+    # The effort selector remains reachable in ChatGPT appearance too.
+    assert f.locator('.gpt-engine').is_visible()
+    f.locator('.gpt-engine').click()
+    assert f.locator('.cx-picker').is_visible()
+    f.locator('.gpt-engine').click()
+    # Conversation rows expose the reference context menu. Only delete mutates state.
+    row=f.locator('[data-control="gpt.chat.1"]')
+    row.click(button='right')
+    assert w.locator('[data-control="gpt-chat.menu.delete"]').is_visible()
+    w.locator('[data-control="gpt-chat.menu.delete"]').click()
+    assert not f.locator('[data-control="gpt.chat.1"]').count()
     w.evaluate("desktop.files.link('D:/试音.wav','dad2008')")
     attach("D:/试音.wav")
     assert key('removeFile').count()==1

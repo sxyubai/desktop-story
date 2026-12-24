@@ -1,25 +1,25 @@
 /* Win11 Codex, measured on the 2560 x 1440 reference. One stage unit
    becomes 4/3 px at that resolution. The rail stays put as the card grows. */
-.gpt-codex :is(.cx-picker,.gpt-engine){--accent:#9bccff;--bolt:#3d9eff;--label:#999797}
-.gpt-codex [data-level=ultra]{--accent:#924ff7;--bolt:var(--accent);--label:var(--accent)}
-.gpt-codex [data-level=persistent]{--accent:#be95fa;--bolt:var(--accent);--label:var(--accent)}
+.gpt-live.gpt-effort-enabled :is(.cx-picker,.gpt-engine){--accent:#9bccff;--bolt:#3d9eff;--label:#999797}
+.gpt-live.gpt-effort-enabled [data-level=ultra]{--accent:#924ff7;--bolt:var(--accent);--label:var(--accent)}
+.gpt-live.gpt-effort-enabled [data-level=persistent]{--accent:#be95fa;--bolt:var(--accent);--label:var(--accent)}
 .gpt-live .gpt-engine{
   font:400 14.625px/1 "Segoe UI","Microsoft YaHei UI",sans-serif;position:relative;
   gap:4px;padding:0 9px;height:31.5px;max-width:100%;border:0;border-radius:22px;
   background:none;cursor:pointer;white-space:nowrap;align-self:center}
 .gpt-live .gpt-engine:is(:hover,[aria-expanded=true]){background:#ffffff14}
-.gpt-live.gpt-codex:not(.gpt-black) .gpt-engine{margin-right:-1.5px}
+.gpt-live.gpt-effort-enabled:not(.gpt-black) .gpt-engine{margin-right:-1.5px}
 .gpt-live .gpt-engine .cx-label{color:var(--label);transition:color .12s}
-.gpt-codex .gpt-engine .cx-engine-flash:not(.cx-on){display:none}
-.gpt-codex .gpt-engine .cx-engine-flash{
+.gpt-effort-enabled .gpt-engine .cx-engine-flash:not(.cx-on){display:none}
+.gpt-effort-enabled .gpt-engine .cx-engine-flash{
   width:16px;height:16px;fill:currentColor;stroke-width:1.65;margin-right:1px}
-.gpt-live.gpt-codex:not(.gpt-black) .gpt-engine::before{
+.gpt-live.gpt-effort-enabled:not(.gpt-black) .gpt-engine::before{
   display:block;position:absolute;right:calc(100% + 6.75px);margin:0;width:13.5px;height:13.5px;
   background:conic-gradient(#a8a6a6 0 26%,#ffffff24 26%);border:none;
   mask:radial-gradient(closest-side,transparent 63%,black 71%);animation:none}
-.gpt-live.gpt-codex.gpt-busy .gpt-engine::before{animation:gpt-rotate 1.2s linear infinite}
+.gpt-live.gpt-effort-enabled.gpt-busy .gpt-engine::before{animation:gpt-rotate 1.2s linear infinite}
 #gpt-window.gpt-codex:not(.gpt-black) .gpt-send[data-mode=voice]{background:#306bc2;color:#fff}
-.gpt-live.gpt-codex .cx-picker{
+.gpt-live.gpt-effort-enabled .cx-picker{
   --rail-gap:9px;--thumb:31.5px;--pad:13.5px;--inset:6.7%;
   position:absolute;display:block;z-index:20;isolation:isolate;user-select:none;
   bottom:48px;right:clamp(4px,100% - 290px,90px);width:min(285.75px,100% - 8px);
@@ -28,7 +28,7 @@
   box-shadow:inset 0 0 0 .75px #ffffff0f,0 8px 18px #0001;
   color:#959494;text-align:center;font:400 13.5px/1.35 "Segoe UI","Microsoft YaHei UI",sans-serif;
   transform-origin:bottom right;animation:cx-open .14s cubic-bezier(.22,.7,.28,1)}
-.gpt-live.gpt-codex .cx-picker[data-level=ultra]{height:135px}
+.gpt-live.gpt-effort-enabled .cx-picker[data-level=ultra]{height:135px}
 .gpt-live.gpt-black .cx-picker{bottom:55px;right:clamp(4px,100% - 290px,104px)}
 @keyframes cx-open{from{opacity:0;transform:translateY(4px) scale(.966)}to{opacity:1;transform:none}}
 .cx-picker .cx-heading{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:max-content;
@@ -77,20 +77,23 @@
 .cx-picker .cx-infinity .gpt-glyph{width:18px;height:18px;stroke-width:1.5}
 .cx-picker[data-level=persistent] .cx-infinity{color:#532d8d}
 .cx-picker .cx-infinity:hover{background:white}
-.gpt-live.gpt-codex .cx-tip{
+.gpt-live.gpt-effort-enabled .cx-tip{
   display:flex;align-items:center;flex-direction:column;position:absolute;z-index:4;left:50%;bottom:calc(100% + 4px);
   transform:translateX(-50%);width:max-content;border-radius:16px;box-shadow:inset 0 0 0 1px #ffffff06,0 5px 14px #0002;
   background:#2e2d2d;color:#f5f5f5;font:500 14.25px/19.5px "Segoe UI","Microsoft YaHei UI",sans-serif;
   white-space:nowrap;text-align:center;pointer-events:none;padding:6.75px 14px;visibility:hidden;opacity:0}
-.gpt-live.gpt-codex .cx-tip small{color:#a8a7a7;font:inherit}
-.gpt-live.gpt-codex .gpt-engine .cx-tip{flex-direction:row;gap:8px;padding:5px 7px 5px 12px}
+.gpt-live.gpt-effort-enabled .cx-tip small{color:#a8a7a7;font:inherit}
+.gpt-live.gpt-effort-enabled .gpt-engine .cx-tip{flex-direction:row;gap:8px;padding:5px 7px 5px 12px}
 .cx-tip kbd{font:inherit;background:#ffffff38;border-radius:15px;padding:0 6px}
-.gpt-live.gpt-codex :is(.cx-flash,.cx-infinity,.gpt-engine[aria-expanded=false]):hover:not(:active)>.cx-tip{
+.gpt-live.gpt-effort-enabled :is(.cx-flash,.cx-infinity,.gpt-engine[aria-expanded=false]):hover:not(:active)>.cx-tip{
   opacity:1;visibility:visible;transition:visibility 0s .28s,opacity .1s .28s}
 @container (max-width:650px){
-  .gpt-live.gpt-codex .gpt-engine .cx-tip{display:none}
+  .gpt-live.gpt-effort-enabled .gpt-engine .cx-tip{display:none}
 }
 @media (prefers-reduced-motion:reduce){
-  .gpt-live.gpt-codex .cx-picker,.gpt-live.gpt-codex .cx-picker *,.gpt-live.gpt-codex .gpt-engine *{
+  .gpt-live.gpt-effort-enabled .cx-picker,.gpt-live.gpt-effort-enabled .cx-picker *,.gpt-live.gpt-effort-enabled .gpt-engine *{
     animation:none!important;transition:none!important}
 }
+
+.gpt-live.gpt-effort-enabled .gpt-engine{display:flex}
+
