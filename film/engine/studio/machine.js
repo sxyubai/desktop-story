@@ -119,7 +119,7 @@ config=>{
       if(panel)panel.click()
       else if(target?.id&&!target.id.startsWith('shell:'))host.windows.close(target.id)
     }
-    const name=title||({wechat:'微信',web:'浏览器',qq:'QQ',gpt:'ChatGPT',files:'文件资源管理器',note:'记事本'})[app]||app||'Windows'
+    const name=title||({wechat:'微信',web:'浏览器',qq:'QQ',gpt:'Codex',files:'文件资源管理器',note:'记事本'})[app]||app||'Windows'
     fault={kind,app,message}
     host.xpSound?.fx('error')
     if(kind==='hang')host.xpBusy?.('wait')

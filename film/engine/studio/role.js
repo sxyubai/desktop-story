@@ -146,7 +146,7 @@ config=>{
   }
   else if(config.saved){
     // The packaged workbench always opens on the supplied Codex reference.
-    // The top model label can still switch to ChatGPT during the session.
+    // Only the supplied Codex shell is supported.
     const saved=structuredClone(config.saved)
     if(saved.state?.gpt)saved.state.gpt.appearance='codex'
     host.session.load(saved)

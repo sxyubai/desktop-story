@@ -453,9 +453,9 @@ window.installGPTTools=(host,story,launch,d)=>{
     }
   })
   function appearance({mode,skin}={}){
-    if(mode||skin){
+    if(skin){
       const follow=thread.scrollHeight-thread.scrollTop-thread.clientHeight<60
-      view.appearance(mode||view.style(),skin);menu.hidden=true;chats.sidebar();story.refreshChat()
+      view.appearance('codex',skin);menu.hidden=true;chats.sidebar();story.refreshChat()
       if(follow)thread.scrollTop=thread.scrollHeight
     }
     return view.style()
@@ -475,12 +475,6 @@ window.installGPTTools=(host,story,launch,d)=>{
     if(follow)thread.scrollTop=thread.scrollHeight
     return {open:patch.open!==false,title:view.workState().title||'终端'}
   }
-  host.menu.register('desktop',({item})=>{
-    if(item&&item.id!=='desktop.gpt')return []
-    const mode=view.style()==='codex'?'chatgpt':'codex'
-    return [{id:'gptMode',label:'GPT 界面换为 '+(mode==='codex'?'Codex':'ChatGPT'),
-      run:()=>host.apps.send('gpt','appearance',{mode})}]
-  })
   refresh()
   return {inspectAudio,activity,appearance,workspace,output,projects:chats.organize,effort:view.effort,reply,stop:()=>stop(),
     attach({path,ref}={}){

@@ -61,7 +61,7 @@ window.createChatView=(win,studio)=>{
   win.classList.add('gpt-live','gpt-effort-enabled')
   const mark=elem('img','gpt-mark')
   mark.alt='';mark.src='assets/logos/openai.svg'
-  find('.gptw-tl').replaceChildren(mark.cloneNode(),'ChatGPT')
+  find('.gptw-tl').replaceChildren(mark.cloneNode(),'Codex')
   find('.gptw-tr').replaceChildren()
   const bar=elem('div','gpt-top')
   const fold=button('panel','collapse','收起侧栏',()=>win.classList.add('gpt-folded'))
@@ -69,23 +69,13 @@ window.createChatView=(win,studio)=>{
   const brand=find('.gpt-brand')
   brand.replaceChildren(mark,fold)
   find('.gpt-newchat svg').replaceWith(icon('new'))
-  const model=elem('span','gpt-model-name','ChatGPT')
-  model.title='切换 ChatGPT / Codex'
-  model.style.cursor='pointer'
-  model.onclick=e=>{e.stopPropagation();appearance(win.classList.contains('gpt-codex')?'chatgpt':'codex')}
-  find('#gpt-title').style.cursor='pointer'
-  find('#gpt-title').onclick=e=>{e.stopPropagation();appearance(win.classList.contains('gpt-codex')?'chatgpt':'codex')}
-  find('.gptw-title').addEventListener('click',e=>{
-    if(e.target.closest('button'))return
-    appearance(win.classList.contains('gpt-codex')?'chatgpt':'codex')
-  })
   const topIcons=elem('div','gpt-codex-controls')
   topIcons.append(icon('upload'),icon('list'))
-  bar.append(unfold,button('new','quickNew','新建聊天',()=>find('.gpt-newchat').click()),model,find('#gpt-title'),icon('down'),topIcons)
+  bar.append(unfold,button('new','quickNew','新建聊天',()=>find('.gpt-newchat').click()),find('#gpt-title'),topIcons)
   main.prepend(bar)
   const welcome=elem('div','gpt-welcome','有什么可以帮忙的？')
   compose.before(welcome)
-  const footer=elem('div','gpt-legal','ChatGPT 也可能会犯错。请核查重要信息。')
+  const footer=elem('div','gpt-legal','Codex 也可能会犯错。请核查重要信息。')
   compose.after(footer)
   const plus=find('.gpt-plus')
   plus.replaceChildren(icon('plus'))
@@ -100,7 +90,7 @@ window.createChatView=(win,studio)=>{
   for(const menu of ['文件','编辑','视图','帮助'])native.append(elem('span','',menu))
   find('.gptw-title').append(native)
   const name=elem('span','gpt-codex-name','Codex')
-  name.append(icon('down'))
+  // Codex is the only supported shell. There is no appearance menu here.
   brand.append(name,icon('filter'),button('search','find','搜索聊天',()=>search.click()),icon('gear'))
   const nav=elem('div','gpt-codex-nav')
   for(const [key,label] of [['dot','dot'],['box','资料空间'],['branch','代码审查'],['plug','插件'],['grid','更多']]){
@@ -135,13 +125,11 @@ window.createChatView=(win,studio)=>{
   input.setAttribute('aria-multiline','true')
   let mode
   function appearance(value,skin){
-    if(!['chatgpt','codex'].includes(value))throw Error('请选择 chatgpt 或 codex')
-    const codex=value==='codex'
+    const codex=true
     win.classList.toggle('gpt-codex',codex)
-    model.textContent=codex?'Codex':'ChatGPT'
     codexView.appearance(codex,skin)
-    find('.gpt-newchat span').textContent=codex?'新聊天':'新建聊天'
-    find('[data-prop="gpt.sec.recent"]').textContent=codex?'最近':'聊天'
+    find('.gpt-newchat span').textContent='新聊天'
+    find('[data-prop="gpt.sec.recent"]').textContent='最近'
     position()
   }
   // The shipped desktop opens on the Codex shell, matching the supplied

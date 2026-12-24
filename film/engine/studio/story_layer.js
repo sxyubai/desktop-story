@@ -41,7 +41,7 @@ async (os)=>{
   group.style.cssText='display:flex;align-items:center;gap:2px;flex-shrink:0'
   if(xp)bar.firstElementChild.after(group)
   else bar.append(group)
-  const labels={remote:'远程桌面连接',music:'音乐播放器',qq:'QQ',gpt:'ChatGPT',scan:'扫描预览',shop:'清仓管理'}
+  const labels={remote:'远程桌面连接',music:'音乐播放器',qq:'QQ',gpt:'Codex',scan:'扫描预览',shop:'清仓管理'}
   const images={qq:'/story/site/assets/logos/'+(xp?'qq-classic':'qqnt')+'.png',
     gpt:'/story/site/assets/logos/openai.svg',shop:'/img/icon/store.png',
     music:xp?'/images/xp/icons/WindowsMediaPlayer10.png':'/img/icon/groove.png'}

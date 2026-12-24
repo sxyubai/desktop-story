@@ -6,14 +6,14 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
     .map(c=>({...c,messages:c.messages||[]}))
   let mailbox
   const $=s=>document.querySelector(s)
-  const {cam,stage,cur,sub,ime,scan,qq,gpt,browser,shop,folder,rows,mark,reply,
+  const {cam,stage,cur,sub,ime,scan,qq,gpt,browser,shop,folder,todesk,rows,mark,reply,
     scanBtn,status,receipt,crop,line,swept,draft,icons,player,playName,head,range,
     answer,thread,gText,float}=await mountDesktop(tiles,dialogs,wave,profile?.name||user,profile?.avatar)
   const make=(parent,tag,cls,text='')=>{
     const node=document.createElement(tag)
     node.className=cls;node.textContent=text;parent.append(node);return node
   }
-  const layout={},targets=new Map(),nodes={},inputs={qq:draft,gpt:gText,shop:reply}
+  const layout={},targets=new Map(),nodes={},inputs={qq:draft,gpt:gText,shop:reply,todesk:todesk.querySelector('[data-control="todesk.input"]')}
   const display=(node,visible,style='block')=>node.style.display=visible?style:'none'
   function bind(el,key,title,hot=true){
     el.dataset.control=key;targets.set(key,el)
@@ -24,7 +24,7 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
   const menu=make(cam,'div','start-menu'),notice=make(cam,'div','')
   notice.id='notice'
   function register(el,id,name,index,scale=1){
-    const icon=bind(icons[index]||document.createElement('span'),'task.'+id,name)
+    const icon=bind(icons[index]||make($('.w11-taskbar')||cam,'button','tb-btn','▣'),'task.'+id,name)
     el.dataset.app=id
     el.style.transformOrigin='0 0'
     layout[id]={x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight,scale}
@@ -43,9 +43,10 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
   register(folder,'files','旧硬盘备份',2)
   register(browser,'browser','Microsoft Edge',3)
   register(scan,'scan','扫描预览',4)
-  register(gpt,'gpt','ChatGPT',5)
+  register(gpt,'gpt','Codex',5)
   register(shop,'shop','清仓管理',6)
   register(qq,'qq','QQ',7,qq.vintage?1:.777)
+  register(todesk,'todesk','ToDesk',8)
   if(qq.vintage)for(const [id,el] of Object.entries(qq.vintage.windows))
     register(el,id,id,null)
   const shortcuts=[...document.querySelectorAll('.w11-icon')]
@@ -92,6 +93,10 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
   bind($('.gpt-plus'),'gpt.attach','加载七秒录音')
   bind(mark,'shop.mark','切换预留状态')
   bind(reply.nextElementSibling,'shop.send','模拟回复')
+  for(const el of todesk.querySelectorAll('[data-control]')){
+    const key=el.dataset.control
+    if(!targets.has(key))targets.set(key,el)
+  }
   bind(scanBtn,'scan.preview','切换收条与毕业照')
   bind(crop.firstElementChild,'scan.crop','拖动裁切边缘',false)
   rows.forEach((row,i)=>bind(row,'files.'+['photo','receipt','disc','audio'][i],i===3?'打开七秒录音':'打开预览'))
@@ -209,6 +214,15 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
       qq.renderChat(s.chat,Infinity);lastChat=messages
     }
     editor(draft,s.drafts[s.chat]);editor(reply,s.shop);editor(gText,s.gpt)
+    const tdCode=targets.get('todesk.input'),tdStatus=targets.get('todesk.status')
+    if(tdCode&&tdCode.value!==s.todesk)tdCode.value=s.todesk||''
+    if(tdStatus)setText(tdStatus,s.todeskConnected?'已连接到林遥的电脑':'请输入对方设备代码后连接')
+    targets.get('todesk.password')?.classList.toggle('td-hidden',!!s.todeskHidden)
+    const tdActions=targets.get('todesk.actions');if(tdActions)tdActions.hidden=!s.todeskDevice
+    if(todesk){
+      todesk.querySelectorAll('.td-tabs button').forEach((el,i)=>el.classList.toggle('active',i===({remote:0,cast:1,files:2,apps:3,settings:4}[s.todeskTab]??0)))
+    }
+    if(todesk){todesk.classList.toggle('td-show-legacy',!!s.todeskLegacy); const legacy=todesk.querySelector('.td-legacy'); if(legacy)legacy.style.display=s.todeskLegacy?'block':'none';}
     if(ntSend){
       const empty=!s.drafts[s.chat]?.trim()
       ntSend.dataset.empty=String(empty)
@@ -382,7 +396,7 @@ window.startDesktop=async function(tiles,dialogs,wave=[],film=false){
       // It is a caret placeholder, not a line break in the actor's next draft.
       if(!e.isComposing&&node.childNodes.length===1&&node.firstChild.nodeName==='BR')
         node.replaceChildren()
-      act({target:id+'.input',text:node.innerText})
+      act({target:id+'.input',text:node.tagName==='INPUT'?node.value:node.innerText})
     }
     node.onkeydown=e=>{
       if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
