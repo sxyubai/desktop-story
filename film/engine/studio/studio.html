@@ -1,13 +1,23 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <title>星茫 · 桌面引擎</title>
 <style>
-body{margin:0;background:#10141a;overflow:hidden}
+body{margin:0;background:#000;overflow:hidden}
 iframe{position:fixed;inset:0;border:0;width:100%;height:100%;visibility:hidden}
 iframe.active{visibility:visible}
+/* Mask the entire output, including any subpixel gap around a scaled guest.
+   The old browser preview keeps its on-screen power button outside a take. */
+body[data-phase=off]:is(.workbench,.capturing):not(:has(#restore,#countdown))::after{
+  content:"";position:fixed;inset:0;z-index:2147483647;background:#000;cursor:none
+}
+body:is([data-phase=off],[data-phase=shutdown],[data-phase=boot],[data-phase=restart]) #studioCursor{display:none}
+#powerOn{display:none;position:fixed;bottom:22px;right:30px;z-index:3;color:white;background:#222;
+  border:1px solid #555;border-radius:5px;padding:6px 22px;font:14px "Microsoft YaHei UI"}
+body[data-phase=off]:not(.workbench,.capturing) #powerOn{display:block}
 #boot{position:fixed;inset:0;z-index:5;pointer-events:none;display:grid;place-content:center;text-align:center;background:#10141a;color:#ecf2fa;font:18px "Microsoft YaHei",sans-serif}
 #boot small{margin-top:12px;color:#a3b6c8;font-size:14px}
 </style>
 <body>
+<button id="powerOn" type="button">开机</button>
 <div id="boot">正在加载桌面…<small>F9 切换系统　·　F10 开始或结束录制　·　F11 全屏</small></div>
 <script>
 const systems=new Map()
@@ -26,12 +36,18 @@ window.studio={
     if(!active)throw Error(name)
     for(const frame of systems.values())frame.classList.toggle('active',frame===active)
     this.active=name
+    window.studioPointerShape?.(name)
     this.project?.()
-    this.title()
+    this.updatePower()
     active.focus()
+  },
+  updatePower(){
+    document.body.dataset.phase=this.phases?.get(this.active)||'desktop'
+    this.title()
   },
   title(){
     document.title=(this.status||'')+'星茫桌面引擎 · '+(this.labels?.[this.active]||({xp:'XP',w11:'Win11'}[this.active]||this.active))+
+      (document.body.dataset.phase==='off'?'  |  Enter 开机':'')+
       (window.castKeys?'  |  F7 角色管理器　F9 切换电脑':'  |  F9 切换系统')+(this.interactive?' · F10 '+(window.__recording?'停止录制':'开始录制'):'')
   },
   recording(on,status){
@@ -39,7 +55,7 @@ window.studio={
     this.status=status
     this.busy=false
     this.title()
-    if(window.studioCursor)window.studioCursor.hidden=!on
+    window.studioPointerCapture?.(on)
   },
   key(key){
     if(!this.ready)return
@@ -58,13 +74,32 @@ window.studio={
     }else if(window.__recording)window.__studioDone=true
   }
 }
+// Never render preview controls in a guest frame, even for one compositor update.
+function powerEnter(phase){
+  const frame=systems.get(studio.active)
+  frame.focus()
+  frame.contentWindow.postMessage({powerEnter:phase},new URL(frame.src).origin)
+}
+document.getElementById('powerOn').onclick=()=>powerEnter('off')
+// A workbench control or the output mask may leave focus on the host page.
+addEventListener('keydown',e=>{
+  const phase=document.body.dataset.phase
+  if(e.key!=='Enter'||e.repeat||!['off','login','locked'].includes(phase)||document.getElementById('countdown'))return
+  e.preventDefault()
+  powerEnter(phase)
+})
 addEventListener('message',e=>{
   const active=systems.get(studio.active)
+  if(typeof e.data?.studioBusy==='string'){
+    const from=studio.sender?.(e)
+    if(from)window.studioPointerBusy?.(from,e.data.studioBusy)
+  }
   const guest=studio.remote&&e.origin===new URL(systems.get(studio.remote.guest).src).origin
   if(!active||(!guest&&e.origin!==new URL(active.src).origin))return
   if(guest&&e.data?.guestDown)active.contentWindow.postMessage({focusGuest:true},new URL(active.src).origin)
   if(e.data?.studioKey)studio.key(e.data.studioKey)
   if(e.data?.studioPoint){
+    window.studioPointerShape?.(guest?studio.remote.guest:studio.active,e.data.shape)
     let [clientX,clientY]=e.data.studioPoint
     if(guest){
       const {left,top,scale}=studio.remote

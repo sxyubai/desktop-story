@@ -69,10 +69,11 @@ class Director:
         self.scheduled.clear()
 
     def type_text(self,frame,steps):
+        keys=self.sound or frame.evaluate("!!window.desktop?.xpSound?.state().input")
         for step in steps if isinstance(steps,list) else [steps]:
             if isinstance(step,str):
                 for char in step:
-                    if self.sound:
+                    if keys:
                         self.cue(frame,"heavy" if char.isspace() else "key")
                     self.page.keyboard.insert_text(char)
                     self.pause()
@@ -88,6 +89,7 @@ class Director:
     def compose(self,frame,action):
         text=action.get("prefix","")
         target=action["target"]
+        classic=self.studio.config[frame.name]["os"]=="xp"
         for group in action["compose"]:
             exact=isinstance(group,dict)
             if not exact:
@@ -105,14 +107,17 @@ class Director:
                   if(a.key)desktop.director.fx(a.key)
                   desktop.director.compose(a)
                 }""",dict(target=target,text=text,py=py,options=candidates,highlight=highlight,
-                           exact=exact,key=key if self.sound and not silent else None))
+                           exact=exact,key=key if not silent else None))
             typed=""
             for ch in group.get("keys",group.get("py","")):
                 if ch=="\b":
                     typed=typed[:-1]
                 else:
                     typed+=ch
-                display(typed,options,1 if exact else None,"heavy" if ch=="\b" else "key")
+                # Until a syllable is complete, the modern IME can suggest the
+                # typed prefix. Do not reveal the scripted reply on the first key.
+                candidates=options if exact or typed==group.get("py") or classic else []
+                display(typed,candidates,1 if exact else None,"heavy" if ch=="\b" else "key")
                 self.pause()
             py=group.get("py",typed)
             if py!=typed:
@@ -135,26 +140,35 @@ class Director:
     def snapshot(self,root=None,at=0):
         """Capture exactly the same live state for script checkpoints and manual shoot points."""
         self.join()
-        if self.page.evaluate("[...systems.keys()].some(n=>studio.network.state(n).pending)"):
-            raise ValueError("请等待在途传输结束后再保存")
+        with self.studio.hold_delivery():
+            return self._snapshot(root,at)
+
+    def _snapshot(self,root,at):
+        if self.page.evaluate("studio.transit.remotePending()"):
+            raise ValueError("请先等待远程拖放或剪贴板传输完成，或断开共享")
         data=dict(version=1,active=self.studio.current().name,root=(root or self.studio.current()).name,at=at,actor=self.options,
                   random=self.rng.getstate(),sound=self.sound,pointer=getattr(self.page,"_studio_pointer",None),
                   computers={},shared=self.page.evaluate("studio.sharing()"))
         for key,frame in self.studio.frames.items():
             data["computers"][key]=frame.evaluate("""()=>{
               const layout=desktop.saveLayout(),machine=desktop.machine.state()
-              if(machine.phase!=='desktop'||machine.fault||document.querySelector('[data-picker],dialog[open]'))
-                throw Error('请在登录后的稳定桌面保存检查点')
+              if(machine.fault||document.querySelector('[data-picker],dialog[open]'))
+                throw Error('请先处理异常或关闭弹窗再保存检查点')
               const viewers={}
               for(const [id,app] of Object.entries(desktop.viewerSessions||{}))viewers[id]=app.save()
               const unsupported=layout.native.find(w=>!['files','note'].includes(w.app))
               if(unsupported)throw Error('检查点暂不支持该原生窗口 '+unsupported.app)
               return {layout,snapshot:desktop.session.save(),remote:desktop.remote?.state(),
                   viewers,files:desktop.explorer().map(v=>v.path),note:desktop.snapshot().note,
-                  network:machine.network,selected:document.activeElement?.dataset.control||
+                  noteDocument:layout.native.some(w=>w.app==='note')?desktop.notepad?.snapshot():null,
+                  power:desktop.machine.power(),network:machine.network,selected:document.activeElement?.dataset.control||
                     (document.activeElement?.name==='story'?document.activeElement.contentDocument?.activeElement?.dataset.control:null)}
             }""")
-        data["viewport"]=self.page.evaluate("({width:innerWidth,height:innerHeight})")
+        links=self.page.evaluate("Object.fromEntries([...systems.keys()].map(n=>[n,studio.linkEnabled(n)]))")
+        data["transfers"]=self.page.evaluate("studio.transit.snapshot()")
+        for key,info in data["computers"].items():
+            info["network"]["online"]=links[key]
+        data["viewport"]=getattr(self.page,"workbench_size",None) or self.page.evaluate("({width:innerWidth,height:innerHeight})")
         return data
 
     def checkpoint(self,name,root,at):
@@ -177,15 +191,21 @@ class Director:
         if self.log is not None:
             self.log.append(dict(name="checkpoint",slot=name,frame=data["frame"]))
 
-    def resume(self,data):
+    def resume(self,data,*,hold_power=False):
         if data["version"]!=1 or set(data["computers"])!=set(self.studio.frames):
             raise ValueError("检查点与当前电脑列表不匹配")
+        with self.studio.hold_delivery():
+            self.page.evaluate("studio.transit.reset()")
+            self._resume(data,hold_power)
+
+    def _resume(self,data,hold_power):
         self.actor(data["actor"])
         version,keys,extra=data["random"]
         self.rng.setstate((version,tuple(keys),extra))
         self.sound_level(data["sound"])
         for name,info in data["computers"].items():
             f=self.studio.select(name)
+            f.evaluate("desktop.machine.restorePower({phase:'desktop'})")
             f.evaluate("s=>desktop.session.load(s)",info["snapshot"])
             self.studio.network(name,{k:info["network"][k] for k in ("online","latency","kbps")})
             if info.get("remote"):
@@ -199,9 +219,12 @@ class Director:
                     f.evaluate("path=>desktop.reopenExplorer(path)",info["files"][0])
                     f.wait_for_function("desktop.explorer().length>0")
                 elif win["app"]=="note":
-                    f.evaluate("desktop.icons.get('desktop.note').launch()")
+                    if info.get("noteDocument"):
+                        f.evaluate("doc=>desktop.notepad.restore(doc)", info["noteDocument"])
+                    else:
+                        f.evaluate("desktop.icons.get('desktop.note').launch()")
                     f.wait_for_function("desktop.snapshot().controls.includes('note.input')")
-                    if info.get("note"):
+                    if info.get("note") and not info.get("noteDocument"):
                         f.locator('[data-control="note.input"]:visible').first.click()
                         self.page.keyboard.press("Control+a")
                         self.page.keyboard.insert_text(info["note"])
@@ -218,7 +241,12 @@ class Director:
                     if(!main&&el?.isContentEditable)el.click()
                     el?.focus({preventScroll:true})
                 }""",info["selected"])
+        for name,info in data["computers"].items():
+            if "power" in info:
+                self.studio.frames[name].evaluate("([s,hold])=>desktop.machine.restorePower(s,hold)",[info["power"],hold_power])
         self.studio.select(data["active"])
+        if data.get("transfers"):
+            self.page.evaluate("rows=>studio.transit.restore(rows)",data["transfers"])
         if data["shared"]:
             self.page.wait_for_function("!!studio.remote",timeout=4000)
             self.page.evaluate("studio.shareRemote(true)")

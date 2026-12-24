@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-FFMPEG = Path(__file__).resolve().parent / "bin/ffmpeg.exe"
+from studio_paths import FFMPEG
 
 
 class MusicTrack:
@@ -13,9 +13,16 @@ class MusicTrack:
         self.events = []
         self.sources = {}
         self.effects = []
+        self.ambient = {}
+        self.armed = False
         def effect(source,event):
             if source["frame"].parent_frame==page.main_frame:
-                self.effects.append(dict(event,system=source["frame"].name))
+                name=source["frame"].name
+                record=dict(event,system=name)
+                if event.get("xp") and event.get("kind")=="fan":
+                    self.ambient[name]=record
+                if self.armed:
+                    self.effects.append(record)
         page.expose_binding("studioInputEvent",effect)
         self.page = page
         page.expose_binding("studioMusicEvent", self.receive)
@@ -30,8 +37,11 @@ class MusicTrack:
         self.events.append(event)
 
     def start(self):
-        self.effects.clear()
         self.zero = self.page.evaluate("performance.timeOrigin+performance.now()")
+        # F10 can start halfway through an already running XP fan loop.
+        self.effects=[dict(e,at=self.zero,offset=max(0,(self.zero-e["at"])/1000))
+                      for e in self.ambient.values() if e["gain"]>0]
+        self.armed=True
         # Preserve the active position for F10 started in the middle of a song.
         latest = {(event["system"],event.get("channel","music")): event for event in self.events}
         self.events = list(latest.values())
@@ -48,6 +58,7 @@ class MusicTrack:
                        "length": end - max(0, at)}
 
     def mix(self, video, duration):
+        self.armed=False
         parts = list(self.segments(duration))
         if self.effects:
             from studio_effects import render

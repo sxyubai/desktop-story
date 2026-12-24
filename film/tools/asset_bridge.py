@@ -1,10 +1,11 @@
 """Studio asset import and offline readers. Virtual apps receive no host filesystem paths."""
 import base64
 from io import BytesIO
-from pathlib import Path
 import zipfile
 
-ASSETS = Path(__file__).resolve().parents[1] / "assets_media"
+from studio_paths import FILM
+
+ASSETS = FILM / "assets_media"
 MAX_IMPORT = 64 * 1024 * 1024
 MAX_DOC = 24 * 1024 * 1024
 TYPES = frozenset("png jpg jpeg webp bmp gif wav mp3 flac ogg mp4 webm m4v pdf docx xlsx csv txt md srt json log".split())

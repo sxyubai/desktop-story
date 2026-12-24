@@ -1,8 +1,7 @@
-from pathlib import Path
 from urllib.parse import urlsplit, unquote
 import mimetypes
 
-FILM = Path(__file__).resolve().parents[1]
+from studio_paths import FILM
 ROOT = FILM.parent / "references/clone/win32-run-clone/build/client"
 ORIGIN = "https://xp.xgram.invalid"
 
@@ -36,6 +35,16 @@ def mount(ctx, *, isolated=True, origin=ORIGIN):
             # Both the startup sound and timeout can fire. After Svelte teardown
             # the exported destroy getter no longer returns a function.
             js = file.read_text(encoding="utf-8").replace("l.destroy()", "u||i()")
+            return route.fulfill(body=js, content_type="text/javascript")
+        if file.name == "notepad.svelte-88bab7f7.js":
+            # The bundled editor schedules two focus calls 500 ms after opening.
+            # A closed, minimized or covered window must not steal focus back.
+            js = file.read_text(encoding="utf-8").replace(
+                "i.contentWindow.editor.focus()",
+                "i?.isConnected&&!document.querySelector('dialog[open]')&&"
+                "(!window.desktop?.windows||desktop.windows.front()==='note')&&"
+                "i.contentWindow?.editor?.focus()",
+            )
             return route.fulfill(body=js, content_type="text/javascript")
         mime = {".js":"text/javascript", ".css":"text/css", ".json":"application/json"}
         route.fulfill(path=file, content_type=mime.get(file.suffix) or

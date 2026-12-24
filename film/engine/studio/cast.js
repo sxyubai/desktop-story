@@ -2,6 +2,16 @@
 ;(()=>{
   const $=id=>document.getElementById(id)
   const paths={
+    expand:'M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5',
+    collapse:'M9 4v5H3m18 0h-6V4M9 20v-5H3m12 5v-5h6',
+    folder:'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18',
+    wifi:'M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0m-4 4h.1',
+    lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+    pointer:'M5 3l15 10-7 1 4 6-3 2-4-7-5 5z',
+    browser:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c6 6 6 14 0 20-6-6-6-14 0-20Z',
+    note:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',
+    music:'M10 17V5l10-2v12M10 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    exit:'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
     people:'M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M16 3a4 4 0 0 1 0 7 M18 14a5 5 0 0 1 4 5v1',
     person:'M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
     computer:'M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M12 18v3m-4 0h8',
@@ -68,16 +78,29 @@
   const dialog=$('dialog'),form=$('form'),search=$('search'),main=$('main')
   let model,role,device,point,submitted=false,tab='cast',toastTimer,busy=false
   const retakes=window.retakeEditor({el,icon,btn,run,caption,chosen,stamp,message,modal,submit,form,dialog})
+  const relations=window.castRelations({el,btn,icon,avatar,caption,input,select,modal,submit,run,form,lock})
+  const bench=window.xingmangNative&&window.createWorkbench({
+    el,btn,icon,avatar,caption,chosen,run,form,modal,submit,pointForm,showTab,lineup,pcForm,dialog,
+    current:()=>({model,tab,device,busy}),choose:id=>{device=id;role=model.computers[id].role;render()}
+  })
+  if(bench)tab='workbench'
   const labels={retake:'正在恢复入点的各台电脑和窗口…',stopRetake:'正在保存接管片段…',launch:'正在载入各台电脑…',base:'正在保存起点并准备拍摄副本…',reset:'正在保存当前进度并复位…',
-    forkPoint:'正在准备独立分支…',openPoint:'正在恢复拍摄存档…',finish:'正在保存并结束…'}
-  function run(op,data={}){
+    forkPoint:'正在准备独立分支…',openPoint:'正在恢复拍摄存档…',finish:'正在保存并结束…',
+    confirmExchange:'正在备份并交换虚拟账号…'}
+  function run(op,data={},confirmed=false){
     if(busy)return
+    if(!confirmed&&model?.live&&!model.retaking&&
+       (op==='finish'||op==='exit'||op==='control'&&data.key==='save')&&
+       (model.live.transfers?.length||model.live.remotePending)){
+      transfers(op,disconnectRemote=>run(op,{...data,disconnectRemote},true))
+      return
+    }
     busy=true
     $('toast').hidden=true
     $('operation').textContent=labels[op]||'正在处理…'
     submitted=dialog.open
     if(submitted)dialog.close()
-    $('working').hidden=false
+    $('working').hidden=!!bench&&['control','focus','F10','F8','openFolder'].includes(op)
     window.castCommand({op,...data})
   }
   function message(text,error){
@@ -114,6 +137,7 @@
       btn('forkLive','另存分支',()=>pointForm('forkLive'),'outline','branch'),
       btn('reset','一键复位',()=>run('reset'),'outline','reset'))
     else group.append(btn('base','保存拍摄起点',()=>pointForm('base'),'primary','film'))
+    if(live.transfers?.length||live.remotePending)group.append(btn('transfers','待传输'+(live.transfers.length?' · '+live.transfers.length:''),()=>run('transfers'),'outline','clock'))
     group.append(btn('finish','保存并结束',()=>run('finish'),'ghost'))
     row.append(group)
     if(live.trackError)row.append(el('span','track-note','本次只录画面和声音，无法接管。'+live.trackError))
@@ -172,7 +196,7 @@
     const pc=pcs.find(c=>c.id===device)||pcs[0];device=pc.id
     for(const c of pcs)tabs.append(chosen(btn('device-'+c.id,c.name,()=>{device=c.id;render()},'','computer'),c===pc))
     const wrap=el('div','device'),left=el('section'),right=el('section'),wall=el('div','wall')
-    const defaults={light:'light.jpg',dark:'dark.jpg',bliss:'bliss.png'}
+    const defaults={light:'light.jpg',dark:'dark.jpg',bliss:'bliss.jpg'}
     const preset=pc.wallpaper==='system'?(pc.os==='xp'?'bliss':pc.theme):pc.wallpaper
     const captionBox=el('div','wall-caption')
     if(Object.hasOwn(defaults,preset))wall.style.backgroundImage='url('+defaults[preset]+')'
@@ -191,8 +215,7 @@
     info(dl,'moon','主题',pc.os==='xp'?'XP 经典':pc.theme==='dark'?'深色':'浅色')
     info(dl,'quiet','通知',pc.quiet?'免打扰':'开启')
     info(dl,'network','首选远程',target?model.roles[target.role].name+' · '+target.name:'自动选择')
-    info(dl,'chat','微信',pc.wechatId||'本地演示')
-    info(dl,'chat','QQ',pc.qqId||'本地演示')
+    for(const channel of ['wechat','qq'])relations.row(dl,model,pc,channel)
     const live=model.live
     const excluded=model.excluded.includes(device)
     const enter=btn('launch',live?.point?'拍摄副本使用独立配置':excluded?'选择本场电脑':
@@ -253,7 +276,7 @@ function shots(body){
   }
   function lineup(){
     modal('选择本场电脑')
-    form.append(el('p','','只载入勾选的电脑。其他电脑的设置、文件和已保存的拍摄进度都会保留。'))
+    form.append(el('p','','只载入勾选的电脑。未入场的联系人仍可收信，保存布置后，等对方入场联网再送达。'))
     const list=el('div','lineup'),all=Object.values(model.computers)
     const controls=el('div','row')
     const count=el('span','grow muted')
@@ -280,9 +303,16 @@ function shots(body){
     $('nav').replaceChildren(
       chosen(btn('tabCast','角色与电脑',()=>showTab('cast'),'','people'),tab==='cast'),
       chosen(btn('tabShots','拍摄存档',()=>showTab('shots'),'','film'),tab==='shots'),
-      chosen(btn('tabRetake','局部重录',()=>showTab('retake'),'','reset'),tab==='retake'))
+      chosen(btn('tabRetake',bench?'导演台':'局部重录',()=>showTab('retake'),'','reset'),tab==='retake'))
+    if(bench){
+      $('nav').prepend(chosen(btn('tabDesk','工作台',()=>showTab('workbench'),'','computer'),tab==='workbench'))
+      bench.render()
+    }
     if(model.retaking){
       for(const b of document.querySelectorAll('#nav button,#topTools button'))b.disabled=true
+    }
+    if(tab==='workbench'){
+      $('live').hidden=true;main.replaceChildren();return
     }
     liveBar();sidebar()
     if(model.retaking)for(const b of document.querySelectorAll('aside button'))b.disabled=true
@@ -309,7 +339,7 @@ function shots(body){
     const close=btn('dismiss',null,()=>dialog.close(),'iconBtn','close')
     close.setAttribute('aria-label','关闭')
     head.append(el('h2','',heading),close)
-    form.replaceChildren(head);form.onsubmit=null;delete form.dataset.add
+    form.replaceChildren(head);form.onsubmit=null;form.oninput=null;delete form.dataset.add
     dialog.setAttribute('aria-label',heading)
   }
   function submit(label,fn){
@@ -354,7 +384,8 @@ function shots(body){
     const theme=select(row,'theme','主题',pc?.theme||'dark',[['dark','深色'],['light','浅色']])
     system.disabled=!!pc
     parent.append(row)
-    const walls=[['system','跟随系统'],['dark','Win11 深色'],['light','Win11 浅色'],['bliss','XP 草地'],['color','纯色'],['photo','本机图片…']]
+    const walls=[['system','跟随系统'],['dark','Win11 深色'],['light','Win11 浅色'],['bliss','XP 草地'],
+      ...Object.entries(model.xpWalls||{}),['color','纯色'],['photo','本机图片…']]
     const custom=current.startsWith('#')
     if(!custom&&!walls.some(([key])=>key===current))walls.push([current,'保留当前图片'])
     const wp=select(parent,'wallpaper','桌面壁纸',custom?'color':current,walls)
@@ -370,7 +401,13 @@ function shots(body){
       file.required=!photo.hidden&&current!=='photo'
     }
     wp.onchange()
-    system.onchange=()=>theme.parentNode.hidden=system.value==='xp';system.onchange()
+    const edition=select(parent,'qqVersion','QQ 界面',pc?.qqVersion||'auto',
+      [['auto','按剧情年份（未设年份用经典版）'],['2006','经典版 · QQ 2006'],['2008','QQ 2008']])
+    system.onchange=()=>{
+      theme.parentNode.hidden=system.value==='xp'
+      edition.parentNode.hidden=system.value!=='xp'
+    }
+    system.onchange()
     const quiet=el('input');quiet.type='checkbox';quiet.name='quiet';quiet.checked=!!pc?.quiet
     const q=el('label','check');q.append(quiet,'开启免打扰');parent.append(q)
     if(pc){
@@ -394,7 +431,7 @@ function shots(body){
   function pcValues(data){
     return {name:data.pcName,os:data.os,user:data.user,theme:data.theme,quiet:data.quiet==='on',
       wallpaper:data.wallpaper==='color'?data.color:data.wallpaper,remoteTarget:data.remoteTarget,
-      qqId:data.qqId,wechatId:data.wechatId,photo:data.photo}
+      qqId:data.qqId,wechatId:data.wechatId,photo:data.photo,qqVersion:data.qqVersion}
   }
   function actorForm(op){
     const current=model.roles[role],edit=op==='editRole',copy=op==='duplicateRole'
@@ -425,10 +462,44 @@ function shots(body){
     deviceFields(form,pc)
     submit(pc?'保存设置':'添加电脑',data=>run(pc?'editDevice':'addDevice',{role,device:pc?.id,...pcValues(data)}))
   }
+  function transfers(op,proceed){
+    const rows=model.live.transfers||[]
+    modal(rows.length?'本场待传输 · '+rows.length:'本场待传输')
+    const list=el('div','transfer-list')
+    for(const row of rows){
+      const item=el('div','transfer-row')
+      const file=row.bytes!=null
+      const type=row.channel==='qq'?'QQ':'微信'
+      item.append(icon(file?'folder':'chat',18),caption(type+' · '+row.from+' → '+row.to,
+        row.text+(file?' · '+(row.bytes<1024?row.bytes+' B':Math.ceil(row.bytes/1024)+' KB'):'')),
+        el('small','',row.reason))
+      list.append(item)
+    }
+    if(rows.length){
+      form.append(list,el('p','',model.live.point?
+        '未送达的消息和附件会随拍摄进度保存，仅在这个副本中继续传输。':
+        '保存后会保留未送达的消息和附件，相关电脑入场并联网后继续传输。'))
+    }
+    const disconnect=!!model.live.remotePending&&(op==='finish'||op==='exit')
+    if(model.live.remotePending)form.append(el('p','formError',disconnect?
+      '断开共享会取消尚未完成的远程拖放和剪贴板传输。':
+      '远程共享传输仅在当前连接中有效，无法随存档恢复。'))
+    else if(!rows.length)form.append(el('p','','消息和附件均已送达。'))
+    if(proceed){
+      const label=({finish:'保存并结束',exit:'保存并退出'})[op]||'保存布置'
+      submit(disconnect?'断开共享，'+label:label,()=>proceed(disconnect))
+      form.querySelector('[data-action=cancel]').textContent='返回等待'
+    }else{
+      submit('返回',()=>dialog.close())
+      form.querySelector('[data-action=cancel]').replaceWith(btn('refreshTransfers','刷新',()=>run('transfers'),'outline','reset'))
+    }
+  }
   function pointForm(op){
     const fork=op.startsWith('fork'),base=op==='base'
     modal(base?'保存拍摄起点':fork?'新建分支':'保存拍摄进度')
     input(form,'label',fork?'分支名称':'存档名称','',true,base?'例如 第一幕 · 开场':fork?'例如 提前回信':'例如 收到文件后')
+    if(model.live?.transfers?.length&&op!=='forkPoint')
+      form.append(el('p','',model.live.transfers.length+' 条待传输消息或附件将随存档一起保存。'))
     form.append(el('p','',base?'一起保存所有电脑当前的窗口、文件和会话。保存后自动进入独立拍摄副本。':
       fork?'新分支从'+(op==='forkLive'?'拍摄现场':'选中的存档')+'开始，原来的存档会保留。':'每次保存都会新增一个可独立恢复的进度。'))
     submit(base?'保存并开始拍摄':fork?'创建分支':'保存进度',data=>run(op,{label:data.label,point}))
@@ -436,12 +507,15 @@ function shots(body){
   function help(){
     modal('桌面快捷键')
     const dl=el('dl')
-    for(const [key,note] of [['F7','回到角色管理器'],['F8','布置时保存电脑，拍摄时保存进度'],
-      ['F9','轮换切换电脑'],['F10','开始或停止录制'],['F11','切换全屏']]){
+    const keys=[['F7','回到角色管理器'],['F8','布置时保存电脑，拍摄时保存进度'],
+      ['F9','轮换切换电脑'],['F10','开始或停止录制']]
+    if(!bench)keys.push(['F11','切换全屏'])
+    for(const [key,note] of keys){
       const line=el('div')
       line.append(el('kbd','',key),el('dd','',note));dl.append(line)
     }
-    form.append(dl,el('p','','局部重录期间，F7 取消接管，F10 结束并保存。其他快捷键在正常桌面窗口中使用。只录虚拟桌面，管理器和倒计时不会出现在视频里。'))
+    form.append(dl,el('p','','局部重录期间，F7 取消接管，F10 结束并保存。只录虚拟桌面，控制面板和倒计时不会出现在视频里。'))
+    if(bench)form.append(el('p','account-help','点击中间画面后可用这些快捷键。点击画面下方的「放大画面」隐藏两侧面板。'))
     dialog.showModal()
   }
   window.castProcessing=text=>{
@@ -469,6 +543,8 @@ function shots(body){
     device=chosen?.id||device
     point=next.point||point||model.points.at(-1)?.id
     render()
+    if(next.showTransfers)transfers()
+    if(model.exchangePreview)relations.preview(model,model.exchangePreview)
     if(next.message)message(next.message)
   }
   $('searchBar').prepend(icon('search',15))

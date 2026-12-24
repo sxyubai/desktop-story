@@ -6,15 +6,18 @@ from collections import deque
 from datetime import datetime
 from pathlib import Path
 from subprocess import SubprocessError
+from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
 
+from cast_exchange import Exchange
 from cast_library import CastLibrary
 from manual_record import Take
 from playwright.sync_api import Error, sync_playwright
 from retake import Retake, Shelf
 from studio import FILM, Studio, install_cursor
-from studio_cast import studio_configs
+from studio_cast import device_path, read_json, save_json, studio_configs
 from studio_direction import Director
+from studio_paths import BLISS
 
 # Report data, media and browser errors in the panel. Keep the previous desktop alive.
 OPERATION_ERRORS = (Error, OSError, ValueError, TypeError, LookupError, RuntimeError, SubprocessError)
@@ -27,12 +30,15 @@ PUBLIC = {
     "/": UI / "cast.html",
     "/cast.css": UI / "cast.css",
     "/cast.js": UI / "cast.js",
+    "/cast_relations.js": UI / "cast_relations.js",
+    "/workbench.js": UI / "workbench.js",
+    "/workbench.css": UI / "workbench.css",
     "/retake.js": UI / "retake.js",
     "/retake.css": UI / "retake.css",
     "/avatars.png": ASSETS / "avatars/chat-atlas.png",
     "/dark.jpg": ASSETS / "w11_wallpaper_dark.jpg",
     "/light.jpg": ASSETS / "w11_wallpaper.jpg",
-    "/bliss.png": ASSETS / "xp_bliss.png",
+    "/bliss.jpg": BLISS,
 }
 
 
@@ -58,15 +64,30 @@ class DesktopSession:
 
     def __init__(self, browser, library, notify, *, selected=None, point=None, viewport=None):
         self.library = library
+        self.record_fps = None
         self.shelf = Shelf(library.root)
         self.track_error = None
         self.take = None
         self.point = point
         self.cast, saved = library.load(point) if point else (library.lineup(), None)
         configs = studio_configs(self.cast)
+        self.transit_file = library.root / "transfers.json"
+        self.links = {}
+        pending = []
+        if not point and self.transit_file.is_file():
+            stored = read_json(self.transit_file)
+            if stored.get("version") != 1 or not isinstance(stored.get("links"), dict):
+                raise ValueError("待传输存档版本不兼容")
+            self.links = stored["links"]
+            pending = stored["messages"]
+            for cfg in configs.values():
+                if cfg["machineId"] in self.links:
+                    cfg["network"] = self.links[cfg["machineId"]]
         if selected is not None and selected not in configs:
             raise ValueError("所选电脑不存在")
         options = {"viewport": viewport} if viewport else {"no_viewport": True}
+        if saved and getattr(browser, "native", False):
+            options["viewport"] = saved.get("viewport", viewport)
         self.context = browser.new_context(
             **options, color_scheme="dark", locale="zh-CN", service_workers="block"
         )
@@ -86,6 +107,7 @@ class DesktopSession:
                 computers=configs,
                 role_directory=library.devices,
                 film_copy=bool(point),
+                away=self.cast.get("away"),
             )
             p.replay_studio = self.studio
             self.director = Director(p, self.studio, None)
@@ -94,6 +116,8 @@ class DesktopSession:
                 self.director.resume(saved)
             else:
                 self.studio.select(selected or next(iter(configs)))
+                if pending:
+                    p.evaluate("rows=>studio.transit.restore(rows)", pending)
             p.evaluate("""()=> {
               const key=studio.key.bind(studio)
               studio.interactive=true
@@ -115,13 +139,24 @@ class DesktopSession:
             "point": self.point,
             "recording": bool(self.take),
             "trackError": self.track_error,
+            **self.page.evaluate("studio.transit.status()"),
             "computers": {k: c["label"] for k, c in self.studio.config.items()},
         }
 
     def flush(self):
-        if not self.point:
+        if self.point:
+            return
+        with self.studio.hold_delivery():
+            messages = self.page.evaluate("studio.transit.snapshot(true)")
+            links = self.page.evaluate("""()=>Object.fromEntries([...systems.keys()].map(name=>{
+                const {latency,kbps}=studio.network.state(name)
+                return [name,{online:studio.linkEnabled(name),latency,kbps}]
+            }))""")
+            for key, link in links.items():
+                self.links[self.studio.config[key]["machineId"]] = link
             for frame in self.studio.frames.values():
                 frame.evaluate("desktop.role.save(false)")
+            save_json(self.transit_file, {"version": 1, "links": self.links, "messages": messages})
 
     def record(self):
         if self.take:
@@ -130,7 +165,7 @@ class DesktopSession:
             self.track_error = take.track_error
             self.page.evaluate("studio.recording(false,'已保存 · ')")
             return take.path
-        take = Take(self.page, self.shelf.new("manual"))
+        take = Take(self.page, self.shelf.new("manual"), fps=self.record_fps)
         take.start()
         self.take = take
         self.track_error = take.track_error
@@ -154,6 +189,7 @@ class Manager:
     """Serialize UI commands on Playwright's owning thread, outside binding callbacks."""
 
     def __init__(self, browser, library, viewport=None):
+        self.exchange = None
         self.browser, self.lib, self.viewport = browser, library, viewport
         self.live = self.retake = None
         self.shelf = Shelf(library.root)
@@ -202,8 +238,12 @@ class Manager:
             old.close()
         new.page.bring_to_front()
 
-    def _end(self):
+    def _end(self, *, disconnect_remote=False):
         live = self.live
+        if live.page.evaluate("studio.transit.remotePending()"):
+            if not disconnect_remote:
+                raise ValueError("远程共享仍在传输，请等待完成或先断开共享")
+            live.page.evaluate("studio.shareRemote(false)")
         if live.take:
             path = live.record()
             if not live.track_error:
@@ -245,6 +285,27 @@ class Manager:
             note += f"，本次有 {missing} 步输入未完成"
         return {"tab": "retake", "message": note, "review": True}
 
+    def initialize_desktops(self, configs, before):
+        # Only first-time desktops and pending demo conversions need browser initialization.
+        with TemporaryDirectory() as tmp:
+            for key, cfg in configs.items():
+                if before[key]:
+                    save_json(device_path(tmp, cfg), before[key])
+                cfg.pop("remoteTarget", None)
+                cfg["autoSave"] = False
+            context = self.browser.new_context(
+                viewport={"width": 1280, "height": 720}, color_scheme="dark",
+                locale="zh-CN", service_workers="block"
+            )
+            try:
+                page = context.new_page()
+                page.set_default_timeout(15000)
+                studio = Studio(page, list(configs), computers=configs, role_directory=tmp)
+                return {k: f.evaluate("desktop.session.save()") for k, f in studio.frames.items()}
+            finally:
+                context.close()
+                self.page.bring_to_front()
+
     def dispatch(self, request):
         op = request["op"]
         live = self.live
@@ -278,6 +339,8 @@ class Manager:
                 "tab": "shots" if live.point else "cast",
                 "point": live.point,
             }
+        if op == "transfers" and live:
+            return {"showTransfers": True}
         if op == "F10":
             path = live.record()
             if live.track_error:
@@ -294,7 +357,7 @@ class Manager:
             return {"device": live.studio.current().name}
         if op == "finish" and live:
             was_copy = bool(live.point)
-            self._end()
+            self._end(disconnect_remote=request.get("disconnectRemote") is True)
             return {
                 "message": "已保存拍摄进度" if was_copy else "已保存全部电脑的布置",
                 "point": live.point,
@@ -303,8 +366,9 @@ class Manager:
         if live and live.take and op not in ("F8", "progress"):
             raise ValueError("请先按 F10 保存当前录像")
         if op == "base" and live and not live.point:
-            live.flush()
-            point = live.save(request["label"])
+            with live.studio.hold_delivery():
+                live.flush()
+                point = live.save(request["label"])
             self._load(point=point["id"])
             return {
                 "tab": "shots",
@@ -325,6 +389,8 @@ class Manager:
             self._load(point=start)
             return {"tab": "shots", "point": start, "message": "已保留复位前进度并还原起点"}
         if op in ("openPoint", "forkPoint"):
+            if live and live.page.evaluate("studio.transit.remotePending()"):
+                raise ValueError("请等待远程共享传输完成或断开共享后再切换存档")
             key = request["point"]
             chosen = self.lib.point(key)
             if op == "forkPoint":
@@ -338,6 +404,15 @@ class Manager:
             return {"tab": "shots", "point": chosen["id"], "message": "拍摄副本已就绪"}
         if live:
             raise ValueError("请先保存并结束当前桌面，再编辑电脑配置")
+        if op == "previewExchange":
+            self.exchange = Exchange(self.lib, request)
+            return {"exchangePreview": self.exchange.preview}
+        if op == "confirmExchange":
+            exchange, self.exchange = self.exchange, None
+            if exchange is None:
+                raise ValueError("请重新预览换机影响")
+            result = exchange.commit(self.lib, request.get("token"), self.initialize_desktops)
+            return dict(result, message="已换回原电脑" if exchange.undo else "已交换账号，可在账号管理中换回")
         if op == "lineup":
             self.lib.choose(request["computers"])
             return {"message": "已更新本场电脑"}

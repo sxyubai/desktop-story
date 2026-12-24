@@ -17,7 +17,7 @@
     return structuredClone({version:1,machine:fs.machineId,os:host.snapshot().os,disk:fs.snapshot(),state})
   }
   function apply(snapshot){
-    host.drag.cancel();host.menu.close();host.clips.stop();host.music.stop()
+    host.pointers.clear();host.drag.cancel();host.menu.close();host.clips.stop();host.music.stop()
     fs.restore(snapshot.disk)
     for(const [key,section] of sections){
       if(Object.hasOwn(snapshot.state,key))section.load(snapshot.state[key])

@@ -1,14 +1,12 @@
-"""Non-destructive, frame-accurate Studio inserts at 25 fps."""
+"""Non-destructive Studio inserts on the original recording's time base."""
 
 import re
 import subprocess
 from pathlib import Path
 
 from manual_record import FPS
+from capture_master import SUPPORTED_FPS, sample_at
 from studio_camera import FFMPEG, pose
-
-SAMPLES = 48000 // FPS
-STEP = 1000 // FPS
 
 
 def has_audio(path):
@@ -69,36 +67,41 @@ def splice_camera(plan, first, end, length, total, *, keep=True):
     return poses(sample, 0, total)
 
 
-def assemble(original, patch, output, *, first, end, total, length, size):
+def assemble(original, patch, output, *, first, end, total, length, size, fps=FPS):
     """Trim in frames/samples, fill silent inserts, then atomically publish a new MP4."""
     original, patch, output = map(Path, (original, patch, output))
     if output.exists() or output.resolve() in (original.resolve(), patch.resolve()):
         raise ValueError("重录必须写到独立的新版本")
     if not 0 <= first < end <= total or length < 1:
         raise ValueError("重录区间超出了原片")
+    if fps not in SUPPORTED_FPS:
+        raise ValueError("无法按原片帧率重录")
     audio = [has_audio(p) for p in (original, patch)]
     spans = [(0, 0, first), (1, 0, length), (0, end, total)]
     parts, streams = [], []
     w, h = size
+    written = 0
     for i, (source, a, b) in enumerate(spans):
         if a == b:
             continue
         count = b - a
+        audio_count = sample_at(written+count,fps) - sample_at(written,fps)
+        written += count
         parts.append(
             f"[{source}:v]trim=start_frame={a}:end_frame={b},"
             f"scale={w}:{h},setsar=1,tpad=stop_mode=clone:stop={count},"
-            f"trim=end_frame={count},setpts=N/({FPS}*TB)[v{i}]"
+            f"trim=end_frame={count},setpts=N/({fps}*TB)[v{i}]"
         )
         label = f"[v{i}]"
         if any(audio):
             if audio[source]:
                 feed = (
                     f"[{source}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                    f"atrim=start_sample={a * SAMPLES}:end_sample={b * SAMPLES},apad,"
+                    f"atrim=start_sample={sample_at(a,fps)}:end_sample={sample_at(b,fps)},apad,"
                 )
             else:
                 feed = "anullsrc=r=48000:cl=stereo,"
-            parts.append(feed + f"atrim=end_sample={count * SAMPLES},asetpts=N/SR/TB[a{i}]")
+            parts.append(feed + f"atrim=end_sample={audio_count},asetpts=N/SR/TB[a{i}]")
             label += f"[a{i}]"
         streams.append(label)
     parts.append(
@@ -131,11 +134,11 @@ def assemble(original, patch, output, *, first, end, total, length, size):
         "-preset",
         "veryfast",
         "-crf",
-        "15",
+        "12",
         "-pix_fmt",
         "yuv420p",
         "-r",
-        str(FPS),
+        str(fps),
         "-movflags",
         "+faststart",
         str(result),

@@ -2,7 +2,8 @@
 config=>{
   const host=desktop,fs=host.files,id=config.role??null,user=config.user||'许满'
   const device=config.device??id,displayName=config.roleName||user,filmCopy=!!config.filmCopy
-  const defaults={light:'w11_wallpaper.jpg',dark:'w11_wallpaper_dark.jpg',bliss:'xp_bliss.png'}
+  const defaults={light:'w11_wallpaper.jpg',dark:'w11_wallpaper_dark.jpg',bliss:'bliss.jpg'}
+  for(const name of config.xpWalls||[])defaults[name]=name+'.jpg'
   const isImage=name=>/\.(png|jpe?g|bmp|gif|webp)$/i.test(name)
   let wallpaper='system',fileId,url,loading=true,timer,saving=false,changed=false
   const layer=document.querySelector('.zf-desk')
@@ -35,18 +36,58 @@ config=>{
     else wallpaper=path
   })
   const state=()=>({id,device,user,displayName,wallpaper,hidden:host.icons.hidden(),icons:host.iconLayout.snapshot(),
-    theme:host.theme?.current(),quiet:host.notifications.state().quiet})
-  function configure({theme,wallpaper:value,hidden,icons,quiet}){
+    theme:host.theme?.current(),quiet:host.notifications.state().quiet,
+    ...(host.xpSound&&{xpSound:host.xpSound.state()}),
+    ...(host.qqSkin&&{qqVersion:host.qqSkin.version().mode,qqShow:host.qqSkin.version().show})})
+  function configure({theme,wallpaper:value,hidden,icons,quiet,qqVersion,qqYear,qqShow,xpSound,storyYear}){
+    if(storyYear!=null&&(!Number.isInteger(storyYear)||storyYear<1000||storyYear>9999))
+      throw Error('请输入四位剧情年份')
+    if(host.qqSkin)host.qqSkin.version({mode:qqVersion,year:qqYear,show:qqShow})
+    if(xpSound)host.xpSound?.set(xpSound)
     if(theme&&host.theme)host.theme.set(theme)
     if(value!==undefined)background(value)
     if(hidden)host.icons.setHidden(hidden)
     if(icons)host.iconLayout.restore({...host.iconLayout.snapshot(),...icons})
     if(quiet!==undefined)host.apps.send('notifications','quiet',{value:quiet})
+    if(host.qqSkin&&storyYear!==undefined){
+      if(storyYear===null)host.qqSkin.version({year:null})
+      else{
+        const date=new Date(),month=date.getMonth()
+        date.setFullYear(storyYear)
+        if(date.getMonth()!==month)date.setDate(0)
+        host.apps.send('machine','clock',{time:date.getTime()})
+      }
+    }
     return state()
   }
   if(id&&window.notePreference)host.session.register('notepadBounds',window.notePreference)
+  // A first virtual account can replace a local demo without inheriting its mailbox.
+  // Archive the demo on this device only. Scene snapshots keep their original cast.
+  let demoAccounts={}
+  if(config.saved?.state.demoAccounts||config.qq?.fromDemo||config.wechat?.fromDemo){
+    host.session.register('demoAccounts',{
+      save:()=>demoAccounts,load:value=>{demoAccounts=structuredClone(value)}
+    })
+  }
+  if(config.saved&&!filmCopy){
+    const saved=config.saved.state
+    for(const [channel,local] of [['qq','local'],['wechat','self']]){
+      const profile=config[channel]
+      if(!profile)continue
+      if(profile.fromDemo&&saved[channel]?.mailbox.id===local&&profile.id!==local){
+        const accounts=saved.demoAccounts??={}
+        accounts[channel]??={session:saved[channel],notices:saved.notices.records.filter(n=>n.app===channel)}
+        saved[channel]=host.session.save().state[channel]
+        saved.notices.records=saved.notices.records.filter(n=>n.app!==channel)
+      }
+      const hidden=new Set([...(profile.hiddenPeers||[]),...(profile.hiddenGroups||[])])
+      if(hidden.size)saved.notices.records=saved.notices.records.filter(n=>n.app!==channel||!hidden.has(n.data?.id))
+    }
+  }
   host.session.register('personalization',{
-    save:()=>({id,device,user,wallpaper,hidden:host.icons.hidden()}),
+    save:()=>({id,device,user,wallpaper,hidden:host.icons.hidden(),
+      ...(host.xpSound&&{xpSound:host.xpSound.state()}),
+      ...(host.qqSkin&&{qqVersion:host.qqSkin.version().mode,qqYear:host.qqSkin.version().year??null,qqShow:host.qqSkin.version().show})}),
     load:data=>{
       if((data.id??null)!==id||(data.device??data.id??null)!==device||data.user!==user)throw Error('存档与当前角色不匹配')
       if(data.wallpaper==='photo'&&!config.photo)data={...data,wallpaper:'system'}

@@ -1,4 +1,4 @@
-window.mountDesktop=async function(tiles,conversations,wave,me='许满'){
+window.mountDesktop=async function(tiles,conversations,wave,me='许满',selfAvatar){
 const $=s=>document.querySelector(s),stage=$('#stage'),cam=$('#camera'),desk=$('#world-w11'),cur=$('#cursor'),ime=$('#ime-modern'),sub=$('#subtitle')
 document.documentElement.dataset.theme='dark'
 
@@ -14,13 +14,18 @@ function title(p,name,w){
  add(p,w-171,0,170,48,'─　　 □　　 ×',fmt+'font:20px Segoe UI')
 }
 const classic=location.search.includes('shell=xp')
-await qqPreview(classic?'xp-private':'nt-private',tiles,{me,peer:conversations[0]?.name||'',
+const vintage=classic&&new URLSearchParams(location.search).get('vintage')==='1'
+if(vintage){
+  const {mountXPQQ}=await import('../qq-preview/xp.js')
+  await mountXPQQ(cam,tiles,conversations,me)
+}else await qqPreview(classic?'xp-private':'nt-private',tiles,{me,selfAvatar,peer:conversations[0]?.name||'',
   draft:'',messages:[],conversations:conversations.map(d=>({...d,messages:[]}))})
 const qq=$('#qq-proof')
-const draft=classic?add(qq,46,840,1290,183,'','font:40px/1.4 SimSun;color:black;overflow:auto'):
+const draft=vintage?qq.querySelector('.qq-im-chat-send'):classic?add(qq,46,840,1290,183,'','font:40px/1.4 SimSun;color:black;overflow:auto'):
   add(qq,493,1044,1080,50,'','font-size:23px;color:white')
-if(classic){
+if(classic&&!vintage){
   const log=add(qq,42,280,1300,475,'','overflow:auto;font:40px/1.38 SimSun;color:#111;white-space:pre-wrap;overflow-wrap:anywhere')
+  log.className='xp-log'
   const histories=new Map()
   for(const c of conversations)histories.set(c.id,Array.isArray(c.messages)?c.messages:[])
   const views=new Map()
@@ -99,6 +104,7 @@ if(classic){
     const current=conversations.find(c=>c.id===id)
     const isGroup=!!current&&(current.kind==='group'||Array.isArray(current.members))
     qq.setPeer?.(current?{name:current.name,signature:isGroup?undefined:current.signature,kind:isGroup?'group':'private'}:{name:'',kind:'private'})
+    qq.setPortrait?.(current)
     qq.setSelected?.(id)
     if(lastChat!==null){
       const near=log.scrollHeight-log.scrollTop-log.clientHeight<=30
@@ -112,6 +118,7 @@ if(classic){
       const name=document.createElement('div'),text=document.createElement('div')
       const sender=current?.members?.find(member=>member.id===m.from)?.name||current?.name||''
       name.textContent=(m.mine?me:sender)+'  '+(m.time||'')
+      name.className='xp-sender'
       name.style.cssText='font-size:37px;color:'+(m.mine?'#007955':'#0718c4')
       text.textContent=m.text||'';text.style.cssText='padding:0 0 24px 46px'
       if(m.attachment)window.parent.desktop.qqMedia.render(text,m)
@@ -173,6 +180,7 @@ const files=['底片扫描','退回物品','儿歌光盘封面.jpg','爸爸唱�
 const rows=files.map((v,i)=>add(folder,212,202+i*53,744,49,(i<2?'📁　':i==2?'▧　':'♫　')+v+'<span style="position:absolute;left:370px">2008/8/'+(i==3?'16':'29')+'</span><span style="position:absolute;left:540px">'+['文件夹','文件夹','JPG 图像','WAV 文件'][i]+'</span>',fmt+'font-size:18px;padding-left:16px;border-radius:4px'))
 const float=add(cam,0,0,268,49,'♫　爸爸唱歌_2008.wav',fmt+'background:#333e;color:#fff;border:1px solid #999;border-radius:6px;padding-left:13px;z-index:880')
 const world=[scan,qq,shop,gpt,folder,browser]
+if(vintage)world.push(...Object.values(qq.vintage.windows))
 desk.replaceChildren(...desk.querySelectorAll('.w11-wall,.w11-icons,.w11-taskbar'))
 cam.replaceChildren(desk,...world,float,ime,cur);stage.replaceChildren(cam,sub)
 desk.style.cssText='display:block;opacity:1;visibility:visible'
@@ -183,8 +191,10 @@ cur.style.cssText='display:block;opacity:1;z-index:999'
 ime.style.zIndex=950
 sub.style.cssText='font-size:39px;bottom:21px;height:60px;-webkit-text-stroke:5px #000'
 await Promise.all([...document.images].map(n=>n.decode().catch(()=>{})))
-qq.style.left='577px';qq.style.top='38px';qq.style.transform='scale(.777)'
-if(classic)qq.style.left='420px'
+if(!vintage){
+  qq.style.left=classic?'420px':'577px'
+  qq.style.top='38px';qq.style.transform='scale(.777)'
+}
 const icons=[...document.querySelectorAll('.tb-btn')]
 return {cam,stage,cur,sub,ime,scan,qq,gpt,browser,shop,folder,rows,mark,reply,scanBtn,status,receipt,crop,line,swept,draft,icons,player,playName,head,range,answer,thread,gText,float}
 }

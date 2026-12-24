@@ -3,23 +3,45 @@ import argparse
 import hashlib
 from datetime import datetime
 import json
+import os
 import subprocess
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from playwright.sync_api import sync_playwright
 import clone_preview
 import xp_desktop
+import xp_audio
 from studio_cast import device_path, read_json, save_json, studio_configs, validate_snapshot
 
-FILM = Path(__file__).resolve().parents[1]
+from studio_paths import BLISS, FILM, XP_WALLPAPERS
 PAGES = {"xp-port": FILM.parent / "research/xp-port/index.html",
          "ping": FILM / "site/桌面预览.html"}
 BACKENDS = {"xp":xp_desktop, "w11":clone_preview, "w11-cn":clone_preview}
 
+# Only the native shell supplies the short-lived, per-instance view bundle.
+# Match an exact route instead of resolving arbitrary URLs under its profile.
+_profile = os.environ.get("XINGMANG_PROFILE")
+_views = {f"site/ping/{file.name}": file for file in (Path(_profile)/"views").glob("*")
+          if file.suffix in (".js", ".css") and file.is_file()} if _profile else {}
+
 
 def serve_story(route):
     path=unquote(urlsplit(route.request.url).path).removeprefix("/story/")
+    if path in _views:
+        return route.fulfill(path=_views[path], headers={"X-Xingmang-View":"embedded"})
+    if path.startswith("xp-audio/") and path.endswith(".wav"):
+        local=xp_audio.path(path[len("xp-audio/"):-4])
+        if local and local.is_file():
+            return route.fulfill(path=local,content_type="audio/wav")
+        return route.abort()
+    if path=="site/assets/bliss.jpg":
+        return route.fulfill(path=BLISS)
+    if path.startswith("site/assets/xp-") and path.endswith(".jpg"):
+        wall=XP_WALLPAPERS.get(path[len("site/assets/"):-4])
+        if wall:
+            return route.fulfill(path=wall[0])
     file=(FILM/path).resolve()
     if (file.is_relative_to(FILM/"site") or file==FILM/"out/ping/爸爸唱歌_2008.wav") and file.is_file():
         return route.fulfill(path=file)
@@ -38,26 +60,46 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
                       dict(os=os_name, machineId=machine_id or os_name, user=user,
                            hasRecording=(FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
     page.add_script_tag(path=str(FILM/"engine/core/applications.js"))
+    page.add_script_tag(path=str(FILM/"engine/core/pointers.js"))
+    page.add_script_tag(path=str(FILM/"engine/studio/pointers.js"))
     for script in ("studio/drag.js", "studio/interaction.js", "studio/selection.js", "studio/picker.js", "core/qq.js", "studio/qq.js", "core/pcm.js", "studio/sound.js", "studio/chat_files.js", "studio/qq_media.js", "studio/conversations.js", "studio/gpt_tools.js"):
         page.add_script_tag(path=str(FILM/"engine"/script))
     page.evaluate("""([qqProfile,wechatProfile,user,roleAvatar])=>
         {Object.assign(desktop,{qqProfile,wechatProfile,user,roleAvatar})}""",
                   [qq,wechat,role_name or user,avatar])
+    if os_name=="xp":
+        pack=FILM/"site/assets/xp/local/qq2006"
+        page.evaluate("on=>desktop.qqBanner08=on",(pack/"about2008.jpg").is_file())
+        page.evaluate("on=>desktop.qqShow08=on",(pack/"show2008.jpg").is_file())
+        page.evaluate("on=>desktop.vintageQQ=on",all((pack/f).is_file() for f in
+                      ("windows.html","skin.css","img/im/IMBorderTop.png")))
     page.add_script_tag(path=str(FILM/"engine/vendor/wmkit/core.js"))
     page.add_script_tag(path=str(FILM/"engine/vendor/aplayer/APlayer.min.js"))
     page.add_style_tag(path=str(FILM/"engine/studio/music.css"))
     page.add_script_tag(path=str(FILM/"engine/studio/music.js"))
+    page.add_script_tag(path=str(FILM/"engine/studio/window_input.js"))
     page.add_script_tag(path=str(FILM/"engine/studio/windows.js"))
     page.evaluate((FILM/"engine/studio/story_layer.js").read_text(encoding="utf8"),os_name)
     page.add_style_tag(path=str(FILM/"engine/studio/explorer.css"))
     page.evaluate((FILM/"engine/studio/explorer.js").read_text(encoding="utf-8-sig"),
                   dict(xp=os_name=="xp",demo=demo and (FILM/"out/ping/爸爸唱歌_2008.wav").is_file()))
+    if os_name != "xp":
+        for skin in ("ime.css", "qq-toast.css"):
+            page.add_style_tag(path=str(FILM/"site/css"/skin))
+        page.evaluate("""html => {
+          const template = document.createElement('template')
+          template.id = 'studio-qq-toast'
+          template.innerHTML = html
+          document.body.append(template)
+        }""", (FILM/"templates/win11.toast.html").read_text(encoding="utf8"))
     page.add_style_tag(path=str(FILM/"engine/studio/shell.css"))
     page.add_style_tag(path=str(FILM/"engine/studio/theme.css"))
     page.add_style_tag(path=str(FILM/"engine/studio/wechat.css"))
-    for script in ("shell.js","notifications.js","session.js","theme.js","cross.js","snip.js","direction.js","viewers.js","browser.js","wechat_art.js","wechat.js"):
+    for script in ("shell.js","notifications.js","session.js","theme.js","notepad.js","cross.js","snip.js","direction.js","viewers.js","browser.js","wechat_art.js","wechat.js"):
         page.add_script_tag(path=str(FILM/"engine/studio"/script))
     page.evaluate("desktop.wechatReady")
+    if os_name=="xp" and xp_audio.available():
+        page.add_script_tag(path=str(FILM/"engine/studio/xp_sound.js"))
     page.wait_for_function("""()=>Array.from(document.querySelectorAll('.story-task:not([hidden])')).every(e=>{
       const r=e.getBoundingClientRect()
       return r.bottom<=innerHeight && r.top>=innerHeight-50
@@ -66,11 +108,12 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
 
 STAGE = "https://studio.xgram.invalid/"
 SYSTEMS = ("w11", "xp")
+XP_CURSORS = FILM / "site/assets/xp/local/cursors.json"
 
 
 class Studio:
     """One page and recording. Each live OS retains its own app state."""
-    def __init__(self, page, systems, *, shoot=False, machines=None, clocks=None, demo=False, qq_accounts=None, wechat_accounts=None, computers=None, role_directory=None, film_copy=False):
+    def __init__(self, page, systems, *, shoot=False, machines=None, clocks=None, demo=False, qq_accounts=None, wechat_accounts=None, computers=None, role_directory=None, film_copy=False, away=None):
         self.page = page
         computers=computers or {}
         systems=list(dict.fromkeys([*systems,*computers]))
@@ -80,6 +123,8 @@ class Studio:
         origins={}
         self.role_dir=Path(role_directory or FILM/"out/studio/roles")
         self.film_copy=film_copy
+        self.away=away or {}
+        self._holding=0
         self.shoot=shoot
         storage=set()
         for i,(name,c) in enumerate(self.config.items()):
@@ -100,6 +145,8 @@ class Studio:
                 c.setdefault("user",role)
             c["machineId"]=c.get("machineId") or (machines or {}).get(name) or name
             origins[name]=BACKENDS[os_name].ORIGIN if name in SYSTEMS else f"https://desktop-{i}.xgram.invalid"
+            if getattr(page,"workbench_id",None):
+                origins[name]=f"https://{page.workbench_id}-{i}.xgram.invalid"
         if len(set(c["machineId"] for c in self.config.values()))!=len(systems):
             raise ValueError("每台电脑需要独立 machineId")
         from music_track import MusicTrack
@@ -124,7 +171,8 @@ class Studio:
             data=page.screenshot(clip=rect, type="png", scale="css")
             return base64.b64encode(data).decode("ascii")
         page.expose_binding("studioSnip",snip)
-        ctx = page.context
+        # A native workbench may host multiple independent stages in the same WebView2 environment.
+        ctx = page if getattr(page, "workbench_id", None) else page.context
         ctx.route("**/*", lambda r: r.abort())
         page.route(STAGE, lambda r: r.fulfill(path=FILM/"engine/studio/studio.html", content_type="text/html"))
         page.add_init_script(path=str(FILM/"engine/studio/studio_input.js"))
@@ -136,9 +184,18 @@ class Studio:
         config=(FILM/"engine/studio/story_clock.js").read_text(encoding="utf-8-sig")
         page.add_init_script(script=config.replace("__CLOCK_OFFSETS__",json.dumps(offsets)))
         page.goto(STAGE)
+        page.evaluate("names=>{studio.xpMachines=names}",[n for n,c in self.config.items() if c["os"]=="xp"])
+        if getattr(page,"workbench_id",None):
+            # A physical WebView can round by one CSS pixel at fractional Windows DPI.
+            page.evaluate("document.body.classList.add('workbench')")
+            # Guest layout and recordings must not change with the size of the control panel.
+            w,h=page.workbench_size["width"],page.workbench_size["height"]
+            page.add_style_tag(content=f"body>iframe{{width:{int(w)}px;height:{int(h)}px}}")
         page.add_script_tag(path=str(FILM/"engine/studio/remote_stage.js"))
         page.add_script_tag(path=str(FILM/"engine/core/network_queue.js"))
-        page.evaluate((FILM/"engine/studio/network.js").read_text(encoding="utf-8-sig"), systems)
+        page.evaluate((FILM/"engine/studio/network.js").read_text(encoding="utf-8-sig"),
+                      dict(names=systems,away=list(self.away)))
+        page.add_script_tag(path=str(FILM/"engine/studio/chat_transit.js"))
         page.evaluate("labels=>{studio.labels=labels}",{k:c.get('label') or c['user']+' · '+c['os'].upper()
                                                         for k,c in self.config.items() if c.get('user')})
         qq_accounts = {**{k:c["qq"] for k,c in self.config.items() if c.get("qq")},**(qq_accounts or {})}
@@ -148,12 +205,15 @@ class Studio:
                 raise ValueError(f"{channel} 账号对应的系统没有加载")
             for key, profile in accounts.items():
                 self.config[key][channel]=profile
+            directory={**accounts,**{k:c[channel] for k,c in self.away.items() if channel in c}}
             page.evaluate((FILM/"engine/studio/qq_router.js").read_text(encoding="utf-8-sig"),
-                          dict(profiles=accounts,channel=channel,machines=list(systems)))
+                          dict(profiles=directory,channel=channel,machines=[*systems,*self.away]))
         for name in systems:
             if name in self.frames:
                 continue
             c=self.config[name]
+            if getattr(page,"workbench_id",None):
+                page.progress(len(self.frames)+1,len(systems),c.get("label",name))
             backend = BACKENDS[c["os"]]
             url = backend.mount(ctx, isolated=False, origin=origins[name])
             page.route(origins[name]+"/story/**", serve_story)
@@ -172,13 +232,20 @@ class Studio:
                 frame.add_script_tag(path=str(FILM/"engine/studio/remote.js"))
             attach_desktop(frame, c["os"], shoot, c["machineId"], demo, qq_accounts.get(name), wechat_accounts.get(name), c.get("user","许满"),
                            c.get("roleName"),c.get("roleAvatar"))
-            frame.evaluate((FILM/"engine/studio/machine.js").read_text(encoding="utf-8-sig"),c)
+            if c.get("proofing"):
+                frame.add_style_tag(path=str(FILM/"engine/studio/proofing.css"))
+                frame.evaluate((FILM/"engine/studio/proofing.js").read_text(encoding="utf8"),c["proofing"])
+            if c["os"]=="xp" and XP_CURSORS.is_file():
+                frame.evaluate((FILM/"engine/studio/xp_cursor.js").read_text(encoding="utf8"),read_json(XP_CURSORS))
+            frame.evaluate((FILM/"engine/studio/machine.js").read_text(encoding="utf-8-sig"),
+                           dict(c,clock=c.get('clock') or (clocks or {}).get(name)))
             self.frames[name] = frame
             saved=None
             if not self.film_copy and c.get("role") and self.role_path(name).is_file():
                 saved=read_json(self.role_path(name))
                 validate_snapshot(c,saved)
-            frame.evaluate((FILM/"engine/studio/role.js").read_text(encoding="utf-8-sig"),dict(c,saved=saved,filmCopy=self.film_copy))
+            frame.evaluate((FILM/"engine/studio/role.js").read_text(encoding="utf-8-sig"),
+                           dict(c,saved=saved,filmCopy=self.film_copy,xpWalls=list(XP_WALLPAPERS)))
         self.select(systems[0])
         for name,c in self.config.items():
             self.network(name,c.get("network",{}))
@@ -186,6 +253,19 @@ class Studio:
 
     def role_path(self,name):
         return device_path(self.role_dir,self.config[name])
+
+    @contextmanager
+    def hold_delivery(self):
+        """Stop the virtual network clock while serializing multiple desktops."""
+        if not self._holding:
+            self.page.evaluate("studio.transit.pause()")
+        self._holding+=1
+        try:
+            yield
+        finally:
+            self._holding-=1
+            if not self._holding and not self.page.is_closed():
+                self.page.evaluate("studio.transit.resume()")
 
     def write_role(self,name,snapshot):
         if self.film_copy:
@@ -296,6 +376,14 @@ def run_actions(page, actions, log=None, studio=None, *, director=None, root_fra
             continue
         if "system" in action:
             root_frame = studio.select(action["system"])
+            continue
+        if "pointers" in action:
+            events=action["pointers"]
+            if events:
+                root_frame.evaluate("([events,keep])=>desktop.pointers.play(events,{keep})",
+                                    [events,action.get("keep",False)])
+            else:
+                root_frame.evaluate("desktop.pointers.clear()")
             continue
         if "computers" in action:
             continue
@@ -427,13 +515,24 @@ def run_actions(page, actions, log=None, studio=None, *, director=None, root_fra
             page.keyboard.insert_text(action["text"])
             continue
         target=action.get("dragFrom",action.get("target",""))
+        # Keep previously scripted task names when a native pin now owns the button.
+        if studio and target.startswith("task."):
+            pin=root_frame.locator(f'[data-task-alias="{target}"]')
+            if pin.count():
+                target=pin.first.get_attribute("data-control")
         # Older takes used pinned buttons. Launch closed apps via their desktop shortcuts.
         if studio and target.startswith("task.") and root_frame.locator(
                 f'.story-task[hidden][data-control="{target}"]').count():
+            if target in {"task.qq","task.qqPanel","task.qqLogin"} and root_frame.evaluate("!!desktop.qqSkin"):
+                # Old scores use task.qq to open a conversation directly.
+                # Double-clicking desktop.qq now opens the independent buddy window.
+                verb={"task.qq":"launch","task.qqPanel":"panel","task.qqLogin":"login"}[target]
+                root_frame.evaluate("v=>desktop.apps.send('qq',v)",verb)
+                continue
             target="desktop."+target[5:]
             action={**action,"double":True}
         story=next((f for f in root_frame.child_frames if f.name=="story"),None) if studio else None
-        root=story if story and target.split(".")[0] in {"qq","chat","gpt","scan","shop","friends"} else root_frame
+        root=story if story and target.split(".")[0] in {"qq","qqPanel","qqLogin","qqLogging","chat","gpt","scan","shop","friends"} else root_frame
         if "dragTo" in action:
             # An app can register sources in either surface, regardless of its name.
             selector='[data-drag-source][data-control='+json.dumps(target,ensure_ascii=False)+']:visible'
@@ -513,11 +612,13 @@ def run_actions(page, actions, log=None, studio=None, *, director=None, root_fra
                   (window.name!=='story'||parent.document.elementFromPoint(x,y)===frameElement)
             }"""):
                 raise RuntimeError(f"拖动目标已被遮挡 {target}")
-            shift=action.get("effect")=="move" and "dragTo" in action
-            if shift:
-                page.keyboard.down("Shift")
+            expected=action.get("effect") if "dragTo" in action else None
+            modifier={"move":"Shift","copy":"Control"}.get(expected)
             try:
                 page.mouse.down()
+                # Apply modifiers after selection, as in a physical drag.
+                if modifier:
+                    page.keyboard.down(modifier)
                 drag_start=time.monotonic()
                 duration=max(.04,action.get("duration",.6))
                 while True:
@@ -531,18 +632,18 @@ def run_actions(page, actions, log=None, studio=None, *, director=None, root_fra
                 if "dragTo" in action:
                     page.wait_for_timeout(320)
                     pending=root_frame.evaluate("desktop.drag.preview()")
-                    if pending!={"target":zone,"effect":action.get("effect","copy")}:
+                    if not pending or pending["target"]!=zone or (expected and pending["effect"]!=expected):
                         root_frame.evaluate("desktop.drag.cancel()")
                         raise RuntimeError(f"接收区域不可用 {target} → {zone} {pending}")
             finally:
                 page.mouse.up()
-                if shift:
-                    page.keyboard.up("Shift")
+                if modifier:
+                    page.keyboard.up(modifier)
             if "dragTo" in action:
                 if dest!=root_frame:
                     root_frame.wait_for_function("!!desktop.drag.result()",timeout=action.get("timeout",15000))
                 result=root_frame.evaluate("desktop.drag.result()")
-                if not result or result.get("target")!=zone or result.get("effect")!=action.get("effect","copy"):
+                if result!=pending:
                     raise RuntimeError(f"拖放未完成 {target} → {zone} {result}")
         elif projected:
             page.mouse.click(x,y,button="right" if action.get("right") else "left",
@@ -560,20 +661,8 @@ def run_actions(page, actions, log=None, studio=None, *, director=None, root_fra
 
 def install_cursor(page, recording):
     # Browser video omits the hardware pointer. Draw a pointer inside the page.
-    page.evaluate("""recording => {
-      window.__recording=recording
-      const cursor=document.createElement('div')
-      cursor.style.cssText='position:fixed;z-index:2147483647;pointer-events:none;left:-40px;top:0'
-      cursor.innerHTML='<svg width="18" height="24"><path fill="white" stroke="black" stroke-width="1.5" d="M1 1V19L6 14L10 22L13 20L9 13H16Z"/></svg>'
-      window.studioCursor=cursor;cursor.hidden=!recording;document.body.append(cursor)
-      window.addEventListener('pointermove',e=>{
-        if(e.isTrusted&&window.studio?.pointerLayer&&!studio.pointerLayer.moves)return
-        cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px'
-      },true)
-      const style=document.createElement('style')
-      style.textContent='html,body,body *{cursor:none!important}'
-      if(recording)document.head.append(style)
-    }""",recording)
+    page.evaluate((FILM/"engine/studio/record_cursor.js").read_text(encoding="utf8"),
+                  dict(recording=recording,pack=read_json(XP_CURSORS) if XP_CURSORS.is_file() else None))
 
 
 def remember_notepad(page, path):
@@ -595,6 +684,7 @@ def remember_notepad(page, path):
 
 
 def main():
+    from capture_master import film_browser, SUPPORTED_FPS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("os", nargs="?", default="studio", choices=["studio", *PAGES, *BACKENDS])
     parser.add_argument("--resume-from",type=Path,help="从录制的检查点恢复并重拍后续操作")
@@ -611,6 +701,7 @@ def main():
     parser.add_argument("--xp-machine", help="XP virtual computer ID")
     parser.add_argument("--w11-machine", help="Win11 virtual computer ID")
     parser.add_argument("--auto", action="store_true", help="finish without manual takeover")
+    parser.add_argument("--fps", type=int, choices=SUPPORTED_FPS, help="自动拍摄合成帧率，默认 60")
     args = parser.parse_args()
     if args.os == "studio" and not (args.record or args.auto):
         args.preview = True
@@ -627,6 +718,8 @@ def main():
         args.actions = FILM / "stories/studio" / args.actions.name
     actions = json.loads(args.actions.read_text(encoding="utf-8-sig")) if args.actions else []
     unified = args.os not in PAGES
+    if args.fps and not (unified and args.auto):
+        parser.error("--fps 适用于桌面引擎 --auto 拍摄")
     initial = "xp" if args.os == "xp" else "w11"
     configs=[a["computers"] for a in actions if "computers" in a]
     if len(configs)>1:
@@ -674,13 +767,14 @@ def main():
         out.mkdir(parents=True)
     size = (scene or {}).get("viewport",dict(width=1280, height=720))
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="msedge", headless=args.auto)
+        scale = 2 if unified and args.auto and size["width"] <= 1280 and size["height"] <= 720 else 1
+        browser = film_browser(pw, scale, headless=args.auto)
         options = (dict(no_viewport=True) if args.preview or manual else
                    dict(viewport=size, record_video_dir=out, record_video_size=size))
         capture = None
         if unified and args.auto:
             # Record from the first action using the same clock as the mixer.
-            options = dict(viewport=size, device_scale_factor=1.5 if any("camera" in a for a in actions) else 1)
+            options = dict(viewport=size, device_scale_factor=scale)
         if unified:
             options.update(color_scheme="dark", locale="zh-CN", service_workers="block")
         ctx = browser.new_context(**options)
@@ -697,7 +791,8 @@ def main():
                 studio = Studio(page, systems, shoot=args.auto or bool(actions), demo=manual and not actions and not computers,
                                 qq_accounts=qq_accounts, wechat_accounts=wechat_accounts, computers=computers, clocks={"xp":args.xp_time,"w11":args.w11_time},
                                 machines={"xp":args.xp_machine,"w11":args.w11_machine},
-                                role_directory=args.role_dir,film_copy=scene is not None)
+                                role_directory=args.role_dir,film_copy=scene is not None,
+                                away=cast.get("away") if scene else None)
                 page.replay_studio=studio
                 if "w11" in studio.frames and "theme" not in computers.get("w11",{}) and not computers.get("w11",{}).get("role"):
                     studio.frames["w11"].evaluate("mode=>desktop.theme.set(mode)",args.w11_theme)
@@ -738,7 +833,7 @@ def main():
                 actions=actions[:markers[0]+1]
             if unified:
                 from manual_record import Take
-                capture = Take(page,out/"take.mp4")
+                capture = Take(page,out/"take.mp4",film_scale=scale,fps=args.fps)
                 capture.start()
             started=time.monotonic()
             page.wait_for_timeout(400)

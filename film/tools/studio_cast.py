@@ -153,22 +153,47 @@ def studio_configs(cast):
     for channel in ("qq", "wechat"):
         profiles = [pc for pc in result.values() if pc.get(channel)]
         for pc in profiles:
+            pc[channel].setdefault("name", pc["roleName"])
+        names = {pc[channel]["id"]: pc[channel]["name"] for pc in profiles}
+        for pc in profiles:
             account = pc[channel]
-            contacts = account.setdefault("contacts", [])
+            hidden = set(account.get("hiddenPeers", []))
+            contacts = account["contacts"] = [c for c in account.get("contacts", []) if c["id"] not in hidden]
+            if "groups" in account:
+                groups = account["groups"]
+                account["hiddenGroups"] = [g["id"] for g in groups if g.get("castHidden")]
+                account["groups"] = [g for g in groups if not g.get("castHidden")]
+                for group in account["groups"]:
+                    if group.get("castGroup"):
+                        for member in group["members"]:
+                            if member["id"] in names:
+                                member["name"] = names[member["id"]]
             for peer in profiles:
-                if peer is pc or not (pc.get("linkPeers") or peer.get("linkPeers")):
+                if peer is pc or peer[channel]["id"] in hidden:
                     continue
                 other = peer[channel]
-                if any(c["id"] == other["id"] for c in contacts):
+                prior = next((c for c in contacts if c["id"] == other["id"]), None)
+                if prior and not prior.get("castPeer"):
+                    continue
+                if not prior and not (account.get("linkPeers", pc.get("linkPeers")) or
+                                      other.get("linkPeers", peer.get("linkPeers"))):
                     continue
                 if any(g["id"] == other["id"] for g in account.get("groups", [])):
                     raise ValueError("账号编号和已有群聊冲突")
                 name = other["name"]
                 if peer["role"] == pc["role"]:
                     name += "（" + peer["name"] + "）"
-                contacts.append(
-                    {"id": other["id"], "name": name, "avatar": other.get("avatar"), "castPeer": True}
-                )
+                if prior:
+                    prior.update(name=prior.get("alias") or name, avatar=other.get("avatar"))
+                else:
+                    contacts.append(
+                        {"id": other["id"], "name": name, "avatar": other.get("avatar"), "castPeer": True}
+                    )
+            if not contacts and not account.get("groups") and (hidden or account.get("hiddenGroups")):
+                contacts.append({"id":"helper", "name":"文件助手" if channel=="qq" else "文件传输助手",
+                                 "avatar":"helper", "castPeer":True})
+            if account.get("selected") in hidden.union(account.get("hiddenGroups", [])):
+                del account["selected"]
     return result
 
 

@@ -69,6 +69,7 @@
 
     const ready = [];
     let draining = false;
+    let suspended = false;
 
     function requireMachine(name) {
       if (typeof name !== 'string' || !machines.has(name)) {
@@ -173,11 +174,12 @@
     }
 
     function advanceFlow(flow) {
-      if (!hasQueued(flow) || !linkOnline(flow)) return;
+      if (suspended || !hasQueued(flow) || !linkOnline(flow)) return;
 
       if (!flow.active) {
         flow.active = true;
-        flow.remaining = packetDelay(flow.items[flow.head]);
+        const head = flow.items[flow.head];
+        flow.remaining = head.remaining ?? packetDelay(head);
         flow.startedAt = 0;
         if (flow.remaining <= 0) {
           flow.remaining = 0;
@@ -211,16 +213,20 @@
       return packet;
     }
 
+    function uncount(packet) {
+      pending.set(packet.from, pending.get(packet.from) - 1);
+      if (packet.to !== packet.from) {
+        pending.set(packet.to, pending.get(packet.to) - 1);
+      }
+    }
+
     function deliverHead(flow) {
       const packet = popHead(flow);
       flow.active = false;
       flow.remaining = 0;
       flow.startedAt = 0;
 
-      pending.set(packet.from, pending.get(packet.from) - 1);
-      if (packet.to !== packet.from) {
-        pending.set(packet.to, pending.get(packet.to) - 1);
-      }
+      uncount(packet);
 
       try {
         deliver(packet.from, packet.to, packet.msg);
@@ -241,7 +247,7 @@
             flow.active = false;
             continue;
           }
-          if (!linkOnline(flow)) continue;
+          if (suspended || !linkOnline(flow)) continue;
           deliverHead(flow);
         }
       } finally {
@@ -310,7 +316,7 @@
       return snapshot(name);
     }
 
-    function send(from, to, msg, bytes = 0) {
+    function send(from, to, msg, bytes = 0, remaining = null) {
       requireMachine(from);
       requireMachine(to);
       if (typeof bytes !== 'number' || !Number.isFinite(bytes)) {
@@ -320,8 +326,10 @@
         throw new RangeError('bytes must be >= 0');
       }
 
+      if (remaining !== null && (!Number.isFinite(remaining) || remaining < 0))
+        throw new RangeError('invalid remaining delay');
       const flow = getFlow(from, to);
-      flow.items.push({ from, to, msg, bytes: bytes === 0 ? 0 : bytes });
+      flow.items.push({ from, to, msg, bytes: bytes === 0 ? 0 : bytes, remaining });
       pending.set(from, pending.get(from) + 1);
       if (to !== from) {
         pending.set(to, pending.get(to) + 1);
@@ -329,6 +337,67 @@
 
       advanceFlow(flow);
       drain();
+    }
+
+    // Hold timers without toggling the network icon while a whole cast is saved.
+    function suspend(value) {
+      if (suspended === value) return;
+      suspended = value;
+      for (const targets of flows.values()) {
+        for (const flow of targets.values()) {
+          if (suspended) pauseFlow(flow);
+          else advanceFlow(flow);
+        }
+      }
+      if (!suspended) drain();
+    }
+
+    function waiting() {
+      const result = [];
+      for (const targets of flows.values()) {
+        for (const flow of targets.values()) {
+          for (let i = flow.head; i < flow.items.length; i++) {
+            const packet = flow.items[i];
+            let remaining = packet.remaining;
+            if (i === flow.head && flow.active) {
+              const elapsed = flow.timer === null ? 0 : Math.max(0, now() - flow.startedAt);
+              remaining = Math.max(0, flow.remaining - elapsed);
+            }
+            result.push({ ...packet, remaining });
+          }
+        }
+      }
+      return result;
+    }
+
+    // Drop invalidated transfers without restarting unrelated head timers.
+    function cancel(matches) {
+      let count = 0;
+      for (const targets of flows.values()) {
+        for (const flow of targets.values()) {
+          if (!hasQueued(flow)) continue;
+          const first = flow.items[flow.head];
+          const keep = [];
+          for (let i = flow.head; i < flow.items.length; i++) {
+            const packet = flow.items[i];
+            if (matches(packet.msg)) {
+              uncount(packet);
+              count++;
+            } else {
+              keep.push(packet);
+            }
+          }
+          flow.items = keep;
+          flow.head = 0;
+          if (keep[0] === first) continue;
+          cancelTimer(flow);
+          flow.active = false;
+          flow.remaining = 0;
+          advanceFlow(flow);
+        }
+      }
+      drain();
+      return count;
     }
 
     function reset() {
@@ -348,7 +417,7 @@
       }
     }
 
-    return { configure, state, send, reset };
+    return { configure, state, send, reset, suspend, waiting, cancel };
   }
 
   root.createNetworkQueue = createNetworkQueue;

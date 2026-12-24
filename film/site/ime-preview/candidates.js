@@ -1,6 +1,14 @@
 window.imeCandidates=(()=>{
   // Keep the scripted choice first, including while a syllable is being typed.
   const words={
+    zhou:'周 州 洲 粥 舟',yao:'要 遥 姚 摇 药',zhouyao:'周遥 周瑶 周尧 周耀 周姚',
+    dangshi:'当时 当事 党史 当世 当是',yiwei:'以为 意味 一位 依偎 移位',
+    mingtian:'明天 明田 明 天 鸣',haihui:'还会 还回 海汇 还 海',jiezhe:'接着 借着 接者 结着 接',
+    zh:'这 中 找 只 知',zho:'周 中 种 重 钟',zhe:'这 着 者 折 哲',ya:'呀 压 牙 丫 雅',
+    ji:'几 记 级 即 机',jian:'见 件 间 剪 建',jie:'接 界 节 解 姐',da:'大 打 达 答 搭',
+    dan:'但 单 蛋 丹 淡',dang:'当 党 档 挡 荡',yi:'一 以 已 意 依',mi:'米 密 迷 眯 蜜',
+    min:'民 敏 闽 皿 悯',ming:'明 名 命 鸣 铭',ha:'哈 蛤 哈哈 还 好',hai:'还 海 孩 害 嗨',
+    ch:'出 成 唱 吃 车',cha:'查 差 茶 插 察',chan:'产 颤 馋 缠 铲',
     wo:'我 握 窝 卧 沃',dao:'到 道 倒 岛 刀',jia:'家 加 佳 假 价',le:'了 乐 勒 肋 叻',
     kan:'看 砍 刊 堪 坎',zheduan:'这段 折断 遮断 这端 折段',luyin:'录音 绿荫 路引 绿茵 录印',
     zher:'这儿 折耳 遮耳 这人 这日',jianguo:'剪过 见过 坚果 建国 煎锅',ma:'吗 妈 马 嘛 骂',
@@ -15,8 +23,9 @@ window.imeCandidates=(()=>{
   }
   return function candidates(py,options=[]){
     const result=new Set(options.filter(Boolean))
-    const key=py.toLowerCase()
-    for(const pool of [words[key],words[key[0]],words.w]){
+    const key=py.toLowerCase().replaceAll("'","")
+    const continuation=Object.keys(words).find(p=>p.length>key.length&&p.startsWith(key)&&p.length>=4)
+    for(const pool of [words[key]||words[continuation],words[key[0]],words.w]){
       if(result.size>=5)break
       if(pool)for(const word of pool.split(' ')){
         result.add(word)
@@ -26,3 +35,29 @@ window.imeCandidates=(()=>{
     return [...result]
   }
 })()
+
+// Keep the preedit and the candidate panel in sync as a second syllable grows.
+window.sogouSpelling=py=>{
+  if(py.includes("'"))return py
+  for(const [first,second] of [['dang','shi'],['yi','wei'],['ming','tian'],['hai','hui'],
+    ['jie','zhe'],['jian','guo'],['zhou','yao'],['zhe','duan'],['lu','yin']]){
+    if(py.length>first.length&&(first+second).startsWith(py))return first+"'"+py.slice(first.length)
+  }
+  return py
+}
+
+// One template for the film iframe and native Win11 editors. Both keep
+// scripted candidate order, including deliberate blanks and a non-first pick.
+window.paintSogou=(panel,py,options,highlight=1)=>{
+  panel.querySelector('.sg-pinyin').textContent=window.sogouSpelling(py)+'|'
+  const doc=panel.ownerDocument
+  const list=panel.querySelector('.sg-cands')
+  list.replaceChildren()
+  options.forEach((word,i)=>{
+    const item=doc.createElement('span'),index=doc.createElement('i')
+    item.className='sg-item'+((highlight??1)===i+1?' sel':'')
+    index.textContent=i+1
+    item.append(index,word)
+    list.append(item)
+  })
+}

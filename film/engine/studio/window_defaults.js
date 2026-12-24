@@ -1,11 +1,12 @@
 ({saved,shoot}) => {
+  window.shellPreferences=new WeakMap()
   const bind=(win,initial,preference)=>{
     const task=document.querySelector('.taskbar')
     const visible=()=>win.dataset.hide==='false'&&win.dataset.max!=='false'
     const work=()=>({w:innerWidth,h:Math.round(task.getBoundingClientRect().top)||innerHeight-48})
     let normal=preference?.normal||initial
     let full=!!preference?.full
-    if(win.id==='notepadApp')window.notePreference={
+    const preferenceApi={
       save:()=>({normal:{...normal},full}),
       load:data=>{
         if(!['x','y','width','height'].every(k=>Number.isInteger(data.normal?.[k]))||
@@ -14,6 +15,8 @@
         if(visible()&&!full)restore()
       }
     }
+    window.shellPreferences.set(win,preferenceApi)
+    if(win.id==='notepadApp')window.notePreference=preferenceApi
     const restore=()=>{
       const {w,h}=work()
       const width=Math.min(w,normal.width),height=Math.min(h,normal.height)
@@ -29,7 +32,11 @@
     }
     let hidden=true,manualToggle=false
     win.addEventListener('click',e=>{
-      if(e.target.closest('[data-payload="mxmz"]'))manualToggle=true
+      if(e.target.closest('[data-payload="mxmz"]')){
+        // A restored shooting layout can override the launch-time size without a mouseup.
+        if(win.dataset.size!=='full'&&!hidden)remember()
+        manualToggle=true
+      }
     },true)
     new MutationObserver(()=>{
       if(win.dataset.hide==='true'){

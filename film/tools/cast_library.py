@@ -8,6 +8,9 @@ from pathlib import Path
 from uuid import uuid4
 
 from asset_bridge import MAX_IMPORT
+from studio_paths import XP_WALLPAPERS
+import cast_relations
+import cast_exchange
 from studio_cast import (
     device_path,
     login,
@@ -52,10 +55,14 @@ def _appearance(fields, current=None):
     base = current or {}
     theme = fields.get("theme", base.get("theme", "dark"))
     wallpaper = fields.get("wallpaper", base.get("wallpaper", "system"))
+    edition = fields.get("qqVersion", base.get("qqVersion", "auto"))
+    if edition not in ("auto", "2006", "2008"):
+        raise ValueError("请选择自动、经典版或 QQ 2008")
     if theme not in ("dark", "light"):
         raise ValueError("请选择深色或浅色主题")
     if (
         wallpaper not in ("dark", "light", "system", "bliss", "photo")
+        and wallpaper not in XP_WALLPAPERS
         and not re.fullmatch("#[0-9a-fA-F]{6}", wallpaper)
         and wallpaper != base.get("wallpaper")
     ):
@@ -63,6 +70,7 @@ def _appearance(fields, current=None):
     return {
         "theme": theme,
         "wallpaper": wallpaper,
+        "qqVersion": edition,
         "quiet": bool(fields.get("quiet", base.get("quiet"))),
     }
 
@@ -125,6 +133,7 @@ def read_scene(path):
 class CastLibrary:
     def __init__(self, root, seed, legacy=None):
         self.root = Path(root).resolve()
+        cast_exchange.recover(self.root)
         self.devices = self.root / "desktops"
         self._summaries = {}
         self.cast_file = self.root / "cast.json"
@@ -158,9 +167,31 @@ class CastLibrary:
     def lineup(self):
         cast = deepcopy(self.cast)
         pcs = cast["computers"]
+        # The contact directory exists even when only one machine is on set.
+        # Keep only routing information for absent PCs, never their history or disk.
+        full = studio_configs(self.cast)
+        away = {}
         for key in self.excluded:
             pcs.pop(key, None)
-        for pc in pcs.values():
+            if key not in full:
+                continue
+            away[key] = {}
+            for channel in ("qq", "wechat"):
+                profile = full[key].get(channel)
+                if profile:
+                    away[key][channel] = {
+                        "id": profile["id"], "name": profile["name"],
+                        "contacts": [{"id": c["id"], "name": c["name"]} for c in profile["contacts"]],
+                        "groups": [{"id": g["id"], "name": g["name"], "members": [
+                            {"id": m["id"], "name": m["name"]} for m in g["members"]
+                        ]} for g in profile.get("groups", [])],
+                    }
+        if away:
+            cast["away"] = away
+        for key, pc in pcs.items():
+            for channel in ("qq", "wechat"):
+                if channel in pc and away:
+                    pc[channel]["contacts"] = full[key][channel]["contacts"]
             if pc.get("remoteTarget") not in pcs:
                 pc.pop("remoteTarget", None)
         active = {pc["role"] for pc in pcs.values()}
@@ -181,6 +212,7 @@ class CastLibrary:
         fields = {
             "theme": cfg.get("theme", "dark"),
             "wallpaper": cfg.get("wallpaper", "system"),
+            "qqVersion": cfg.get("qqVersion", "auto"),
             "hidden": cfg.get("hidden", []),
             "icons": cfg.get("icons", {}),
             "quiet": bool(cfg.get("quiet")),
@@ -194,6 +226,7 @@ class CastLibrary:
                 theme=state.get("theme", fields["theme"]),
                 quiet=state["notices"]["quiet"],
                 wallpaper=personal["wallpaper"],
+                qqVersion=personal.get("qqVersion", fields["qqVersion"]),
                 hidden=personal["hidden"],
                 icons=state["icons"],
             )
@@ -202,6 +235,8 @@ class CastLibrary:
     def wallpaper(self, key):
         cfg, _, saved, fields = self._device(key)
         value = fields["wallpaper"]
+        if value in XP_WALLPAPERS:
+            return XP_WALLPAPERS[value][0].read_bytes(), "image/jpeg"
         if value == "photo":
             return image_bytes(cfg["photo"])
         if saved and value[1:2] == ":":
@@ -231,6 +266,7 @@ class CastLibrary:
                 "saved": saved is not None,
                 "theme": ui["theme"],
                 "wallpaper": ui["wallpaper"],
+                "qqVersion": ui["qqVersion"],
                 "quiet": ui["quiet"],
                 "hidden": len(ui["hidden"]),
                 "remoteTarget": c.get("remoteTarget", ""),
@@ -240,7 +276,10 @@ class CastLibrary:
             self._summaries[key] = (stamp, result[key])
         return {
             "roles": self.cast["roles"],
+            "xpWalls": {k: label for k, (_, label) in XP_WALLPAPERS.items()},
             "computers": result,
+            "accounts": cast_relations.directory(self.cast),
+            "exchanges": self.cast.get("exchanges", {}),
             "points": self.points,
             "excluded": sorted(self.excluded),
         }
@@ -275,7 +314,7 @@ class CastLibrary:
                     copies = {k: uid("pc") for k in keys}
                     for original, new in copies.items():
                         cfg, _, saved, ui = self._device(original)
-                        if ui["wallpaper"] not in ("dark", "light", "bliss", "system") and not ui[
+                        if ui["wallpaper"] not in ("dark", "light", "bliss", "system", *XP_WALLPAPERS) and not ui[
                             "wallpaper"
                         ].startswith("#"):
                             ui["wallpaper"] = "system"
@@ -292,6 +331,8 @@ class CastLibrary:
                             pc["notepadBounds"] = saved["state"]["notepadBounds"]
                         computers[new] = pc
                     key = copies[keys[0]]
+        elif op in ("editAccount", "editGroup"):
+            owner, key = cast_relations.change(cast, op, fields)
         elif op == "addDevice":
             key = uid("pc")
             computers[key] = _new_device(key, roles[owner], owner, fields)
@@ -313,6 +354,8 @@ class CastLibrary:
             if saved:
                 state = saved["state"]
                 state["personalization"]["wallpaper"] = ui["wallpaper"]
+                if pc["os"] == "xp":
+                    state["personalization"]["qqVersion"] = ui["qqVersion"]
                 state["notices"]["quiet"] = ui["quiet"]
                 if pc["os"] == "w11":
                     state["theme"] = ui["theme"]

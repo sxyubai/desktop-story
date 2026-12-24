@@ -77,7 +77,7 @@
     const note=xp?$('iframe[src*="notepad"]')?.contentWindow?.get_content?.():$('#textpad')?.value
     return {os:xp?'xp':'w11',windows,controls,note:note??null}
   }
-  const launchers=new Map()
+  const launchers=new Map(),nativeActions=new Map(),routes=new Map()
   let hidden=new Set()
   let repaint
   function register({id,name,icon,launch,order=1}){
@@ -94,8 +94,40 @@
       repaint?.()
     }
   }
+  // A replacement app owns every entry to its native shortcut. Keep the native
+  // task button (and its original command name) when it is already pinned.
+  function route(id,app){
+    const entry=launchers.get('desktop.'+id)
+    if(!entry||routes.has(id))throw Error('无法绑定桌面入口 '+id)
+    const task=$('.taskbar [data-control="task.'+CSS.escape(id)+'"]')
+    entry.launch=()=>desktop.apps.send(app,'launch')
+    if(task)task.dataset.taskAlias='task.'+app
+    routes.set(id,{app,entry,task})
+    return task
+  }
+  document.addEventListener('click',e=>{
+    const menu=e.target.closest('.startMenu,#start-menu')
+    const button=e.target.closest('[data-task-alias]')
+    if(!menu&&!button)return
+    for(const [id,{entry,task,app}] of routes){
+      if(!menu&&button!==task)continue
+      if(menu){
+        if(xp){
+          const image=nativeActions.get(id)
+          if(!image||!e.target.closest('#start-menu .group')?.querySelector('[style*="'+CSS.escape(image)+'"]'))continue
+        }else if(e.target.closest('[data-action]')?.dataset.action!==nativeActions.get(id))continue
+      }
+      e.preventDefault();e.stopImmediatePropagation()
+      if(xp)menu.classList.add('hidden')
+      else document.body.click() // Let the shell dismiss Start, search and flyouts.
+      if(button&&desktop.windows.front()===app)desktop.toggleWindow(app)
+      else entry.launch()
+      return
+    }
+  },true)
   const icons=Object.freeze({
     register,
+    route,
     get:id=>launchers.get(id),
     hidden:()=>[...hidden],
     setHidden(ids){
@@ -128,6 +160,7 @@
         const bg=getComputedStyle(original.firstElementChild).backgroundImage
         icon.src=bg.slice(5,-2)
       }else icon.src=$('img',original).src
+      nativeActions.set(id,xp?icon.src.split('/').pop():trigger.dataset.action)
       entries.push({id,name,icon,launch(){
         if(xp)trigger.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,view:window,detail:2}))
         else trigger.click()

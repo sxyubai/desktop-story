@@ -1,3 +1,19 @@
+// Studio stores millisecond dates. Authored histories may only have a local HH:mm[:ss].
+window.chatTimeBreak=(previous,message)=>{
+ if(!message?.time)return false
+ if(!previous?.time)return true
+ if(Number.isFinite(previous.sentAt)&&Number.isFinite(message.sentAt)){
+   const elapsed=message.sentAt-previous.sentAt
+   return elapsed<0||elapsed>=300000
+ }
+ const seconds=t=>{
+   const m=/^(\d{1,2}):(\d\d)(?::(\d\d))?$/.exec(t)
+   return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):NaN
+ }
+ const delta=seconds(message.time)-seconds(previous.time)
+ if(!Number.isFinite(delta))return message.time!==previous.time
+ return (delta+86400)%86400>=300
+}
 // Opt-in stills on the film camera. Dimensions are in source-window pixels.
 window.qqPreview=async function(mode,tiles,props={}){
  const nt=mode.startsWith('nt'),legacy08=mode.startsWith('xp08-')||mode==='xp-tabs'
@@ -150,6 +166,15 @@ window.qqPreview=async function(mode,tiles,props={}){
   if(!tab)picker(group?721:647,94,201,87)
   let friendsBtn=null,friendsPanel=null,fScroll=null
   const xpBadges=new Map(),xpRows=new Map()
+  // Use the same square portrait on the contact row and conversation header.
+  const xpPortrait=(el,d,size)=>{
+   const face=d?.avatar||d?.face
+   const isGroup=d?.kind==='group'||Array.isArray(d?.members)
+   const key=Object.hasOwn(tiles,face)?face:isGroup?'qq':'old'+[...String(d?.id||'')].reduce((n,c)=>(n+c.codePointAt(0))%5,0)
+   const [l,t,w]=tiles[key],k=size/w
+   el.style.background='url("'+atlas.src+'") -'+l*k+'px -'+t*k+'px / '+1800*k+'px '+2200*k+'px no-repeat'
+   if(typeof face==='string'&&face.startsWith('url('))el.style.background=face
+  }
   if(!tab){
    const fx=W-360
    friendsBtn=box(fx,12,150,56,grad('#f4fbff','#c7e6ff'),'border:3px solid #1a5d9c;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:700;color:#0b3b73;cursor:pointer;box-shadow:inset 0 1px 0 #fff;z-index:101;box-sizing:border-box')
@@ -160,18 +185,7 @@ window.qqPreview=async function(mode,tiles,props={}){
    const closeBtn=mk(fh,'width:44px;height:40px;border:2px solid #1a5d9c;border-radius:8px;background:linear-gradient(#fff,#cfe7ff);color:#0b3b73;font-size:28px;line-height:36px;text-align:center;cursor:pointer;font-weight:700;flex:none','×')
    closeBtn.title='关闭好友列表';closeBtn.dataset.control='qq.friends.close'
    fScroll=mk(friendsPanel,'position:absolute;left:0;top:58px;right:0;bottom:0;overflow-y:auto;padding:10px 8px 18px;box-sizing:border-box;font-family:"Microsoft YaHei UI",sans-serif')
-   const xpAvatar=(parent,face,name,size)=>{
-    if(face&&tiles[face]){
-     const [l,t,w,h]=tiles[face],k=size/w
-     return mk(parent,`width:${size}px;height:${size}px;flex:none;border-radius:50%;background:url("${atlas.src}") -${l*k}px -${t*k}px / ${1800*k}px ${2200*k}px no-repeat;`)
-    }
-    const palette=['#5b8fc9','#7a9e6b','#b98562','#8b6fb3','#c27a8c','#5b9aa3']
-    const s=String(name||'?')
-    const bg=palette[[...s].reduce((a,ch)=>a+ch.charCodeAt(0),0)%palette.length]
-    const d=mk(parent,`width:${size}px;height:${size}px;flex:none;border-radius:50%;background:${bg};color:#fff;font-size:${Math.round(size*.44)}px;font-weight:700;display:flex;align-items:center;justify-content:center;`)
-    d.textContent=s.trim().charAt(0)||'?'
-    return d
-   }
+   fScroll.className='xp-friends'
    const makeSection=(label,count,key)=>{
     const head=mk(fScroll,'height:38px;margin:8px 2px 4px;padding:0 10px;box-sizing:border-box;display:flex;align-items:center;background:linear-gradient(#d9ecff,#b7d6f5);border:1px solid #8fb2d8;border-radius:6px;color:#123d76;font-size:21px;font-weight:700;cursor:pointer')
     head.dataset.control='friends.group.'+key;head.dataset.friendGroup=key;head.title='展开或收起分组';head.setAttribute('aria-expanded','true')
@@ -184,7 +198,8 @@ window.qqPreview=async function(mode,tiles,props={}){
    const addRow=(parent,d,kind,sub)=>{
     const row=mk(parent,'height:68px;display:flex;align-items:center;gap:12px;padding:0 10px;box-sizing:border-box;border-radius:6px;cursor:pointer;position:relative;')
     row.dataset.conversation=d.id;row.dataset.kind=kind;row.dataset.control='chat.'+d.id;row.title='双击打开'
-    xpAvatar(row,d.avatar||d.face,d.name||d.id,52)
+    row.dataset.online=String(d.online!==false)
+    xpPortrait(mk(row,'width:52px;height:52px;flex:none;outline:1px solid #86a2ba'),d,52)
     const info=mk(row,'flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;')
     mk(info,'font-size:23px;color:#101010;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;',d.name||d.id)
     mk(info,'font-size:16px;color:#66788c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;',sub||d.signature||'')
@@ -239,10 +254,13 @@ window.qqPreview=async function(mode,tiles,props={}){
   }
   box(left,logY-78,right-left,bar-logY+371,'white',tab?'border:3px solid #72abd6':edge)
   box(left+3,logY-75,right-left-6,76,pale,'border-bottom:3px solid #8eaed0;border-radius:10px 10px 0 0')
-  pic(tab?(group?'tabhead':'rain3'):group?'qq':'old1',left+10,logY-71,tab?55:65)
+  const portrait=pic(tab?(group?'tabhead':'rain3'):group?'qq':'old1',left+10,logY-71,tab?55:65)
+  if(!tab&&!group)root.setPortrait=d=>xpPortrait(portrait,d,65)
   const signature=txt(left+(tab?80:90),logY-69,tab?(group?room:peer+'：暑假还剩好多天 ^_^'):group?room+'：毕业以后，常联系':peer+'：暑假还剩好多天 ^_^',tab?33:38,blue,550)
   if(tab)pic('scroll',890,326)
   if(!tab&&!group)root.setPeer=({name,signature:status,kind})=>{
+    caption.style.cssText+=';width:930px;overflow:hidden;display:block;text-overflow:ellipsis'
+    signature.style.cssText+=';width:1210px;overflow:hidden;display:block;text-overflow:ellipsis'
     caption.textContent=kind==='group'?name+' - 群':'与 '+name+' 交谈中'
     signature.textContent=kind==='group'?(status||name):status?name+'：'+status:name
   }
@@ -303,30 +321,65 @@ window.qqPreview=async function(mode,tiles,props={}){
  }
  const fg='#e6e6e6',dim='#898989',gold='#dc9d35',line='#303030',base='#222',end=group?1412:1681
  root.style.background='#171717'
- box(4,58,1677,1146,base,'border-radius:12px')
- pic('brand',10,12);pic('self',100,10,36,true);box(123,33,15,15,'#00dc8a','border-radius:50%;border:2px solid #181818')
- txt(145,11,props.me||my,22,fg);if(props.signature)txt(309,13,props.signature,20,'#aaa');pic('topctrl',1298,9)
- pic('nav',11,72);pic('navfoot',16,1026);pic('search',99,75)
- box(81,58,1,1146,line);box(457,58,2,1146,line);box(82,136,375,864,'#2e2e2e')
+ const surface=box(4,58,1677,1146,base,'border-radius:12px')
+ const localFace=face=>typeof face==='string'&&face.startsWith('url(assets/avatars/')
+ const own=localFace(props.selfAvatar)||tiles[props.selfAvatar]?props.selfAvatar:'self'
+ pic('brand',10,12)
+ if(tiles[own])pic(own,100,10,36,true)
+ else box(100,10,36,36,own,'border-radius:50%')
+ box(123,33,15,15,'#00dc8a','border-radius:50%;border:2px solid #181818')
+ txt(145,11,props.me||my,22,fg);if(props.signature)txt(309,13,props.signature,20,'#aaa')
+ const topControls=pic('topctrl',1298,9),navFoot=pic('navfoot',16,1026)
+ pic('nav',11,72);pic('search',99,75)
+ const navLine=box(81,58,1,1146,line),sidebarLine=box(457,58,2,1146,line)
+ const pinnedFill='#2f2f2f',selectedFill='#484848'
+ function unreadBadge(x,y){
+   return txt(x,y,'',15,'#fff',600,24,'display:none;height:24px;border-radius:12px;justify-content:center;pointer-events:none')
+ }
+ function countBadge(badge,count,muted=false){
+   const width=count>99?42:count>=10?32:24
+   badge.textContent=count>99?'99+':count>0?String(count):''
+   badge.style.display=count>0?'flex':'none'
+   badge.style.width=width+'px'
+   badge.style.background=muted?'#4e4e4e':'#f74c30'
+   return width
+ }
+ function muteBell(x,y){
+   const bell=box(x,y,22,22,'','pointer-events:none')
+   bell.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#929292" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2M8.4 5.2A6 6 0 0 1 18 10v5l3 3h-2M5.9 9v6L3 18h12.5M8 21h8M2 3l19 19"/></svg>'
+   return bell
+ }
  if(!props.conversations||group){
    // Legacy history arrays have one active conversation. Additional rows are opt-in.
    const chats=props.conversations||props.sidebar||[{name:group?room:peer,avatar:'face',selected:true}]
-   chats.forEach(({name,avatar,selected,time,preview},i)=>{
+   const total=chats.reduce((sum,c)=>sum+(c.muted?0:Number(c.unread)||0),0)
+   if(total)countBadge(unreadBadge(49,69),total)
+   chats.slice().sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)).forEach(({name,avatar,selected,time,preview,pinned,muted,unread},i)=>{
      const y=136+i*96
-     if(selected)box(85,y+3,369,90,'#474747','border-radius:9px')
+     if(pinned)box(82,y,375,96,pinnedFill)
+     if(selected)box(85,y+3,369,90,selectedFill,'border-radius:9px')
      if(tiles[avatar])pic(avatar,100,y+18,60,true)
      else box(100,y+18,60,60,avatar||'#475566','border-radius:50%')
      txt(178,y+15,name,22,fg,400,184,'overflow:hidden')
-     txt(178,y+50,preview||'',18,dim,400,250,'overflow:hidden')
+     let reserved=0
+     if(unread){
+       const badge=unreadBadge(0,y+54)
+       reserved=countBadge(badge,unread,muted)
+       badge.style.left=(439-reserved)+'px'
+     }else if(muted){muteBell(416,y+54);reserved=22}
+     txt(178,y+50,preview||'',18,dim,400,255-reserved,'overflow:hidden')
      txt(325,y+20,time||'',16,dim,400,114,'justify-content:flex-end')
    })
    txt(484,79,group?room+' (28)':peer,25,group?fg:gold,700)
  }
- pic(group?'gheader':'header',1334,79)
- box(459,134,1222,2,line);box(459,979,end-459,2,line)
+ const ntHeader=pic(group?'gheader':'header',1334,79)
+ const headerLine=box(459,134,1222,2,line)
+ const composeLine=box(459,979,end-459,2,line)
  chatTool(483,993,43,43,'emoji');chatTool(end-70,993,45,43,'history')
  picker(592,993,42,43);picker(822,993,39,43,true)
- pic(group?'gtools':'tools',485,996);pic('clock',end-66,998);pic('send',end-175,1134)
+ const ntTools=pic(group?'gtools':'tools',485,996)
+ const historyIcon=pic('clock',end-66,998),sendIcon=pic('send',end-175,1134)
+ sendIcon.className='nt-send-atlas'
  const ntBar=box(end-13,group?721:629,11,group?257:349,'#404040','border-radius:6px')
  // NT 私聊按场景数据生成。按绝对时间重建状态，允许并行渲染和倒放。
  if(!group && Array.isArray(props.conversations)){
@@ -335,29 +388,79 @@ window.qqPreview=async function(mode,tiles,props={}){
    const crop='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
    function avatar(face,x,y,w){
      if(tiles[face])return pic(face,x,y,w,true)
-     return box(x,y,w,w,face,'border-radius:50%')
+     return box(x,y,w,w,face,'border-radius:50%;background-repeat:no-repeat')
    }
    const heading=txt(484,79,'',25,fg,600,795,crop)
-   const list=box(82,136,375,1067,'#222','overflow:auto;scrollbar-width:thin;scrollbar-color:#555 #222')
+   const list=box(82,136,375,1067,base,'overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#444 transparent')
+   list.className='nt-chat-list'
+   const overall=unreadBadge(49,69)
+   overall.dataset.qqUnread='total'
    const thread=box(459,136,1205,842,'','overflow:hidden')
    function move(el,parent){parent.append(el);return el}
    ntBar.style.display='none'
    const searchInput=document.createElement('input')
    searchInput.type='text';searchInput.placeholder='搜索';searchInput.autocomplete='off'
    searchInput.dataset.control='qq.search';searchInput.title='搜索会话'
-   searchInput.style.cssText='position:absolute;left:138px;top:79px;width:306px;height:38px;box-sizing:border-box;border:1px solid #3a3a3a;border-radius:19px;background:#2b2b2b;color:#eee;font-size:17px;padding:0 16px;outline:none;z-index:120;font-family:"Microsoft YaHei UI",sans-serif'
+   searchInput.style.cssText='position:absolute;left:137px;top:79px;width:244px;height:36px;box-sizing:border-box;border:0;background:#2f2f2f;color:#eee;font-size:17px;padding:0 2px;outline:none;z-index:120;font-family:"Microsoft YaHei UI",sans-serif'
    root.append(searchInput)
-   const groupPanel=box(1412,136,266,842,'#1b1b1b','display:none;border-left:2px solid #303030;overflow:hidden;font-family:"Microsoft YaHei UI",sans-serif;z-index:100')
+   // In QQNT the member rail shares the chat surface down to the bottom of the window.
+   const groupPanel=box(1411,136,270,1068,base,'display:none;box-sizing:border-box;border-left:1.5px solid #2f2f2f;border-bottom-right-radius:12px;overflow:hidden;font-family:"Microsoft YaHei UI",sans-serif;z-index:100')
    groupPanel.dataset.control='qq.group'
-   mk(groupPanel,'position:absolute;left:16px;top:14px;right:16px;height:28px;color:#e6e6e6;font-size:21px;font-weight:600','群公告')
-   const gpAnn=mk(groupPanel,'position:absolute;left:16px;top:50px;right:16px;height:96px;overflow-y:auto;color:#c8c8c8;font-size:17px;line-height:25px;white-space:pre-wrap;overflow-wrap:anywhere')
+   mk(groupPanel,'position:absolute;left:16px;top:28px;right:16px;height:28px;color:#e6e6e6;font-size:21px;font-weight:500','群公告')
+   mk(groupPanel,'position:absolute;right:27px;top:37px;width:10px;height:10px;border:1.5px solid #bbb;border-left:0;border-bottom:0;transform:rotate(45deg)').ariaHidden='true'
+   const gpAnn=mk(groupPanel,'position:absolute;left:16px;top:79px;right:16px;height:151px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#404040 transparent;color:#898989;font-size:17px;line-height:25px;white-space:pre-wrap;overflow-wrap:anywhere')
    gpAnn.dataset.control='qq.group.announcement'
-   mk(groupPanel,'position:absolute;left:16px;top:160px;right:16px;height:2px;background:#303030')
-   const gpMembersTitle=mk(groupPanel,'position:absolute;left:16px;top:176px;right:16px;height:26px;color:#e6e6e6;font-size:21px;font-weight:600','群聊成员')
-   const gpMembers=mk(groupPanel,'position:absolute;left:0;top:214px;right:0;bottom:0;overflow-y:auto;padding:0 12px 12px 16px;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#404040 #1b1b1b')
+   mk(groupPanel,'position:absolute;left:0;top:269px;right:0;height:1.5px;background:#2f2f2f')
+   const gpMembersTitle=mk(groupPanel,'position:absolute;left:16px;top:298px;right:48px;height:26px;color:#e6e6e6;font-size:21px;font-weight:500','群聊成员')
+   const memberButton=mk(groupPanel,'position:absolute;right:8px;top:289px;width:42px;height:42px;cursor:pointer')
+   memberButton.title='搜索群成员'
+   memberButton.setAttribute('role','button')
+   memberButton.setAttribute('aria-label',memberButton.title)
+   memberButton.dataset.control='qq.group.search'
+   memberButton.tabIndex=0
+   function lens(parent,x,y){
+     mk(parent,'position:absolute;left:'+x+'px;top:'+y+'px;width:13px;height:13px;border:1.5px solid #bbb;border-radius:50%;pointer-events:none').ariaHidden='true'
+     mk(parent,'position:absolute;left:'+(x+11)+'px;top:'+(y+14)+'px;width:8px;height:1.5px;background:#bbb;transform:rotate(45deg);pointer-events:none').ariaHidden='true'
+   }
+   lens(memberButton,10,14)
+   const searchMembers=mk(groupPanel,'position:absolute;left:16px;top:291px;right:16px;height:42px;box-sizing:border-box;border:1.5px solid #0078d4;border-radius:12px;background:#2f2f2f;display:none')
+   lens(searchMembers,11,11)
+   const memberInput=document.createElement('input')
+   memberInput.type='text';memberInput.placeholder='搜索';memberInput.autocomplete='off'
+   memberInput.title='搜索群成员';memberInput.dataset.control='qq.group.query'
+   memberInput.style.cssText='height:100%;width:100%;box-sizing:border-box;color:#eee;border:0;outline:none;background:none;font:20px "Microsoft YaHei UI",sans-serif;padding:0 31px 0 37px'
+   searchMembers.append(memberInput)
+   const gpMembers=mk(groupPanel,'position:absolute;left:0;top:347px;right:0;bottom:0;overflow-y:auto;padding:0 16px 12px;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#404040 transparent')
    gpMembers.dataset.control='qq.group.members'
+   let previousMemberScroll=0
+   function filterMembers(){
+     const needle=memberInput.value.toLowerCase().trim()
+     for(const row of gpMembers.children)row.style.display=row.dataset.lookup.includes(needle)?'flex':'none'
+     gpMembers.scrollTop=needle?0:previousMemberScroll
+   }
+   function memberSearch(active){
+     if(active)previousMemberScroll=gpMembers.scrollTop
+     gpMembersTitle.hidden=memberButton.hidden=active
+     searchMembers.style.display=active?'block':'none'
+     if(active)memberInput.focus()
+     else{memberInput.value='';filterMembers()}
+   }
+   memberButton.onclick=e=>{e.stopPropagation();memberSearch(true)}
+   memberButton.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();memberSearch(true)}}
+   memberInput.oninput=filterMembers
+   memberInput.onblur=()=>{if(!memberInput.value)memberSearch(false)}
+   memberInput.onkeydown=e=>{
+     e.stopPropagation()
+     if(e.key==='Escape'){e.preventDefault();memberSearch(false);memberButton.focus()}
+   }
    const memberAvatar=(mem,size)=>{
      const face=mem.avatar||mem.face
+     if(localFace(face)){
+       const d=document.createElement('div')
+       d.style.cssText='width:'+size+'px;height:'+size+'px;border-radius:50%;flex:none'
+       d.style.background=face
+       return d
+     }
      if(face&&tiles[face]){
        const [l,t,w,h]=tiles[face],k=size/w
        const d=document.createElement('div')
@@ -371,10 +474,29 @@ window.qqPreview=async function(mode,tiles,props={}){
      d.textContent=s.trim().charAt(0)||'?'
      return d
    }
+   let dx=0,dy=0
+   const fitColumns=isGroup=>{
+     const edge=(isGroup?1412:1681)+dx
+     thread.style.width=((isGroup?952:1205)+dx)+'px'
+     composeLine.style.width=(edge-459)+'px'
+     historyIcon.style.left=(edge-66)+'px'
+     sendIcon.style.left=(edge-175)+'px'
+     const historyHit=root.querySelector('[data-control="qq.history"]')
+     if(historyHit)historyHit.style.left=(edge-70)+'px'
+   }
    const renderGroupPanel=d=>{
-     const isGroup=d&&d.kind==='group'
+     const isGroup=d?.kind==='group'
+     if(groupPanel.dataset.room===(isGroup?d.id:''))return
+     memberSearch(false)
+     previousMemberScroll=gpMembers.scrollTop=0
+     groupPanel.dataset.room=isGroup?d.id:''
      groupPanel.style.display=isGroup?'block':'none'
-     thread.style.width=isGroup?'938px':'1205px'
+     root.classList.toggle('nt-group-active',isGroup)
+     fitColumns(isGroup)
+     for(const [icon,kind] of [[ntHeader,'header'],[ntTools,'tools']]){
+       const [x,y]=tiles[(isGroup?'g':'')+kind]
+       icon.style.backgroundPosition=(-x)+'px '+(-y)+'px'
+     }
      if(!isGroup)return
      const info=groupInfo(d)
      const ann=info.announcement!=null&&String(info.announcement).trim()?String(info.announcement):'暂无群公告'
@@ -383,10 +505,11 @@ window.qqPreview=async function(mode,tiles,props={}){
      gpMembers.replaceChildren()
      info.members.forEach((mem,i)=>{
        const row=document.createElement('div')
+       row.dataset.lookup=[mem.name,mem.id,mem.remark,mem.nick,mem.number].filter(Boolean).join(' ').toLowerCase()
        row.style.cssText='height:48px;display:flex;align-items:center;gap:10px;'
-       const av=memberAvatar(mem,32);row.append(av)
+       const av=memberAvatar(mem,30);row.append(av)
        const nm=document.createElement('span')
-       nm.style.cssText='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:19px;color:'+(mem.online===false?'#777':'#cfcfcf')
+       nm.style.cssText='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:19px;color:'+(mem.online===false?'#777':dim)
        nm.textContent=mem.name||mem.id||'';row.append(nm)
        const role=roleLabel(mem,i,info.group)
        if(role&&role!=='成员'){
@@ -398,40 +521,40 @@ window.qqPreview=async function(mode,tiles,props={}){
        gpMembers.append(row)
      })
    }
-   const badges=new Map()
-   root.setUnread=(id,count)=>{
-     const badge=badges.get(id)
-     if(!badge)return
-     badge.style.display=count?'flex':'none'
-     badge.textContent=count>99?'99+':String(count)
-   }
+   const pinArea=mk(list,'position:absolute;top:0;left:0;width:100%;pointer-events:none;background:'+pinnedFill)
    let query=''
    const isPinned=d=>!!(d.pinned??d.top??d.sticky??d.isTop)
+   const paintStatus=r=>{
+     const {row,d,badge,bell,preview}=r
+     const count=Number(d.unread)||0,muted=!!d.muted
+     row.dataset.pinned=String(r._pinned)
+     row.dataset.muted=String(muted)
+     const width=countBadge(badge,count,muted)
+     badge.style.left=(354-width)+'px'
+     bell.style.display=muted&&!count?'block':'none'
+     preview.style.width=(261-(count?width+7:muted?29:0))+'px'
+   }
    const makeRow=(d,index)=>{
      const row=move(box(3,3+96*index,369,90,'','border-radius:9px;cursor:pointer'),list)
      row.dataset.conversation=d.id;row.dataset.control='chat.'+d.id
      row.dataset.kind=d.kind||'private'
      row.title='打开会话'
-     const badge=move(txt(315,48,'',15,'white',500,40,'border-radius:16px;background:#e64340;justify-content:center'),row)
-     badge.style.display='none'
-     badges.set(d.id,badge)
-     if(d.unread){badge.textContent=d.unread>99?'99+':String(d.unread);badge.style.display='flex'}
-     move(avatar(d.avatar||'face',15,15,60),row)
-     const title=move(txt(93,11,d.name,22,fg,400,148,crop),row)
-     const stamp=move(txt(244,16,'',16,dim,400,84,'justify-content:flex-end'),row)
-     const pin=move(txt(340,11,'📌',18,isPinned(d)?gold:dim,400,24,'justify-content:center;cursor:pointer;opacity:'+(isPinned(d)?'1':'.28')),row)
-     pin.title=isPinned(d)?'取消置顶':'置顶'
-     pin.dataset.control='chat.'+d.id+'.pin'
-     const preview=move(txt(93,46,'',18,dim,400,216,'display:block;line-height:26px;'+crop),row)
-     const log=move(box(0,0,1205,842,'','overflow-y:auto;overflow-x:hidden;width:100%;scrollbar-width:thin;scrollbar-color:#404040 #171717'),thread)
+     const badge=move(unreadBadge(330,51),row)
+     badge.dataset.qqUnread=d.id
+     const bell=move(muteBell(331,52),row)
+     bell.dataset.qqMuted=d.id
+     move(avatar(d.avatar||'face',15,15,60),row).dataset.contactAvatar=d.id
+     const title=move(txt(93,13,d.name,22,fg,400,203,'display:block;line-height:32px;'+crop),row)
+     const stamp=move(txt(270,16,'',16,dim,400,84,'left:auto;right:15px;width:max-content;max-width:112px;overflow:hidden;justify-content:flex-end'),row)
+     stamp.dataset.qqTime=d.id
+     const preview=move(txt(93,48,'',18,dim,400,261,'display:block;line-height:26px;'+crop),row)
+     const log=move(box(0,0,1205,842,'','overflow-y:auto;overflow-x:hidden;width:100%;height:100%;scrollbar-width:thin;scrollbar-color:#404040 #171717'),thread)
      const content=move(box(0,0,1,1,'','position:absolute;left:0;top:0;width:100%;height:0'),log)
-     const clock=move(txt(542,12,d.time||'',18,dim,400,119,'border-radius:17px;justify-content:center;background:#181818;height:33px'),content)
-     clock.style.left='calc(50% - 60px)';clock.hidden=true;clock.style.display='none'
      const makeBubble=m=>{
        const line=move(box(0,0,1205,0,'','display:flex;align-items:flex-start;gap:12px;padding:0 13px 0 28px;flex-direction:'+(m.mine?'row-reverse':'row')+';width:100%;box-sizing:border-box;'),content)
        const member=d.kind==='group'&&d.members?.find(v=>v.id===m.from)
        const peer=member&&(member.avatar||dialogs.find(v=>v.id===member.id)?.avatar)
-       const icon=move(avatar(m.mine?'self':peer||d.avatar||'face',0,0,48),line)
+       const icon=move(avatar(m.mine?own:peer||d.avatar||'face',0,0,48),line)
        icon.style.cssText+=';position:relative;flex:none'
        const bubble=move(box(0,0,0,0,m.mine?'#363636':'#3b3b3b',
           'position:relative;display:flex;align-items:center;border-radius:18px;padding:12px 15px;color:#f2f2f2;font-size:21px;line-height:33px;width:fit-content;height:auto;max-width:740px'),line)
@@ -509,10 +632,27 @@ window.qqPreview=async function(mode,tiles,props={}){
        return {m,line,h:bubble.offsetHeight+36,progress,bubble}
      }
      const bubbles=(d.messages||[]).map(makeBubble)
-     return {d,row,title,stamp,preview,pin,log,content,clock,bubbles,makeBubble,_index:index,_at:-Infinity,_searchText:(d.name||'').toLowerCase(),_match:true,_pinned:isPinned(d),_stick:true,_top:0}
+     const r={d,row,title,stamp,preview,badge,bell,log,content,bubbles,makeBubble,_index:index,_at:-Infinity,_searchText:(d.name||'').toLowerCase(),_match:true,_pinned:isPinned(d),_stick:true,_top:0}
+     paintStatus(r)
+     return r
    }
    const rows=dialogs.map(makeRow)
    const findRow=id=>rows.find(r=>r.d.id===id)
+   const updateTotal=()=>{
+     const total=rows.reduce((sum,r)=>sum+(!r.d.archived&&!r.d.muted?Number(r.d.unread)||0:0),0)
+     countBadge(overall,total)
+   }
+   root.setUnread=(id,count,pinned,muted)=>{
+     const r=findRow(id)
+     if(!r)return
+     const resort=pinned!==undefined&&r._pinned!==!!pinned
+     if(!resort&&r.d.unread===count&&(muted===undefined||!!r.d.muted===!!muted))return
+     r.d.unread=count
+     if(muted!==undefined)r.d.muted=!!muted
+     if(resort)r._pinned=r.d.pinned=!!pinned
+     paintStatus(r);updateTotal()
+     if(resort)layoutRows()
+   }
    root.contactChanged=item=>{
      let r=findRow(item.id)
      if(!r){r=makeRow({id:item.id,name:item.name,messages:[]},rows.length);rows.push(r)}
@@ -526,6 +666,8 @@ window.qqPreview=async function(mode,tiles,props={}){
        return a._index-b._index
      })
      const show=new Set(visible)
+     pinArea.style.height=visible.filter(r=>r._pinned).length*96+'px'
+     updateTotal()
      for(const r of rows)if(!show.has(r))r.row.style.display='none'
      let top=3
      for(const r of visible){r.row.style.display='block';r.row.style.top=top+'px';top+=96}
@@ -548,9 +690,7 @@ window.qqPreview=async function(mode,tiles,props={}){
      if('sticky' in r.d)r.d.sticky=next
      if('isTop' in r.d)r.d.isTop=next
      r._pinned=next
-     r.pin.style.opacity=next?'1':'.28'
-     r.pin.style.color=next?gold:dim
-     r.pin.title=next?'取消置顶':'置顶'
+     paintStatus(r)
      layoutRows()
    }
    // Reconcile the same message list on live input, forward playback and reverse seeks.
@@ -559,13 +699,43 @@ window.qqPreview=async function(mode,tiles,props={}){
      if(!chat)return
      let i=0
      while(i<messages.length&&chat.bubbles[i]&&JSON.stringify(chat.bubbles[i].m)===JSON.stringify(messages[i]))i++
-     for(const old of chat.bubbles.splice(i))old.line.remove()
+     for(const old of chat.bubbles.splice(i)){old.line.remove();old.clock?.remove()}
      if(i<messages.length){
        chat.log.hidden=false
        for(;i<messages.length;i++)chat.bubbles.push(chat.makeBubble(messages[i]))
      }
    }
    let activeChat=null
+   // QQNT expands the conversation pane. The two rails, text and input height stay fixed.
+   root.resizeNT=(width,height)=>{
+     if(dx===width-W&&dy===height-H)return
+     dx=width-W;dy=height-H
+     Object.assign(root.style,{width:width+'px',height:height+'px'})
+     root.style.setProperty('--nt-dx',dx+'px')
+     root.style.setProperty('--nt-dy',dy+'px')
+     for(const el of [surface,navLine,sidebarLine])el.style.height=(1146+dy)+'px'
+     surface.style.width=(1677+dx)+'px'
+     topControls.style.left=(1298+dx)+'px'
+     navFoot.style.top=(1026+dy)+'px'
+     list.style.height=(1067+dy)+'px'
+     ntHeader.style.left=(1334+dx)+'px'
+     heading.style.width=(795+dx)+'px'
+     headerLine.style.width=(1222+dx)+'px'
+     groupPanel.style.left=(1411+dx)+'px'
+     groupPanel.style.height=(1068+dy)+'px'
+     thread.style.height=(842+dy)+'px'
+     composeLine.style.top=(979+dy)+'px'
+     historyIcon.style.top=(998+dy)+'px'
+     ntTools.style.top=(996+dy)+'px'
+     sendIcon.style.top=(1134+dy)+'px'
+     for(const key of ['emoji','history','chooseFile','chooseVoice']){
+       const hit=root.querySelector('[data-control="qq.'+key+'"]')
+       if(hit)hit.style.top=(993+dy)+'px'
+     }
+     fitColumns(root.classList.contains('nt-group-active'))
+     const r=findRow(activeChat)
+     if(r&&r._stick!==false)r._top=r.log.scrollTop=r.log.scrollHeight
+   }
    root.renderChat=(id,t)=>{
      const prev=activeChat?findRow(activeChat):null
      if(prev&&!prev.log.hidden){
@@ -574,9 +744,10 @@ window.qqPreview=async function(mode,tiles,props={}){
      }
      renderGroupPanel(findRow(id)?.d)
      for(const r of rows){
-       const {d,row,stamp,preview,log,content,clock,bubbles}=r
+       const {d,row,stamp,preview,log,content,bubbles}=r
        const active=d.id===id
-       row.style.background=active?'#474747':'transparent'
+       row.dataset.selected=String(active)
+       row.style.background=active?selectedFill:'transparent'
        log.hidden=!active
        if(active)heading.textContent=d.kind==='group'?d.name+' ('+d.members.length+')':d.name
        const visible=bubbles.filter(({m})=>m.at<=t)
@@ -591,17 +762,29 @@ window.qqPreview=async function(mode,tiles,props={}){
        }
        preview.textContent=lastText
        stamp.textContent=last?.time??d.time??''
+       r.title.style.width=(stamp.textContent?Math.max(140,253-(stamp.scrollWidth||50)):261)+'px'
        r._at=last?.at??-Infinity
        r._searchText=((d.name||'')+' '+lastText+' '+(stamp.textContent||'')).toLowerCase()
-       const clockText=d.time||last?.time||''
-       clock.textContent=clockText
-       const showClock=!!(last&&clockText)
        if(active){
-         clock.hidden=!showClock;clock.style.display=showClock?'flex':'none'
-         let top=showClock?62:16
-         for(const {line,h,m,progress,bubble} of bubbles){
+         let top=16,previous=null
+         for(const entry of bubbles){
+           const {line,h,m,progress,bubble}=entry
            line.style.display=m.at>t?'none':'flex'
+           if(entry.clock)entry.clock.style.display='none'
            if(m.at>t)continue
+           const timed=!m.time&&!previous&&d.time?{...m,time:d.time}:m
+           if(window.chatTimeBreak(previous,timed)){
+             if(!entry.clock){
+               const clock=entry.clock=move(txt(0,0,'',18,dim,400,70,'border-radius:17px;justify-content:center;background:#181818;height:33px;min-width:70px;width:max-content;padding:0 12px;box-sizing:border-box'),content)
+               clock.style.left='50%';clock.style.transform='translateX(-50%)'
+               clock.dataset.qqSeparator=d.id
+             }
+             entry.clock.textContent=timed.time
+             entry.clock.style.display='flex'
+             entry.clock.style.top=(top-4)+'px'
+             top+=46
+           }
+           if(timed.time)previous=timed
            line.style.top=top+'px'
            top+=(bubble?bubble.offsetHeight+36+(line.style.paddingTop?28:0):h)
            if(progress)progress(t)

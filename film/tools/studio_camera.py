@@ -7,7 +7,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 import time
 
-FFMPEG = Path(__file__).resolve().parent / "bin/ffmpeg.exe"
+from studio_paths import FFMPEG
+from capture_master import sample_at
 
 
 def crop(center, zoom):
@@ -25,6 +26,14 @@ def pose(keys, frame):
                 return key["to"]
             u = (frame-key["frame"]) / length
             ease = u**3 * (10 + u*(-15 + 6*u))
+            if key.get("curve") == "balanced":
+                # Equal portions of the move cover equal relative changes of scale.
+                # Keep the fixed point of the two views still (no bowed pan path).
+                x0,y0,s0 = key["from"]
+                x1,y1,s1 = key["to"]
+                if s0 != s1:
+                    ease = math.expm1(math.log(s1/s0)*ease) / (s1/s0-1)
+                return [x0+(x1-x0)*ease, y0+(y1-y0)*ease, s0+(s1-s0)*ease]
             return [a+(b-a)*ease for a,b in zip(key["from"],key["to"])]
     return [0,0,1]
 
@@ -70,7 +79,7 @@ def auto_frame(page,studio,frame,settings,x,y,width,height):
     take=getattr(page,"active_take",None)
     if not take:
         raise ValueError("自动跟拍需要录制")
-    w,h=take.camera["output"]
+    w,h=take.viewport
     zoom=min(settings.get("zoom",1.5),max(1,w/(width+128)),max(1,h/(height+100)))
     plan=take.camera
     left,top,size=pose(plan["keys"],round((time.monotonic()-take.start_time)*plan["fps"]))
@@ -121,7 +130,10 @@ def cue(page,studio,frame,action):
     if frames<0:
         raise ValueError("移动时长不能为负")
     after=before if kind=="hold" else crop(center,1 if kind=="wide" else action.get("zoom",1))
-    plan["keys"].append(dict(frame=start,frames=frames,**{"from":before,"to":after},cue=action))
+    curve=action.get("curve","balanced")
+    if curve not in ("balanced","legacy"):
+        raise ValueError("未知镜头曲线 "+str(curve))
+    plan["keys"].append(dict(frame=start,frames=frames,**{"from":before,"to":after},cue=action,curve=curve))
     if frames and action.get("waitForMove",True):
         page.wait_for_timeout(frames*1000/fps)
 
@@ -138,9 +150,33 @@ def spans(omit,total):
         yield start,total
 
 
-def render(folder):
+def frame_at_pose(img, position, output, sampling=None):
+    """Render one camera position with identical sampling for live and archived captures."""
     import cv2
     import numpy as np
+    x,y,s=position
+    w,h=output
+    ih,iw=img.shape[:2]
+    if sampling == "continuous":
+        # Keep one filter at rest and in motion. A floating point source box
+        # avoids snapping the origin, even when reducing a 2x/3x capture.
+        if s==1 and (iw,ih)==(w,h):
+            return img
+        from PIL import Image
+        box=(max(0.,x*iw),max(0.,y*ih),min(float(iw),(x+s)*iw),min(float(ih),(y+s)*ih))
+        # All three planes use the same weights, channel order is immaterial.
+        return np.asarray(Image.fromarray(img).resize((w,h),Image.Resampling.LANCZOS,box=box))
+    if s==1:
+        return img if (iw,ih)==(w,h) else cv2.resize(img,(w,h),interpolation=cv2.INTER_AREA)
+    # Fractional coordinates avoid one-pixel jumps on slow zooms.
+    sx,sy=s*iw/w,s*ih/h
+    transform=np.array([[sx,0,x*iw+(sx-1)/2],[0,sy,y*ih+(sy-1)/2]])
+    return cv2.warpAffine(img,transform,(w,h),flags=cv2.INTER_CUBIC|cv2.WARP_INVERSE_MAP,
+                          borderMode=cv2.BORDER_REPLICATE)
+
+
+def render(folder):
+    import cv2
     cv2.setNumThreads(3)
     plan=json.loads((folder/"camera.json").read_text(encoding="utf8"))
     fps=plan["fps"]
@@ -156,14 +192,18 @@ def render(folder):
         cmd=[str(FFMPEG),"-v","error","-f","rawvideo","-pix_fmt","bgr24","-s",f"{w}x{h}",
              "-r",str(fps),"-i","pipe:0","-i",str(src),"-map","0:v"]
         if plan["audio"] and plan["omit"]:
-            # Boundaries are multiples of 1920 samples at 48 kHz and 25 fps.
-            cuts=[f"[1:a]atrim=start_sample={a*48000//fps}:end_sample={b*48000//fps},asetpts=PTS-STARTPTS[a{i}]"
-                  for i,(a,b) in enumerate(keep)]
+            cuts=[]
+            written=0
+            for i,(a,b) in enumerate(keep):
+                count=sample_at(written+b-a,fps)-sample_at(written,fps)
+                written+=b-a
+                cuts.append(f"[1:a]atrim=start_sample={sample_at(a,fps)}:end_sample={sample_at(b,fps)},"
+                            f"apad,atrim=end_sample={count},asetpts=N/SR/TB[a{i}]")
             cuts.append("".join(f"[a{i}]" for i in range(len(keep)))+f"concat=n={len(keep)}:v=0:a=1[m]")
             cmd+=["-filter_complex",";".join(cuts),"-map","[m]","-c:a","aac","-b:a","192k"]
         elif plan["audio"]:
             cmd+=["-map","1:a","-c:a","copy"]
-        cmd+=["-c:v","libx264","-preset","veryfast","-threads","4","-crf","15","-pix_fmt","yuv420p","-movflags","+faststart",str(out)]
+        cmd+=["-c:v","libx264","-preset","veryfast","-threads","6","-crf","12","-pix_fmt","yuv420p","-movflags","+faststart",str(out)]
         with subprocess.Popen(cmd,stdin=subprocess.PIPE) as enc:
             try:
                 n=0
@@ -175,18 +215,8 @@ def render(folder):
                         ok,img=cap.read()
                         if not ok:
                             raise RuntimeError(f"读取第 {n} 帧失败")
-                        x,y,s=pose(plan["keys"],n)
-                        ih,iw=img.shape[:2]
-                        if s==1:
-                            if (iw,ih)!=(w,h):
-                                img=cv2.resize(img,(w,h),interpolation=cv2.INTER_AREA)
-                        else:
-                            # Fractional coordinates avoid one-pixel jumps on slow zooms.
-                            sx,sy=s*iw/w,s*ih/h
-                            transform=np.array([[sx,0,x*iw+(sx-1)/2],[0,sy,y*ih+(sy-1)/2]])
-                            img=cv2.warpAffine(img,transform,(w,h),flags=cv2.INTER_CUBIC|cv2.WARP_INVERSE_MAP,
-                                               borderMode=cv2.BORDER_REPLICATE)
-                        enc.stdin.write(img.tobytes())
+                        img=frame_at_pose(img,pose(plan["keys"],n),(w,h),plan.get("sampling"))
+                        enc.stdin.write(img.data)
                         n+=1
             finally:
                 cap.release()

@@ -2,21 +2,46 @@
 config=>{
   const host=desktop,{node,button,xp}=host.ui,origin='https://studio.xgram.invalid'
   const user=config.user||'许满',clock=window.storyClock
+  const dateVersion=()=>host.qqSkin?.version({year:new Date().getFullYear()})
+  if(config.clock)dateVersion()
+  const setClock=data=>{
+    const value=clock.set(data)
+    if(data.time!==undefined)dateVersion()
+    return value
+  }
   if(config.rate!==undefined)clock.set({rate:config.rate})
   const screen=node('section','machine-screen'+(xp?' classic':'')),center=node('div'),footer=node('div')
   screen.hidden=true;screen.tabIndex=-1
   screen.append(center,footer);document.body.append(screen)
   const action=(id,label,fn)=>button('machine.'+id,label,fn)
-  let phase='desktop',timer,clockText,dialog=null,fault=null
+  let phase='desktop',timer,clockText,dialog=null,fault=null,step=null
   host.network={online:true,latency:0,kbps:0}
   const state=()=>({phase,user,machine:host.files.machineId,clock:clock.state(),network:{...host.network},fault})
   const active=()=>['desktop','locked','login'].includes(phase)
   function updateTime(){
     if(clockText)clockText.textContent=new Date().toTimeString().slice(0,5)
+    const year=host.qqSkin?.version().year
+    if(year!=null&&year!==new Date().getFullYear())dateVersion()
   }
   setInterval(updateTime,500)
-  function change(next){
+  function power(){
+    if(!step)return {phase}
+    const {duration,autoLogin,remaining,deadline}=step
+    return {phase,duration,autoLogin,remaining:deadline==null?remaining:Math.max(0,deadline-performance.now())}
+  }
+  function runTimer(){
+    if(!step||step.deadline!=null)return
+    const {duration,autoLogin,remaining}=step
+    step.deadline=performance.now()+remaining
+    timer=setTimeout(()=>{
+      if(phase==='shutdown')change('off')
+      else if(phase==='restart')change('boot',{duration,autoLogin,remaining:duration})
+      else change(autoLogin?'desktop':'login')
+    },remaining)
+  }
+  function change(next,plan=null,hold=false){
     clearTimeout(timer)
+    step=plan
     phase=next;screen.dataset.phase=phase
     screen.hidden=phase==='desktop'
     center.replaceChildren();footer.replaceChildren();clockText=null
@@ -31,6 +56,7 @@ config=>{
     }
     parent.postMessage({machineOnline:active(),machinePhase:phase},origin)
     dispatchEvent(new CustomEvent('machinephase',{detail:phase}))
+    host.tape?.emit({kind:'power',state:power()})
     const login=()=>change('desktop')
     if(phase==='locked'){
       clockText=node('strong');updateTime()
@@ -40,35 +66,45 @@ config=>{
       const avatar=node('div','machine-avatar',Array.from(user)[0])
       center.append(avatar,node('h2','',user),action('login','登录',login))
       footer.append(action('shutdown','关机',()=>transition('shutdown')))
-    }else if(phase==='off'){
-      footer.append(action('boot','开机',()=>transition('boot')))
-    }else if(!screen.hidden){
+    }else if(!screen.hidden&&phase!=='off'){
       if(phase==='boot')center.append(node('div','machine-logo',xp?'Windows XP':''))
       center.append(node('i'),node('p','',({restart:'正在重新启动',shutdown:'正在关机',boot:'正在启动'})[phase]))
     }
     if(screen.hidden)host.snapshot()
+    if(!hold)runTimer()
   }
   function transition(type,{duration=1250,autoLogin=false}={}){
     if(!Number.isFinite(duration)||duration<0||duration>60000)throw Error('系统过渡时长无效')
     if(type==='boot'&&phase!=='off'||type!=='boot'&&!active())throw Error('当前电源状态不允许该操作')
     if(dialog)recover()
-    change(type)
-    timer=setTimeout(()=>{
-      if(type==='shutdown')change('off')
-      else if(type==='restart'){
-        change('boot');timer=setTimeout(()=>change(autoLogin?'desktop':'login'),duration)
-      }else change(autoLogin?'desktop':'login')
-    },duration)
+    change(type,{duration,autoLogin:!!autoLogin,remaining:duration})
   }
-  screen.onkeydown=e=>{
-    if(e.key==='Enter'&&e.target===screen){
-      if(phase==='locked')change('login')
-      else if(phase==='login')change('desktop')
+  function restorePower({phase:next,duration,remaining,autoLogin},hold=false){
+    if(['shutdown','restart','boot'].includes(next)){
+      if(!Number.isFinite(duration)||duration<0||duration>60000||
+         !Number.isFinite(remaining)||remaining<0||remaining>duration||typeof autoLogin!=='boolean')
+        throw Error('无效电源过渡')
+      change(next,{duration,remaining,autoLogin},hold)
+    }else if(['off','locked','login','desktop'].includes(next)){
+      if(phase!==next)change(next)
+    }else throw Error('无效电源状态')
+  }
+  function enter(){
+    if(phase==='off')transition('boot')
+    else if(phase==='locked')change('login')
+    else if(phase==='login')change('desktop')
+  }
+  addEventListener('keydown',e=>{
+    if(screen.hidden||e.target.closest?.('.machine-screen button'))return
+    if(e.key==='Enter'){
+      e.preventDefault();e.stopImmediatePropagation()
+      if(!e.repeat)enter()
     }
-    e.stopPropagation()
-  }
+  },true)
+  screen.onkeydown=e=>e.stopPropagation()
   screen.onclick=e=>{if(phase==='locked'&&!e.target.closest('button'))change('login')}
   function recover(){
+    if(fault?.kind==='hang')host.xpBusy?.('')
     dialog?.close();dialog?.remove();dialog=null;fault=null
   }
   function fail({app,kind='error',message,title}){
@@ -85,6 +121,8 @@ config=>{
     }
     const name=title||({wechat:'微信',web:'浏览器',qq:'QQ',gpt:'ChatGPT',files:'文件资源管理器',note:'记事本'})[app]||app||'Windows'
     fault={kind,app,message}
+    host.xpSound?.fx('error')
+    if(kind==='hang')host.xpBusy?.('wait')
     dialog=node('dialog','machine-error'+(xp?' classic':''))
     dialog.append(node('strong','',name+({hang:' 没有响应',crash:' 已停止工作',error:''})[kind]),
       node('p','',message||({hang:'如果关闭程序，可能会丢失尚未保存的信息。',crash:'出现了一个问题，导致程序停止正常工作。',error:'无法完成此操作。'})[kind]))
@@ -102,15 +140,22 @@ config=>{
     {id:'power',label:'关机',run:()=>transition('shutdown')},
     {id:'restart',label:'重新启动',run:()=>transition('restart')}
   ])
-  host.machine={state,active:()=>phase==='desktop'}
+  host.machine={state,power,restorePower,runTimer,active:()=>phase==='desktop'}
   host.apps.register('machine',{label:'系统',actions:{
-    state,lock,clock:data=>clock.set(data),fail,recover,
+    state,lock,clock:setClock,fail,recover,
     login(){if(!['locked','login'].includes(phase))throw Error('未到登录界面');change('desktop')},
     shutdown:data=>transition('shutdown',data),restart:data=>transition('restart',data),boot:data=>transition('boot',data)
   }})
   host.session.register('clock',{save:clock.state,load:data=>clock.set(data)})
   addEventListener('message',e=>{
     if(e.source!==parent||e.origin!==origin)return
+    if(e.data?.flushChat&&e.ports[0]){
+      e.ports[0].postMessage(true);e.ports[0].close();return
+    }
+    if(e.data?.powerEnter===phase&&!window.retakePreparing){
+      host.tape?.emit({kind:'command',command:'Enter'})
+      enter()
+    }
     if(Number.isInteger(e.data?.pending))host.network.pending=e.data.pending
     if(!e.data?.networkState)return
     const was=host.network.online

@@ -1,12 +1,13 @@
 """An optional, local replay track kept beside a Studio recording."""
 
 import time
-from pathlib import Path
 
 from studio_cast import save_json
 from studio_direction import Director
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "engine/studio"
+from studio_paths import FILM
+
+SCRIPTS = FILM / "engine/studio"
 # Do not run arbitrary actions from a take. In particular a replay cannot import
 # host assets, load named slots or write any role/profile on the computer.
 SEMANTIC = {
@@ -95,6 +96,7 @@ class RecordingTrack:
         self.data = {
             "version": 1,
             "configs": studio.config,
+            "away": studio.away,
             "baseline": baseline,
             "labels": labels,
             "clocks": {},

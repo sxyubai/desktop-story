@@ -29,6 +29,18 @@
       x+=r.left+el.clientLeft
       y+=r.top+el.clientTop
     }
-    top.postMessage({studioPoint:[x,y]},host)
+    const data={studioPoint:[x,y]}
+    if(owner?.desktop?.xpBusy&&e.target instanceof Element){
+      const target=e.target
+      const kind=getComputedStyle(target).cursor.split(',').pop().trim()
+      const alias={'w-resize':'ew-resize','e-resize':'ew-resize','col-resize':'ew-resize',
+        'n-resize':'ns-resize','s-resize':'ns-resize','row-resize':'ns-resize',
+        'ne-resize':'nesw-resize','sw-resize':'nesw-resize','nw-resize':'nwse-resize',
+        'se-resize':'nwse-resize','no-drop':'not-allowed',grab:'move',grabbing:'move'}
+      data.shape=target.closest('textarea,[contenteditable=true],[contenteditable=plaintext-only],input[type=text],input:not([type])')
+        ?'text':target.closest('a[href],.xp-face,.qq-title-icon,.qq-im-friend-info')?'pointer':
+        ['wait','progress'].includes(kind)&&document.documentElement.dataset.xpBusy?'default':alias[kind]||kind
+    }
+    top.postMessage(data,host)
   },true)
 })()

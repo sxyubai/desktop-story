@@ -1,3 +1,5 @@
+@import "gpt_view.css";
+@import "codex_view.css";
 body { background:#090e16; user-select:none; }
 .xp-story .send-hit {left:1162px;top:1078px;width:154px;height:64px}
 .xp-story .qq-controls {top:14px;right:9px;width:170px;height:54px}
@@ -7,6 +9,11 @@ body { background:#090e16; user-select:none; }
 #world-w11 { overflow:visible }
 .w11-taskbar { z-index:20000 }
 body:not(.automatic) :is(.w11-icon,.tb-btn,[data-conversation],.hot,.start-menu button):hover {background-color:#ffffff22!important}
+#qq-proof .nt-chat-list [data-selected="true"]:hover {background-color:#484848!important}
+#qq-proof .nt-chat-list [data-selected="false"]:hover {background-color:#333!important}
+#qq-proof .nt-chat-list [data-selected="false"][data-pinned="true"]:hover {background-color:#3e3e3e!important}
+#qq-proof .nt-chat-list [data-conversation] {box-sizing:border-box}
+#qq-proof [data-control="qq.search"]::placeholder {color:#a5a5a5}
 .tb-btn,.w11-icon,.hot,[data-conversation],.tb-search {cursor:pointer}
 .tb-btn.running:not(.active)::after {content:"";position:absolute;bottom:2px;width:7px;height:3px;border-radius:3px;background:#bac5ce}
 .handle {position:absolute;left:0;top:0;z-index:90;touch-action:none;cursor:default;width:100%;height:47px;display:flex;justify-content:flex-end}
@@ -21,8 +28,23 @@ body:not(.automatic) :is(.w11-icon,.tb-btn,[data-conversation],.hot,.start-menu 
 .g-ub {overflow-wrap:anywhere;white-space:pre-wrap}
 .gpt-input,#chat-draft,[contenteditable]{outline:0;user-select:text;cursor:text;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
 .gpt-input {max-height:125px}
-[contenteditable]:empty:before {content:attr(aria-placeholder);color:#929292;pointer-events:none}
-#chat-draft {height:120px!important;width:978px!important;line-height:32px}
+[contenteditable]:empty:not([data-ime-spelling]):before {content:attr(aria-placeholder);color:#929292;pointer-events:none}
+[contenteditable][data-ime-spelling] {caret-color:transparent}
+[contenteditable][data-ime-spelling]::after {content:attr(data-ime-spelling);border-right:1px solid currentColor;pointer-events:none}
+#qq-proof:not(.xp-story) #chat-draft {height:120px!important;top:calc(1044px + var(--nt-dy,0px))!important;width:calc(978px + var(--nt-dx,0px))!important;line-height:32px}
+#qq-proof.nt-group-active:not(.xp-story) #chat-draft {width:calc(733px + var(--nt-dx,0px))!important}
+#qq-proof .nt-send {position:absolute;right:35px;bottom:19px;width:141px;height:48px;border-radius:15px;
+  background:#06c;color:#fff;display:flex;align-items:stretch;overflow:hidden;isolation:isolate}
+#qq-proof.nt-group-active .nt-send {right:304px}
+#qq-proof .nt-send[data-empty=false]:hover {background:#1472d0}
+#qq-proof .nt-send button {font:400 22px/48px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;position:relative;
+  background:none;border:none;color:inherit;outline:0;padding:0;margin:0;cursor:pointer;display:grid;place-items:center;height:48px}
+#qq-proof .nt-send-text {width:91px}
+#qq-proof .nt-send-text[aria-disabled=true] {color:#fff4;cursor:default}
+#qq-proof .nt-send-arrow {width:50px}
+#qq-proof .nt-send-arrow::before {content:'';position:absolute;top:14px;left:0;height:21px;width:1px;background:#ffffff80}
+#qq-proof .nt-send-arrow::after {content:'';width:15px;height:8px;transform:translate(-1px,.5px);
+  background:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg viewBox='0 0 15 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 .75 7.5 7.25 14 .75' stroke='white' fill='none' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .start-menu {position:absolute;bottom:78px;left:690px;z-index:22000;background:#1d2331f7;color:white;padding:28px;border-radius:15px;border:1px solid #ffffff26;box-shadow:0 16px 56px #0006;width:540px}
 .start-menu button {display:block;border:none;color:white;font:20px Microsoft YaHei UI;padding:14px 20px;background:transparent;text-align:left;width:100%;border-radius:6px}
 .start-menu small {display:block;margin:18px 18px 0;color:#aec6da;font-size:16px}

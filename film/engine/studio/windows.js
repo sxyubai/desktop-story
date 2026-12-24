@@ -21,10 +21,10 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
   const nativeSelector='.window[program-id],.floatTab[data-hide]'
   // The guest is a sibling iframe projected by the stage. Host overlays need
   // holes in that projection even when they do not belong to a managed window.
-  const overlaySelector='.sys-activity,.sys-center,.zf-menu,.machine-ime,dialog,.video-full'
+  const overlaySelector='.sys-activity,.sys-center,.zf-menu,.machine-ime,dialog,.video-full,.startMenu[data-hide=false],#start-menu'
   const ids=new WeakMap()
   const pinned=new Set()
-  let focused
+  let focused,input
   let serial=0,previous=new Set(),oldTop='',entries=[],pending=0
   function nativeId(el){
     if(!ids.has(el))ids.set(el,'shell:'+ ++serial)
@@ -39,8 +39,62 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
     return [new DOMRect(r.left,r.top,r.width,t-r.top),new DOMRect(r.left,y,r.width,r.bottom-y),
       new DOMRect(r.left,t,l-r.left,y-t),new DOMRect(x,t,r.right-x,y-t)].filter(valid)
   }
-  function mask(el,parts,x=0,y=0){
-    const path=parts.map(r=>'M'+(r.x-x)+' '+(r.y-y)+'h'+r.width+'v'+r.height+'h-'+r.width+'Z').join(' ')
+  // Rectangle fragments are still useful for hit reports. Paint the actual
+  // curved silhouette instead, including holes cut by other windows and toasts.
+  function shape(el,r=rect(el)){
+    const s=el.ownerDocument.defaultView.getComputedStyle(el)
+    const k=r.width/(el.offsetWidth||r.width||1)
+    const radius=v=>Math.min(r.width/2,r.height/2,parseFloat(v)*(v.endsWith('%')?r.width/100:k)||0)
+    return {r,tl:radius(s.borderTopLeftRadius),tr:radius(s.borderTopRightRadius),
+      bl:radius(s.borderBottomLeftRadius),br:radius(s.borderBottomRightRadius)}
+  }
+  function silhouette(base,cover,area){
+    const {r}=base,top=Math.max(r.top,0),bottom=Math.min(r.bottom,area.height)
+    if(top>=bottom||r.right<=0||r.left>=area.width)return []
+    const blockers=cover.filter(({r:b})=>b.top<bottom&&b.bottom>top&&b.right>r.left&&b.left<r.right)
+    const levels=new Set([top,bottom])
+    function edge(y,radius,sign){
+      if(y>top&&y<bottom)levels.add(y)
+      if(radius>0)for(let i=1;i<=6;i++){
+        const v=y+sign*radius*(1-Math.cos(Math.PI*i/12))
+        if(v>top&&v<bottom)levels.add(v)
+      }
+    }
+    for(const {r:b,tl,tr,bl,br} of [base,...blockers]){
+      edge(b.top,tl,1);edge(b.bottom,bl,-1)
+      if(tl!==tr)edge(b.top,tr,1)
+      if(bl!==br)edge(b.bottom,br,-1)
+    }
+    const ys=[...levels].sort((a,b)=>a-b)
+    function inset(d,radius){
+      return d>=radius?0:radius-Math.sqrt(Math.max(0,d*(2*radius-d)))
+    }
+    function span({r:b,tl,tr,bl,br},y){
+      return [Math.max(0,b.left+inset(y-b.top,tl)+inset(b.bottom-y,bl)),
+        Math.min(area.width,b.right-inset(y-b.top,tr)-inset(b.bottom-y,br))]
+    }
+    // A band has straight sides between adjacent arc samples. The subpaths
+    // share edges in a single nonzero clip, so there are no alpha seams.
+    const strips=[]
+    for(let i=1;i<ys.length;i++){
+      const a=ys[i-1],b=ys[i],mid=(a+b)/2
+      if(b-a<.0001)continue
+      let slices=[[...span(base,a),...span(base,b)]]
+      for(const block of blockers){
+        if(mid<=block.r.top||mid>=block.r.bottom)continue
+        const [l,r]=span(block,a),[u,v]=span(block,b)
+        slices=slices.flatMap(([x,y,z,w])=>[
+          [x,Math.min(y,l),z,Math.min(w,u)],
+          [Math.max(x,r),y,Math.max(z,v),w]
+        ]).filter(([x,y,z,w])=>x+z<y+w)
+      }
+      for(const [x,y,z,w] of slices)if(x+z<y+w)strips.push([a,b,x,Math.max(x,y),z,Math.max(z,w)])
+    }
+    return strips
+  }
+  function mask(el,strips,x=0,y=0){
+    const path=strips.map(([t,b,l,r,p,q])=>
+      'M'+(l-x)+' '+(t-y)+'H'+(r-x)+'L'+(q-x)+' '+(b-y)+'H'+(p-x)+'Z').join(' ')
     el.style.clipPath=path?'path("'+path+'")':'inset(100%)'
   }
   function sync(){
@@ -73,38 +127,50 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
     entries=list.sort((a,b)=>order.indexOf(b.id)-order.indexOf(a.id))
     focused=entries[0]?.id
     if(pinned.size)entries.sort((a,b)=>Number(pinned.has(b.id))-Number(pinned.has(a.id)))
+    input?.paint(entries,state)
     const above=[],paths=[],area=viewport()
+    let remoteBase,remoteCover
     for(const win of entries){
       const r=win.r=rect(win.el)
       const right=Math.min(area.width,r.right),bottom=Math.min(area.height,r.bottom)
       const left=Math.max(0,r.left),top=Math.max(0,r.top)
       let parts=[new DOMRect(left,top,right-left,bottom-top)].filter(valid)
-      for(const b of above)parts=parts.flatMap(p=>subtract(p,b))
+      for(const b of above)parts=parts.flatMap(p=>subtract(p,b.r))
       win.parts=parts
-      if(win.kind==='story')paths.push(...parts)
-      if(win.kind==='managed')mask(win.el,parts,r.x,r.y)
-      above.push(r)
+      const bounds=shape(win.el,r)
+      if(win.kind==='story')paths.push(...silhouette(bounds,above,area))
+      if(win.kind==='managed')mask(win.el,silhouette(bounds,above,area),r.x,r.y)
+      if(win.id==='remote'){remoteBase=bounds;remoteCover=above.slice()}
+      above.push(bounds)
     }
     if(entries[0]?.kind==='story')for(const el of d.querySelectorAll('.classic-composition,#ime-modern')){
       const r=rect(el)
-      if(valid(r))paths.push(r)
+      if(valid(r))paths.push(...silhouette(shape(el,r),[],{width:innerWidth,height:innerHeight}))
     }
     mask(frame,paths)
     host.qqForeground?.(focused==='qq')
     host.wechatForeground?.(focused==='wechat')
     if(remote){
       let parts=entries.find(v=>v.id==='remote')?.parts||[]
-      if(parts.length){
+      if(remoteBase){
         for(const overlay of document.querySelectorAll(overlaySelector)){
+          if(overlay.inert)continue
           const b=rect(overlay)
-          if(valid(b)&&overlay.checkVisibility({checkVisibilityCSS:true}))
+          if(valid(b)&&overlay.checkVisibility({checkVisibilityCSS:true})){
+            remoteCover.push(shape(overlay,b))
             parts=parts.flatMap(p=>subtract(p,b))
+          }
         }
       }
-      remote.publish(parts,!!document.querySelector('dialog:modal,.sys-snip'))
+      remote.publish(parts,!!document.querySelector('dialog:modal,.sys-snip'),
+        remoteBase?silhouette(remoteBase,remoteCover,area):[])
     }
     for(const [id,btn] of buttons){
-      btn.hidden=managed.has(id)?!state.windows.some(win=>win.id===id):windows[id].closed
+      const running=managed.has(id)?state.windows.some(win=>win.id===id):!windows[id].closed
+      if(btn.dataset.taskAlias){
+        btn.dataset.open=String(running)
+        btn.dataset.active=String(id===focused)
+      }else btn.hidden=!running
       btn.classList.toggle('on',id===focused)
     }
   }
@@ -167,20 +233,20 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
     panel.onpointerdown=e=>{
       focus(id)
       const key=e.target.dataset.control
-      if(e.button!==0||![id+'.title',id+'.resize'].includes(key))return
+      if(drag||e.button!==0||![id+'.title',id+'.resize'].includes(key))return
       const m=wm.serialize().windows.find(v=>v.id===id)
       if(m.stage!=='normal')return
-      panel.setPointerCapture(e.pointerId)
-      drag={key,x:e.clientX,y:e.clientY,b:m.bounds}
+      host.pointers.capture(panel,e.pointerId)
+      drag={key,pointerId:e.pointerId,x:e.clientX,y:e.clientY,b:m.bounds}
     }
     panel.onpointermove=e=>{
-      if(!drag)return
+      if(!drag||drag.pointerId!==e.pointerId)return
       const {key,b,x,y}=drag,dx=e.clientX-x,dy=e.clientY-y
       if(key===id+'.title')wm.move(id,b.x+dx,b.y+dy)
       else wm.resize(id,{width:b.width+dx,height:b.height+dy})
       sync()
     }
-    panel.onlostpointercapture=()=>{drag=null}
+    panel.onlostpointercapture=e=>{if(e.pointerId===drag?.pointerId)drag=null}
     panel.onclick=e=>{
       const op=e.target.dataset.control
       if(op===id+'.min')wm.minimize(id)
@@ -194,6 +260,7 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
   }
   for(const [id,panel] of managed)bindPanel(id,panel)
   host.windows={
+    syncOverlays:sync,
     add(id,panel,button,initial,close){
       if(buttons.has(id))throw Error('窗口已存在 '+id)
       managed.set(id,panel);buttons.set(id,button)
@@ -206,8 +273,20 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
       if(!wm.serialize().windows.some(w=>w.id===id))host.toggleWindow(id)
       else focus(id)
     },
+    place(id,{x,y,width,height}){
+      if(!managed.has(id)||![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)
+        throw Error('请指定窗口和有效的位置、尺寸')
+      this.show(id)
+      if(wm.get(id).stage!=='normal')wm.restore(id)
+      wm.move(id,0,0)
+      wm.resize(id,{width,height})
+      wm.move(id,x,y)
+      sync()
+      return {...wm.get(id).bounds}
+    },
     maximize(id){wm.toggleMaximize(id);sync()},
     front:()=>focused,
+    inFront:el=>entries.some(win=>win.id===focused&&win.el===el),
     pin(id,value){
       if(!managed.has(id))throw Error('未知窗口 '+id)
       if(value)pinned.add(id)
@@ -221,6 +300,8 @@ window.installWindows=({host,story,frame,buttons,xp,bar})=>{
       wm.close(id);sync()
     }
   }
+  input=installWindowInput({host,wm,story,frame,sync,focus,entries:()=>entries})
+  Object.assign(host.windows,{cycle:input.cycle,snap:input.snap})
   host.saveLayout=()=>{
     sync()
     const {stack,windows}=story.snapshot()

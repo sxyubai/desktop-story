@@ -8,8 +8,12 @@
 import json, shutil, subprocess, sys, numpy as np, wave, os, math, re, random
 
 SR = 48000
-HERE = os.path.dirname(os.path.abspath(__file__))
-FILM = os.path.dirname(HERE)
+if getattr(sys, "frozen", False):
+    from studio_paths import FILM as _FILM
+    FILM = str(_FILM)
+else:
+    FILM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.join(FILM, "tools")
 OUT = os.path.join(FILM, 'out', 'sfx.wav')
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 

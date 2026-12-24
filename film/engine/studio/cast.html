@@ -7,6 +7,7 @@
   <title>角色管理器 · 星茫桌面引擎</title>
   <link rel="stylesheet" href="cast.css">
   <link rel="stylesheet" href="retake.css">
+  <link rel="stylesheet" href="workbench.css">
   <link rel="icon" href="data:,">
 </head>
 <body>
@@ -18,6 +19,7 @@
     <nav id="nav"></nav><div id="topTools"></div>
   </header>
   <div id="live" hidden></div>
+  <div id="desk" hidden></div>
   <div class="shell">
     <aside>
       <div id="asideTop"></div>
@@ -31,6 +33,8 @@
   <dialog id="dialog"><form id="form"></form></dialog>
   <div id="working" aria-live="polite" hidden><div><i></i><span id="operation">正在打开角色库…</span></div></div>
   <script src="retake.js"></script>
+  <script src="cast_relations.js"></script>
+  <script src="workbench.js"></script>
   <script src="cast.js"></script>
 </body>
 </html>

@@ -1,9 +1,10 @@
 """Serve the local Win11React_CN build in an isolated Playwright context."""
 import mimetypes
-from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-ROOT = Path(__file__).resolve().parents[2] / "references/clone/win11-clone-cn/build"
+from studio_paths import FILM
+
+ROOT = FILM.parent / "references/clone/win11-clone-cn/build"
 ORIGIN = "https://win11.xgram.invalid"
 
 
@@ -71,7 +72,7 @@ def ready(page):
       }
     """)
     page.evaluate("""()=>{
-      const names={STARTOGG:'start',STARTSRC:'search',EXPLORER:'files',MSEDGE:'browser',
+      const names={STARTOGG:'start',STARTSRC:'search',WIDGTOGG:'widgets',EXPLORER:'files',MSEDGE:'browser',
         SETTINGS:'settings',NOTEPAD:'note',CALNTOGG:'clock',PANETOGG:'panel'}
       for(const [key,name] of Object.entries(names)){
         const node=document.querySelector('.taskbar [data-action="'+key+'"]')
@@ -85,7 +86,8 @@ def ready(page):
         for(const node of document.querySelectorAll('.dskApp'))
           node.toggleAttribute('data-demo',node.textContent.trim()==='Buy me a coffee')
         const clock=document.querySelector('.taskDate'),now=new Date()
-        if(clock) clock.dataset.clock=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0')
+        const hour=String(now.getHours()).padStart(document.body.dataset.taskAlign==='center'?2:1,'0')
+        if(clock) clock.dataset.clock=hour+':'+String(now.getMinutes()).padStart(2,'0')
           +'\\n'+now.toLocaleDateString('zh-CN')
       }
       tidy()

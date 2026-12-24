@@ -6,8 +6,9 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from manual_record import FPS, Take
-from retake_video import STEP, assemble, clip_camera, media_range, splice_camera
+from manual_record import Take
+from capture_master import SUPPORTED_FPS
+from retake_video import assemble, clip_camera, media_range, splice_camera
 from studio import FILM, Studio, install_cursor, run_actions
 from studio_cast import read_json, save_json
 from studio_direction import Director
@@ -126,7 +127,7 @@ class Shelf:
                 meta = read_json(path)
                 if (
                     meta["version"] != 1
-                    or meta["fps"] != FPS
+                    or meta["fps"] not in SUPPORTED_FPS
                     or not (folder / "take.mp4").is_file()
                     or not (folder / "replay.json").is_file()
                     or not meta["frames"]
@@ -143,7 +144,7 @@ class Shelf:
         data = read_json(folder / "replay.json")
         if (
             data.get("version") != 1
-            or data["camera"]["fps"] != FPS
+            or data["camera"]["fps"] not in SUPPORTED_FPS
             or not (folder / "take.mp4").is_file()
             or set(data["configs"]) != set(data["baseline"]["computers"])
             or not all(event.get("device") in data["configs"] for event in data["events"])
@@ -161,7 +162,7 @@ class Shelf:
             "path": str(self.path(key) / "take.mp4"),
             "camera": bool(data["camera"].get("keys")),
             "frames": data["frames"],
-            "fps": FPS,
+            "fps": data["camera"]["fps"],
             "edit": data.get("edit"),
         }
 
@@ -245,6 +246,8 @@ class Player:
                 run_actions(
                     self.page, [action], studio=self.studio, director=self.director, root_frame=frame
                 )
+        elif kind == "pointers":
+            frame.evaluate("e=>desktop.pointers.replay(e.actions,e.t)", event)
         elif kind == "select":
             self.studio.select(frame.name)
         elif kind in WORDS:
@@ -290,12 +293,21 @@ class Player:
 
     def seek(self, data, t):
         last_move = impact = None
+        # Seeking compresses idle time. Restore the recorded phase at each boundary,
+        # then hold the remaining startup/shutdown time until the countdown ends.
+        power = {key: (0, info["power"]) for key, info in data["baseline"]["computers"].items()
+                 if "power" in info}
         self.notices = dict(data.get("notices", {}))
         clock_second = -1
         for event in data["events"]:
             if event["t"] >= t:
                 break
             kind = event["kind"]
+            if kind == "power":
+                key = event["device"]
+                power[key] = event["t"], event["state"]
+                self.studio.frames[key].evaluate("s=>desktop.machine.restorePower(s,true)", event["state"])
+                continue
             if kind == "notice":
                 self.notices[event["device"]] = event
                 continue
@@ -305,7 +317,7 @@ class Player:
             if kind == "move" and not self.buttons:
                 last_move = event
                 continue
-            if impact is not None and kind in ("down", "action", "text", "send", "select"):
+            if impact is not None and kind in ("down", "action", "text", "send", "select", "pointers"):
                 # Let a newly opened window, modal or remote connection settle.
                 delay = min(380, max(0, event["t"] - impact))
                 if delay:
@@ -316,13 +328,19 @@ class Player:
             if kind == "up" and self.buttons and event.get("control", "").startswith("desktop.item."):
                 self.page.wait_for_timeout(100)
             self.act(event, seeking=True)
-            if kind in ("up", "action", "send", "select"):
+            if kind in ("up", "action", "send", "select") or (
+                kind == "pointers" and any(a["type"] in ("up", "click", "dblclick") for a in event["actions"])
+            ):
                 impact = event["t"]
         if last_move:
             self.pointer(last_move)
         if impact is not None:
             self.page.wait_for_timeout(min(350, t - impact))
         self.clocks(data, t, freeze=True)
+        for key, (stamp, state) in power.items():
+            if "remaining" in state:
+                state = dict(state, remaining=max(0, state["remaining"] - (t - stamp)))
+            self.studio.frames[key].evaluate("s=>desktop.machine.restorePower(s,true)", state)
         for key, notice in self.notices.items():
             if notice:
                 self.notices[key] = {
@@ -366,13 +384,14 @@ class Retake:
         self.shelf, self.key = shelf, request["recording"]
         self.data = data = shelf.read(self.key)
         self.first, self.end = interval(request["first"], request["end"], data["frames"])
-        self.begin = self.first * STEP
-        self.span = (self.end - self.first) * STEP
+        self.fps = data["camera"]["fps"]
+        self.begin = self.first * 1000 / self.fps
+        self.span = (self.end - self.first) * 1000 / self.fps
         self.controls = shelf.options.copy()
         self.events = [
             dict(e, seq=i)
             for i, e in enumerate(data["events"])
-            if self.begin <= e["t"] < self.end * STEP
+            if self.begin <= e["t"] < self.end * 1000 / self.fps
         ]
         self.index = 0
         self.take = None
@@ -398,6 +417,7 @@ class Retake:
                 p,
                 list(data["configs"]),
                 computers=data["configs"],
+                away=data.get("away"),
                 shoot=data.get("shoot", False),
                 film_copy=True,
             )
@@ -411,7 +431,7 @@ class Retake:
                 document.body.append(mask)
             }""")
             director = Director(p, studio, None)
-            director.resume(data["baseline"])
+            director.resume(data["baseline"], hold_power=True)
             self.player = Player(studio, director)
             self.anchor = self.seek_source()
             self.player.seek(*self.anchor)
@@ -454,12 +474,12 @@ class Retake:
         seen = set()
         while data.get("parent") and data.get("edit"):
             edit = data["edit"]
-            a = edit["first"] * STEP
-            b = a + edit["length"] * STEP
+            a = edit["first"] * 1000 / self.fps
+            b = (edit["first"] + edit["length"]) * 1000 / self.fps
             if a < at < b or data["parent"] in seen:
                 break
             if at >= b:
-                at += edit["end"] * STEP - b
+                at += edit["end"] * 1000 / self.fps - b
             seen.add(data["parent"])
             data = self.shelf.read(data["parent"])
         return data, at
@@ -475,7 +495,7 @@ class Retake:
         self.player.clocks(*self.anchor)
         self.staging = TemporaryDirectory(dir=self.shelf.directory, prefix=".retake-")
         self.output = Path(self.staging.name) / "take.mp4"
-        self.take = Take(p, self.output.parent / "insert/take.mp4", announce=False)
+        self.take = Take(p, self.output.parent / "insert/take.mp4", announce=False, fps=self.fps)
         for frame in self.studio.frames.values():
             frame.evaluate("()=>{window.retakePreparing=false;desktop.tape.record(true)}")
         p.evaluate("""()=>{
@@ -485,6 +505,8 @@ class Retake:
         }""")
         p.recording_track = self
         self.take.start()
+        for frame in self.studio.frames.values():
+            frame.evaluate("desktop.machine.runTimer()")
         if self.controls["camera"]:
             self.take.camera["keys"] = clip_camera(self.data["camera"], self.first, self.end)
 
@@ -521,7 +543,7 @@ class Retake:
         length = (
             self.end - self.first
             if self.controls["duration"] == "fixed"
-            else max(1, round(take.duration * FPS))
+            else max(1, round(take.duration * self.fps))
         )
         data = self.data
         audio = assemble(
@@ -533,13 +555,14 @@ class Retake:
             total=data["frames"],
             length=length,
             size=data["camera"]["output"],
+            fps=self.fps,
         )
         delta = length - (self.end - self.first)
         total = data["frames"] + delta
         events = [e for e in data["events"] if e["t"] < self.begin]
-        events.extend(dict(e, t=e["t"] + self.begin) for e in patch if e["t"] < length * STEP)
+        events.extend(dict(e, t=round(e["t"] + self.begin)) for e in patch if e["t"] < length * 1000 / self.fps)
         events.extend(
-            dict(e, t=e["t"] + delta * STEP) for e in data["events"] if e["t"] >= self.end * STEP
+            dict(e, t=round(e["t"] + delta * 1000 / self.fps)) for e in data["events"] if e["t"] >= self.end * 1000 / self.fps
         )
         camera = dict(
             data["camera"],

@@ -5,7 +5,7 @@ async (os)=>{
   const frame=document.createElement('iframe')
   frame.name='story'
   frame.style.cssText='border:0;position:fixed;inset:0;width:100%;height:100%;clip-path:inset(100%);z-index:90000;background:transparent'
-  frame.src='/story/site/桌面预览.html?shell='+os
+  frame.src='/story/site/桌面预览.html?shell='+os+(xp&&window.desktop.vintageQQ?'&vintage=1':'')
   const loaded=new Promise(resolve=>frame.onload=resolve)
   document.body.append(frame)
   await loaded
@@ -16,7 +16,21 @@ async (os)=>{
     script.src='ime-preview/classic.js';script.onload=resolve;script.onerror=reject
     d.head.append(script)
   })
+  if(xp){
+    const load=async doc=>{
+      const link=doc.createElement('link')
+      link.rel='stylesheet';link.href='/story/site/assets/xp/desktop.css'
+      const ready=new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=reject})
+      doc.head.append(link)
+      await ready
+      doc.documentElement.classList.add('xp-pixels')
+      await doc.fonts.load('12px "XP UI"','我的电脑')
+      if(doc===d)await doc.fonts.load('16px "XP Chat"','聊天记录')
+    }
+    await Promise.all([load(document),load(d)])
+  }
   const story=w.desktop,host=window.desktop
+  w.studioPointers=host.pointers
   host.drag.mount(frame)
   const buttons=new Map()
   const apps=xp?['qq']:['qq','gpt','scan','shop']
@@ -41,7 +55,10 @@ async (os)=>{
     .story-task img,.story-task svg{object-fit:contain;width:24px;height:24px}
     .story-task.classic img{width:17px;height:17px}`
   document.head.append(style)
-  for(const id of apps){
+  const extra=story.vintage?['qqPanel','qqLogin','qqLogging']:[]
+  Object.assign(labels,{qqPanel:'QQ 好友',qqLogin:'QQ用户登录',qqLogging:'正在登录'})
+  for(const id of [...apps,...extra]){
+    if(extra.includes(id))images[id]=images.qq
     const btn=document.createElement('button')
     btn.title=labels[id];btn.dataset.control='task.'+id
     btn.hidden=true
@@ -74,7 +91,7 @@ async (os)=>{
   }
   for(const id of apps)host.icons.register({
     id,name:labels[id],icon:buttons.get(id).firstElementChild.cloneNode(true),
-    launch:()=>host.apps.send(id,'launch')
+    launch:()=>host.apps.send(id,id==='qq'&&story.vintage?'panel':'launch')
   })
   host.compose=({target,text,py,options,highlight,exact})=>{
     if(story.snapshot().focus!==target)throw Error('输入焦点不匹配 '+target)
