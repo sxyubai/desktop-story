@@ -41,11 +41,8 @@ def check(p):
     g("newChat")
     snap("chatgpt-start")
     assert f.locator('.gpt-welcome').is_visible()
-    # The effort selector remains reachable in ChatGPT appearance too.
-    assert f.locator('.gpt-engine').is_visible()
-    f.locator('.gpt-engine').click()
-    assert f.locator('.cx-picker').is_visible()
-    f.locator('.gpt-engine').click()
+    # The effort selector belongs to the Codex shell, matching the reference.
+    assert not f.locator('.gpt-engine').is_visible()
     # Conversation rows expose the reference context menu. Only delete mutates state.
     row=f.locator('[data-control="gpt.chat.1"]')
     row.click(button='right')

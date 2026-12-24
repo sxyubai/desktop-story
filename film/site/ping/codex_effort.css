@@ -96,7 +96,6 @@
 }
 
 .gpt-live.gpt-effort-enabled .gpt-engine{display:flex}
-.gpt-live:not(.gpt-codex) .gpt-engine{
-  grid-area:1/1/2/-1;justify-self:start;align-self:center;margin-left:10px;margin-right:0;
-}
+.gpt-live:not(.gpt-codex) .gpt-engine{display:none}
+
 
