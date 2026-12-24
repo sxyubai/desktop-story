@@ -303,11 +303,15 @@ window.installCodexEffort=({win,doc,compose,engine,elem,icon,button})=>{
     return {show(active,fast,paused){
       const next=active==='persistent'||active==='ultra'?active:active&&fast&&active!=='low'?'blue':null
       if(mode===next&&speed===fast&&still===paused)return
+      const sameMode=mode===next
       cancelAnimationFrame(frame)
       mode=next
       still=paused
       speed=fast
-      elapsed=0
+      // A speed toggle changes the clock rate. Keep the phase and particle
+      // positions so Persistent accelerates in place instead of becoming a
+      // second visual template.
+      if(!sameMode)elapsed=0
       then=performance.now()
       canvas.hidden=!mode
       if(mode)draw(then)
