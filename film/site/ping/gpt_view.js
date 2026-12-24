@@ -134,7 +134,9 @@ window.createChatView=(win,studio)=>{
     find('[data-prop="gpt.sec.recent"]').textContent=codex?'最近':'聊天'
     position()
   }
-  appearance('chatgpt')
+  // The shipped desktop opens on the Codex shell, matching the supplied
+  // reference. Saved sessions can still restore ChatGPT explicitly.
+  appearance('codex')
   const update=({empty,files,typing,busy})=>{
     win.classList.toggle('gpt-empty',empty)
     win.classList.toggle('gpt-busy',!!busy)

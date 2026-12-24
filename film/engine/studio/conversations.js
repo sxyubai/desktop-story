@@ -161,7 +161,7 @@ window.installConversations=({host,story,d,thread,read,draw})=>{
       projects,user,preferences:view.preferences()})},
     load(data){
       projects=structuredClone(data.projects||[]);user=data.user||defaultUser
-      view.appearance(data.appearance||'chatgpt',data.preferences?.skin||'default');view.setFolded(data.folded)
+      view.appearance(data.appearance||'codex',data.preferences?.skin||'default');view.setFolded(data.folded)
       view.restorePreferences(data.preferences)
       filter.value='';filter.hidden=true
       chats.clear()

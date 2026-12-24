@@ -35,7 +35,8 @@ def check(p):
           const n=document.querySelector(s),r=n.getBoundingClientRect(),w=document.querySelector('#gpt-window').getBoundingClientRect()
           return [r.x-w.x,r.y-w.y,r.width,r.height].map(Math.round)
         };return Object.fromEntries(['#gpt-window','.gpt-side','.gpt-thread','.gpt-turn','.gpt-compose','.gpt-native','.gpt-top'].map(k=>[k,box(k)]))}""")
-    assert g("appearance")=="chatgpt"
+    assert g("appearance")=="codex"
+    g("appearance",mode="chatgpt")
     g("launch")
     p.wait_for_timeout(420)
     g("newChat")
