@@ -70,6 +70,15 @@ window.createChatView=(win,studio)=>{
   brand.replaceChildren(mark,fold)
   find('.gpt-newchat svg').replaceWith(icon('new'))
   const model=elem('span','gpt-model-name','ChatGPT')
+  model.title='切换 ChatGPT / Codex'
+  model.style.cursor='pointer'
+  model.onclick=e=>{e.stopPropagation();appearance(win.classList.contains('gpt-codex')?'chatgpt':'codex')}
+  find('#gpt-title').style.cursor='pointer'
+  find('#gpt-title').onclick=e=>{e.stopPropagation();appearance(win.classList.contains('gpt-codex')?'chatgpt':'codex')}
+  find('.gptw-title').addEventListener('click',e=>{
+    if(e.target.closest('button'))return
+    appearance(win.classList.contains('gpt-codex')?'chatgpt':'codex')
+  })
   const topIcons=elem('div','gpt-codex-controls')
   topIcons.append(icon('upload'),icon('list'))
   bar.append(unfold,button('new','quickNew','新建聊天',()=>find('.gpt-newchat').click()),model,find('#gpt-title'),icon('down'),topIcons)
@@ -129,6 +138,7 @@ window.createChatView=(win,studio)=>{
     if(!['chatgpt','codex'].includes(value))throw Error('请选择 chatgpt 或 codex')
     const codex=value==='codex'
     win.classList.toggle('gpt-codex',codex)
+    model.textContent=codex?'Codex':'ChatGPT'
     codexView.appearance(codex,skin)
     find('.gpt-newchat span').textContent=codex?'新聊天':'新建聊天'
     find('[data-prop="gpt.sec.recent"]').textContent=codex?'最近':'聊天'

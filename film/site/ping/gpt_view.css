@@ -40,6 +40,8 @@
 .gpt-live.gpt-folded .gpt-top{padding-left:10px}
 .gpt-live :is(.gpt-native,.gpt-codex-nav,.gpt-codex-controls,.gpt-codex-name,.gpt-progress,.gpt-access,.gpt-engine,.gpt-tool,.gpt-model,.gpt-project-list),
 .gpt-live:not(.gpt-codex) :is(.gpt-brand>.gpt-glyph,.gpt-brand>[data-control="gpt.find"],#gpt-title){display:none}
+.gpt-live:not(.gpt-codex) .gpt-model-name{display:block}
+.gpt-live:not(.gpt-codex) #gpt-title{display:block!important;cursor:pointer}
 .gpt-live #gpt-thread{position:relative;padding:10px 0 20px;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-gutter:stable both-edges;user-select:text}
 .gpt-live .gpt-turn,.gpt-live .gpt-offline-prompts{position:relative;width:min(var(--col),100%);margin:0 auto 28px;font-size:var(--font);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--fg)}
 .gpt-live .gpt-offline-prompts:empty{display:none}

@@ -37,6 +37,9 @@ def check(p):
         };return Object.fromEntries(['#gpt-window','.gpt-side','.gpt-thread','.gpt-turn','.gpt-compose','.gpt-native','.gpt-top'].map(k=>[k,box(k)]))}""")
     assert g("appearance")=="codex"
     g("appearance",mode="chatgpt")
+    f.locator('.gptw-title').dispatch_event('click')
+    assert g("appearance")=="codex"
+    g("appearance",mode="chatgpt")
     g("launch")
     p.wait_for_timeout(420)
     g("newChat")

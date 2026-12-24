@@ -144,7 +144,13 @@ config=>{
     configure(config)
     if(config.notepadBounds)window.notePreference?.load(config.notepadBounds)
   }
-  else if(config.saved)host.session.load(config.saved)
+  else if(config.saved){
+    // The packaged workbench always opens on the supplied Codex reference.
+    // The top model label can still switch to ChatGPT during the session.
+    const saved=structuredClone(config.saved)
+    if(saved.state?.gpt)saved.state.gpt.appearance='codex'
+    host.session.load(saved)
+  }
   loading=false
   if(!id||filmCopy)return
   for(const doc of [document,document.querySelector('iframe[name=story]').contentDocument]){
