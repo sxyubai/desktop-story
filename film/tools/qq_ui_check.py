@@ -23,7 +23,8 @@ with sync_playwright() as pw:
     search=item(win,"qq.search")
     search.fill("相馆")
     assert not item(win,"chat.dad").is_visible()
-    click(win,"chat.family.pin")
+    item(win,"chat.family").click(button="right")
+    win.locator('[data-control="chat.family.pin"]:visible').click()
     search.fill("")
     assert item(win,"chat.family").evaluate("el=>el.style.top")=="3px"
     click(win,"chat.family")
@@ -100,11 +101,17 @@ with sync_playwright() as pw:
                 snap(os+"-"+cid+"-"+str(width))
                 if cid=="family":
                     assert "旧照片扫好" in item(f,"qq.group.announcement").inner_text()
+                    if os=="xp" and f.evaluate("!!desktop.qqSkin"):
+                        for edition in ("2006","2008"):
+                            app(f,"version",mode=edition,show="none")
+                            assert item(f,"qq.group.members").is_visible()
+                            assert not story(f).locator(".qq-im-show:visible").count()
+                        app(f,"version",mode="auto",show="both")
     for os in SYSTEMS:
         f=s.select(os)
         app(f,"open",id="family")
         f.evaluate("""()=>{for(let i=0;i<26;i++)desktop.apps.send('qq','incoming',{groupId:'family',from:'mom',text:'底片编号 '+i})}""")
-        log=story(f).locator("#qq-proof").evaluate_handle("""root=>[...root.querySelectorAll('div')].find(el=>el.clientHeight>300&&el.scrollHeight>el.clientHeight+100&&getComputedStyle(el).overflowY==='auto'&&el.textContent.includes('底片编号'))""")
+        log=story(f).locator("#qq-proof").evaluate_handle("""root=>root.querySelector('#chat-list')||[...root.querySelectorAll('div')].find(el=>el.clientHeight>300&&el.scrollHeight>el.clientHeight+100&&getComputedStyle(el).overflowY==='auto'&&el.textContent.includes('底片编号'))""")
         log.evaluate("el=>el.scrollTop=68")
         app(f,"incoming",text="还有一张。",groupId="family",**{"from":"mom"})
         assert log.evaluate("el=>Math.abs(el.scrollTop-68)<2")

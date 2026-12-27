@@ -1,0 +1,30 @@
+语音生成与试音来源
+2026-12-22　《报平安》第一集开拍准备
+
+一、用户推荐的 BertVITS2pp
+项目  https://github.com/KdaiP/BertVITS2pp
+中文说明  https://github.com/KdaiP/BertVITS2pp/blob/main/README.zh-CN.md
+本机实测源码  https://github.com/KdaiP/BertVITS2pp/tree/f39efda665ac435dae77c0711df3111d72a4ce7b
+Windows 一键包  https://pan.baidu.com/s/14BF6zMOKjwyAbCgDHOkvww?pwd=0721
+已训练模型  https://pan.baidu.com/s/1tBQCk42VEuXLZ8Ej_uEiZA?pwd=0721
+两份网盘提取码均为 0721。网盘只确认到提取页，未验包。此次从作者仓库与模型页面安装。
+普通话微调权重  https://huggingface.co/KdaiP/BertVITS2pp_finetuned
+本机只用 aishell3.pt，不仿特定公众人物。作者将微调权重标为 CC BY-NC-SA 4.0，当前只做内部研究试听。
+文本编码器  https://huggingface.co/KdaiP/ModernBERT-CJE-large
+语料介绍  https://www.openslr.org/93/
+预训练底模  https://huggingface.co/KdaiP/BertVITS2pp_pretrained
+有微调权重即可做这两句推理，未训练新模型。
+
+二、千问预设音色
+项目  https://github.com/QwenLM/Qwen3-TTS
+1.7B CustomVoice  https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice
+说明和权重许可见模型卡。按文本指令引导演员语气，无需真人参考录音。
+
+三、原有本机试听环境
+sherpa-onnx  https://github.com/k2-fsa/sherpa-onnx
+普通话多音色 VITS  https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-icefall-zh-aishell3.tar.bz2
+历史样片使用 Windows 系统合成声。sherpa-onnx 的 28 号是另一次试音的默认选项。
+旧音保留在 film/out/ping/。怪谈候选不编入家庭戏的试听串。
+
+本机模型及隔离环境放在 %LOCALAPPDATA%/Xgram/tts/，不要打入引擎包。
+配音选角、听感、复现及实际使用见 作品/陨星之茫/报平安/制作/第01集_七秒试音.md。

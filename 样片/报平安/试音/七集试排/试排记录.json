@@ -1,0 +1,127 @@
+{
+  "model": "Qwen3-TTS-12Hz-1.7B-CustomVoice",
+  "status": "本地预设音色试排，未定角。",
+  "takes": {
+    "妈妈": {
+      "role": "mom",
+      "actor": "Serena",
+      "seed": 251,
+      "words": "是他。那阵子你天天戴着耳机听，我说不是，你能少听一回。",
+      "instruct": "五十多岁的妈妈，给已经成年的女儿回手机语音，普通话。听见一段多年前的录音，认出来了。声音偏低，稳稳地，近距离说家常。说完“是他”稍停，后面慢下来，尾句有一点心疼，忍住了，轻轻收声。",
+      "temperature": 0.75,
+      "seconds": 6.08,
+      "source_sha256": "baa0ad7c31ff18a760f0277c7873b62b21f654f75852718ee8f288c5d68b119d"
+    },
+    "周遥": {
+      "role": "yao",
+      "actor": "Ryan",
+      "seed": 417,
+      "words": "左鞋里藏的六块。我拿指甲剪拆了半晚上。",
+      "instruct": "32岁男性用普通话发一条很日常的手机语音，和从小认识的朋友闲聊，声音清晰利落，语速稍快，随意自然，语气很平。",
+      "temperature": 0.75,
+      "seconds": 3.76,
+      "source_sha256": "e0d5f2bccd63df334ef789aaae27fe5f8b5a8845cb7a2cf58dbe91e8264b8973"
+    },
+    "许满": {
+      "role": "xu",
+      "actor": "Serena",
+      "seed": 97,
+      "words": "听得出来我哭过吗？",
+      "instruct": "二十六岁的年轻女人在电脑旁，试麦克风，怕隔壁的人听见。刚哭过，轻轻吸气，凑近麦克风，压低声音，悄悄问小女孩一个问题。轻、自然，语尾略微上扬。",
+      "temperature": 0.75,
+      "seconds": 2.0,
+      "source_sha256": "669ceee43dc557c40902e7370f711ec10c41cb516b1def6d03675f2b78bb54ab"
+    },
+    "爸爸": {
+      "role": "dad",
+      "actor": "Aiden",
+      "seed": 88,
+      "words": "喂？听得见吗？",
+      "instruct": "一个三十多岁的爸爸在电脑上戴好耳机后试音，对第一次通话的陌生姑娘说话，普通话，温和、亲切，像在家里。喂字轻短，停一下，问对面听不听得见，发音清晰，语调自然。",
+      "temperature": 0.75,
+      "seconds": 1.44,
+      "source_sha256": "a240d10634ca1d433b57806fd06f9f5ce1dc9bdf43c5a22b352c90788a7bb582"
+    },
+    "门外": {
+      "role": "door",
+      "actor": "Dylan",
+      "seed": 137,
+      "words": "周遥叫我来搬，开下门。",
+      "instruct": "一个四十岁左右的男搬运工隔着玻璃门招呼店里的人。说的是人名周遥。大声一点，语气随便，略急着下班，有距离感，普通话。",
+      "temperature": 0.75,
+      "seconds": 1.92,
+      "source_sha256": "7048d994b037ab5bb47d66bfe155b9a5d38827359fad08d51b92ee35d65ccda9"
+    }
+  },
+  "videos": {
+    "妈妈_语音版": {
+      "audit": {
+        "video": "妈妈_语音版.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60.0,
+        "frames": 1417,
+        "duration": 23.617,
+        "expected": 23.617,
+        "audio": true,
+        "audioDuration": 23.61,
+        "peakDB": -3.3,
+        "review": [],
+        "errors": []
+      },
+      "playback": [
+        {
+          "clip": "录音末段",
+          "second": 3.5089,
+          "match": 0.9998,
+          "error_seconds": -6e-05
+        },
+        {
+          "clip": "妈妈回复",
+          "second": 14.5863,
+          "match": 1.0,
+          "error_seconds": -1e-05
+        }
+      ]
+    },
+    "妈妈_文字版": {
+      "audit": {
+        "video": "妈妈_文字版.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60.0,
+        "frames": 1343,
+        "duration": 22.383,
+        "expected": 22.383,
+        "audio": true,
+        "audioDuration": 22.37,
+        "peakDB": -4.5,
+        "review": [],
+        "errors": []
+      },
+      "playback": [
+        {
+          "clip": "录音末段",
+          "second": 3.7183,
+          "match": 0.9998,
+          "error_seconds": -0.00019
+        }
+      ]
+    }
+  },
+  "sha256": {
+    "周遥_邮票钱.wav": "8f10ff061fdc1501648fbaa5993fa9300f33ddb9bb8239b90f3adff45e8013ee",
+    "妈妈_少听一回.wav": "53a968d3a4b0c92bd4605dffb9736b69d3945dca7d7e03d7d7c77159a15e777b",
+    "妈妈_文字版.mp4": "684f90c236d2c4e84fdba4128e5444d761bdcd689baeb3e4c136ee559ac282d1",
+    "妈妈_语音版.mp4": "936cb9988db105e10aaed4577bebf936c374774acd7aab486c161d6dbf5efbee",
+    "爸爸与门外_叠声四秒.wav": "1cd03d44a0d1bdc881ebbcdac406342d86434149a35991ab011791d1b7113f7c",
+    "许满_试音三秒.wav": "8a5a73605ca2da4a630400fbfce0ebbf6b76397410c02a4e2d2328ff3f4ddf3e",
+    "分轨/周遥_合成原声.wav": "e0d5f2bccd63df334ef789aaae27fe5f8b5a8845cb7a2cf58dbe91e8264b8973",
+    "分轨/妈妈_合成原声.wav": "baa0ad7c31ff18a760f0277c7873b62b21f654f75852718ee8f288c5d68b119d",
+    "分轨/爸爸_合成原声.wav": "a240d10634ca1d433b57806fd06f9f5ce1dc9bdf43c5a22b352c90788a7bb582",
+    "分轨/爸爸_接通.wav": "235028eef561b493c8f1f8ce905c6c4222b659085b91677a5ed139f97d66b8c2",
+    "分轨/许满_合成原声.wav": "669ceee43dc557c40902e7370f711ec10c41cb516b1def6d03675f2b78bb54ab",
+    "分轨/门外_合成原声.wav": "7048d994b037ab5bb47d66bfe155b9a5d38827359fad08d51b92ee35d65ccda9",
+    "分轨/门外_敲玻璃.wav": "bd54fe4f6aa648a05ea5ba839e75a1e4652fd111c1103ca5b270895c63285237"
+  }
+}

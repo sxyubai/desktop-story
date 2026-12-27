@@ -8,6 +8,7 @@
   }
   function disconnect(){
     sharing=false;generation++;lastShare=''
+    studio.cancelRemoteTransfers()
     for(const n of pair)send(n,{remoteShare:null,guest:n===pair[1]})
     pair=[]
   }
@@ -24,9 +25,11 @@
     }
     for(const name of systems.keys()){
       const qqVisible=studio.active===name||name===remote?.guest
-      if(studio.ready&&visibility.get(name)!==qqVisible){
-        visibility.set(name,qqVisible)
-        send(name,{qqVisible})
+      const foreground=studio.active===name
+      const state=foreground?'active':qqVisible?'remote':'hidden'
+      if(studio.ready&&visibility.get(name)!==state){
+        visibility.set(name,state)
+        send(name,{qqVisible,foreground})
       }
     }
   }
@@ -34,7 +37,7 @@
   studio.shareRemote=value=>{
     if(value&&(!studio.remote||pair.length!==2||pair.some(n=>(studio.phases.get(n)||'desktop')!=='desktop')))
       throw Error('请先连接并登录远程桌面')
-    if(!value)generation++
+    if(!value){generation++;studio.cancelRemoteTransfers()}
     sharing=!!value;notify()
   }
   studio.deliverCross=(to,{packet,epoch})=>{
@@ -74,12 +77,12 @@
     studio.remote=null
     if(!show)return notify()
     const {x,y,w,h,parts,target}=view
-    const scale=Math.min(w/innerWidth,h/innerHeight)
-    const left=x+(w-innerWidth*scale)/2,top=y+(h-innerHeight*scale)/2
-    const path=parts.map(([l,t,r,b])=>{
-      const a=(l-left)/scale,c=(t-top)/scale,dx=(r-l)/scale,dy=(b-t)/scale
-      return 'M'+a+' '+c+'h'+dx+'v'+dy+'h-'+dx+'Z'
-    }).join(' ')
+    const width=guest.offsetWidth,height=guest.offsetHeight
+    const scale=Math.min(w/width,h/height)
+    const left=x+(w-width*scale)/2,top=y+(h-height*scale)/2
+    const px=x=>(x-left)/scale,py=y=>(y-top)/scale
+    const path=view.strips.map(([t,b,l,r,p,q])=>
+      'M'+px(l)+' '+py(t)+'H'+px(r)+'L'+px(q)+' '+py(b)+'H'+px(p)+'Z').join(' ')
     Object.assign(guest.style,{visibility:'visible',zIndex:2,transformOrigin:'0 0',
       transform:'translate('+left+'px,'+top+'px) scale('+scale+')',clipPath:path?'path("'+path+'")':'inset(100%)',
       pointerEvents:view.blocked?'none':'auto'})

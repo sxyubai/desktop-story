@@ -24,7 +24,10 @@
   function apply(){
     const theme=current()
     document.body.style.colorScheme=theme
-    const story=document.querySelector('iframe[name=story]').contentDocument
+    const frame=document.querySelector('iframe[name=story]')
+    const story=frame.contentDocument
+    frame.style.colorScheme=theme
+    story.documentElement.style.colorScheme=theme
     story.body.dataset.desktopTheme=theme
     for(const doc of [story,document]){
       for(const n of doc.querySelectorAll('[data-picker]'))n.dataset.scheme=theme
@@ -40,5 +43,28 @@
     {id:'theme',label:current()==='dark'?'切换到浅色主题':'切换到深色主题',
      run:()=>set(current()==='dark'?'light':'dark')}
   ])
-  host.apps.register('theme',{label:'个性化',actions:{state:current,set:({mode})=>set(mode)}})
+  // Arrange the live buttons, including app windows registered after boot.
+  let bar={align:'left',order:[]}
+  const strip=document.querySelector('.tsbar')
+  function arrange(){
+    if(!strip)return
+    for(const child of [...strip.children,...host.taskGroup.children]){
+      const btn=child.matches('[data-control]')?child:child.querySelector('[data-control]')
+      const name=bar.order.includes(btn?.dataset.taskAlias)?btn.dataset.taskAlias:btn?.dataset.control
+      const index=child===host.taskGroup?-1:bar.order.indexOf(name)
+      child.style.order=bar.order.length?String(index<0?bar.order.length:index):''
+    }
+  }
+  function taskbar({align='left',order=[]}={}){
+    if(!['left','center'].includes(align)||!Array.isArray(order)||order.some(k=>typeof k!=='string'))
+      throw Error('请提供任务栏位置和按钮名称')
+    bar={align,order:[...order]}
+    document.body.dataset.taskAlign=align
+    host.taskGroup.style.display=order.length?'contents':'flex'
+    arrange()
+    return bar
+  }
+  if(strip)new MutationObserver(arrange).observe(strip,{childList:true,subtree:true})
+  host.session.register('taskbar',{save:()=>bar,load:taskbar})
+  host.apps.register('theme',{label:'个性化',actions:{state:current,set:({mode})=>set(mode),taskbar}})
 })()

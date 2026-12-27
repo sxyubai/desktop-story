@@ -3,7 +3,21 @@ config=>{
   const multi=Array.isArray(config.machines)&&config.profiles
   const {profiles,channel,machines}=multi?config:{profiles:config,channel:'qq',machines:['xp','w11']}
   const label=channel==='wechat'?'微信':'QQ'
-  function deliver(from,to,dest,origin,packet){
+  function permits(from,to,packet){
+    if(from.id===to.id||typeof packet.text!=='string'||!packet.text.trim()||!packet.uid)return false
+    if(packet.groupId===undefined)return packet.to===to.id&&from.contacts.some(c=>c.id===to.id)&&
+      to.contacts.some(c=>c.id===from.id)
+    if(typeof packet.groupId!=='string'||packet.to!==packet.groupId)return false
+    const includes=(a,b)=>a.groups.some(g=>g.id===packet.groupId&&g.members.some(m=>m.id===b.id))
+    return includes(from,to)&&includes(to,from)
+  }
+  function deliver(from,to,packet){
+    if(!to||!permits(from,to,packet))return
+    if(typeof studio!=='undefined'&&studio.transit)return studio.transit.send(channel,to.id,packet)
+    const dest=systems.get(to.os)
+    if(!dest?.contentWindow)return
+    let origin
+    try{origin=new URL(dest.src).origin}catch{return}
     const msg={[channel+'Receive']:packet}
     if(typeof studio!=='undefined'&&studio.network)studio.send(from.os,to.os,msg,packet.body?.length||0)
     else dest.contentWindow.postMessage(msg,origin)
@@ -32,6 +46,7 @@ config=>{
     const other=accounts.get(c.id)
     if(other&&!other.contacts.some(x=>x.id===p.id))throw Error('跨机 '+label+' 联系人必须双向配置')
   }
+  if(typeof studio!=='undefined')studio.transit?.register(channel,accounts,permits)
   addEventListener('message',e=>{
     const packet=e.data?.[channel+'Send']
     if(!packet||typeof packet!=='object')return
@@ -47,31 +62,10 @@ config=>{
     }
     if(!from||packet.from!==from.id)return
     if(packet.groupId!==undefined){
-      if(typeof packet.groupId!=='string'||packet.to!==packet.groupId||
-         typeof packet.text!=='string'||!packet.text.trim()||!packet.uid)return
       const group=from.groups.find(g=>g.id===packet.groupId)
-      if(!group||!group.members.some(m=>m.id===from.id))return
-      for(const member of group.members){
-        if(member.id===from.id)continue
-        const to=accounts.get(member.id)
-        if(!to)continue
-        const toGroup=to.groups.find(g=>g.id===packet.groupId)
-        if(!toGroup||!toGroup.members.some(m=>m.id===to.id)||
-           !toGroup.members.some(m=>m.id===from.id))continue
-        const dest=systems.get(to.os)
-        if(!dest||!dest.contentWindow)continue
-        let destOrigin
-        try{destOrigin=new URL(dest.src).origin}catch{continue}
-        deliver(from,to,dest,destOrigin,packet)
-      }
+      for(const member of group?.members||[])deliver(from,accounts.get(member.id),packet)
       return
     }
-    const to=accounts.get(packet.to)
-    if(!to||!from.contacts.some(c=>c.id===to.id))return
-    const dest=systems.get(to.os)
-    if(!dest||!dest.contentWindow)return
-    let destOrigin
-    try{destOrigin=new URL(dest.src).origin}catch{return}
-    deliver(from,to,dest,destOrigin,packet)
+    deliver(from,accounts.get(packet.to),packet)
   })
 }

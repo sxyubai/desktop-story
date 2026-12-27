@@ -1,0 +1,16 @@
+{
+  "model": "qwen",
+  "device": "cuda",
+  "speaker": "Serena",
+  "name": "Serena",
+  "text": "接下来请听天气预报。今天夜间到明天白天，多云转阴，局部地区有阵雨。偏南风二到三级。",
+  "style": "普通话女播音员在电台里播本地天气预报，语调清晰平稳，语速中等，播报自然连贯。",
+  "seed": 417,
+  "length": null,
+  "noise": null,
+  "temperature": 0.78,
+  "sample_rate": 24000,
+  "seconds": 9.52,
+  "inference_seconds": 64.5506,
+  "sha256": "bb465dfec1ef0db37ad424f83b3e5f54d501f6a036b01c470814146090fa57da"
+}

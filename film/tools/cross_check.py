@@ -40,12 +40,19 @@ def main():
             assert x.evaluate("new TextDecoder().decode(desktop.files.read(desktop.files.desktop+'/主机.txt'))")=="from win"
             run({"remote":"xp"},{"dragFrom":"desktop.item.远端.txt","dragTo":"desktop.grid","toSystem":"w11"})
             assert w.evaluate("new TextDecoder().decode(desktop.files.read(desktop.files.desktop+'/远端.txt'))")=="from xp"
-            run({"remote":"host"},{"shareRemote":False})
+            run({"remote":"host"})
+            s.network("w11",{"latency":5000})
+            w.evaluate("desktop.apps.send('clipboard','text',{text:'过期的共享内容'})")
+            p.wait_for_function("studio.transit.remotePending()")
+            run({"shareRemote":False})
+            assert not p.evaluate("studio.transit.remotePending()")
+            assert p.evaluate("studio.network.state('w11').pending===0 && studio.network.state('xp').pending===0")
+            s.network("w11",{"latency":0})
             assert not w.evaluate("desktop.clipboard.read()?.remote")
             run({"shareRemote":True},{"linkUp":False},{"linkUp":True})
             assert not p.evaluate("studio.sharing()")
             assert not errors,errors
-            print("PASS linked clipboard text, folder batch, no overwrite, bidirectional drag, disconnect")
+            print("PASS linked clipboard text, folder batch, no overwrite, bidirectional drag, cancel in-flight copy")
         finally:
             p.screenshot(path=FILM/"out/studio/cross.png")
             print(errors)

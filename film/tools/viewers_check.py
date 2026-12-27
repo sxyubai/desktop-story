@@ -121,7 +121,8 @@ def check(p,s,f,root):
     assert not send('video','state')['fullscreen']
     take=None
     if f.name=="w11":
-        take=Take(p,OUT/"video.mp4")
+        # Never verify a previous run's movie after an encoder output collision.
+        take=Take(p,root/"capture"/"video.mp4")
         take.start()
     try:
         key("video.play").click()

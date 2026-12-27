@@ -1,0 +1,25 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[{"id":"mom","name":"妈妈","avatar":"url(ping/yao.png) center/cover"},{"id":"zhou","name":"周格","avatar":"old1"}],"groups":[{"id":"rescue","name":"南湾现场","announcement":"先保留原图，再确认窗牌。","members":[{"id":"mom","name":"妈妈","role":"管理员"},{"id":"zhou","name":"周格","role":"成员"},{"id":"man","name":"许满","role":"成员"}]}]}
+  }},
+  {"target":"desktop.qq","double":true},{"wait":900},
+  {"app":"qq","verb":"open","data":{"id":"rescue"}},{"wait":800},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"警察已经到南湾照相馆。门是从里面扣上的，老许不肯开。"}},
+  {"wait":1300},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","groupId":"rescue","text":"周遥的旧资料里没有右鞋细节。我只在家里听过一次。"}},
+  {"wait":1400},
+  {"app":"qq","verb":"send","data":{"text":"把右鞋两句原话单独截出来。不要发名字，不要发旧报纸。"}},
+  {"wait":1500},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"门里回了一句：右鞋已经拆开了。问是谁教你们的。"}},
+  {"wait":1500},
+  {"camera":"cut","target":"qq.title","zoom":1.18,"offset":[0,35]},
+  {"wait":900},
+  {"target":"desktop.gpt","double":true},{"wait":800},
+  {"camera":"cut","target":"gpt.input","zoom":1.42,"offset":[0,-105]},
+  {"app":"gpt","verb":"reply","data":{"text":"门内的人知道右鞋，却没有回答谁把它缝起来，也没有解释左38和右空。它在复述答案，不能证明现场安全。"}},
+  {"wait":2300},
+  {"app":"gpt","verb":"reply","data":{"text":"把问题改成：右鞋拆开后，鞋底里有没有六块钱。只问这一项，等待对方自己补全。"}},
+  {"wait":2400},
+  {"camera":"move","target":"gpt.input","zoom":1,"duration":0.9},{"wait":900}
+]

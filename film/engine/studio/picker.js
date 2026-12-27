@@ -3,7 +3,7 @@
   const host=window.desktop,fs=host.files,xp=!!document.querySelector('#work-space')
   const base=p=>p.slice(0,p.lastIndexOf('\\')).replace(/^([CD]):$/,'$1:\\')
   function show({root,mode='open',title,scope='picker',confirm,multiple=false,initial=[],start,
-      filename='',accept=()=>true,submit,cancel}){
+      filename='',defaultExtension='',accept=()=>true,submit,cancel}){
     const save=mode==='save',folder=mode==='folder'
     if(!submit)throw Error('缺少文件选择回调')
     const embedded=!!root
@@ -96,7 +96,8 @@
       if(save){
         if(!dir)throw Error('请选择保存目录')
         if(!nameBox.value||/[\\/:]/.test(nameBox.value))throw Error('请输入有效的文件名')
-        const path=dir.replace(/\\$/,'')+'\\'+nameBox.value
+        const label=nameBox.value+(nameBox.value.includes('.')?'':defaultExtension)
+        const path=dir.replace(/\\$/,'')+'\\'+label
         if(fs.exists(path)){
           const existing=fs.stat(path)
           if(existing.dir)throw Error('已存在同名文件夹')

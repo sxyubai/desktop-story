@@ -3,7 +3,7 @@ window.createSelection=(view,activate)=>{
   let ids=new Set(),anchor,lead
   view.records=new Map()
   view.items=new Map()
-  const ordered=()=>[...view.records.values()]
+  const ordered=()=>view.order||[...view.records.values()]
   const selected=()=>ordered().filter(v=>ids.has(v.id))
   function paint(){
     for(const [key,node] of view.items){
@@ -24,7 +24,7 @@ window.createSelection=(view,activate)=>{
     if(!v){anchor=null;set([]);return}
     if(event.button===2&&ids.has(id)){lead=id;paint();return}
     if(event.shiftKey&&view.records.has(anchor)){
-      const keys=[...view.records.keys()]
+      const keys=ordered().map(v=>v.id)
       const a=keys.indexOf(anchor),b=keys.indexOf(id)
       const range=keys.slice(Math.min(a,b),Math.max(a,b)+1)
       set(event.ctrlKey?[...ids,...range]:range,id)
@@ -37,18 +37,60 @@ window.createSelection=(view,activate)=>{
       }else set([id],id)
     }
   }
+  function reveal(){
+    const el=view.items.get(lead)
+    if(!el)return
+    el.focus({preventScroll:true})
+    el.scrollIntoView({block:'nearest',inline:'nearest'})
+  }
+  function selectResults(items){
+    const keys=items.map(v=>v.id).filter(id=>view.items.has(id))
+    if(!keys.length)return
+    activate()
+    anchor=keys[0]
+    set(keys)
+    reveal()
+  }
+  function navigate(key,event){
+    const list=ordered(),here=view.items.get(lead)
+    let next
+    if(key==='End')next=list.at(-1)
+    else if(key==='Home'||!here)next=list[0]
+    else{
+      // Follow the displayed rows/columns, including manually placed icons.
+      const horizontal=key==='ArrowLeft'||key==='ArrowRight'
+      const sign=key==='ArrowLeft'||key==='ArrowUp'?-1:1
+      const origin=here.getBoundingClientRect()
+      let best=Infinity
+      for(const item of list){
+        const r=view.items.get(item.id).getBoundingClientRect()
+        const dx=r.left-origin.left,dy=r.top-origin.top
+        const forward=sign*(horizontal?dx:dy)
+        const side=Math.abs(horizontal?dy:dx)
+        if(forward<=0||side>forward)continue
+        const score=forward+side*2
+        if(score<best){next=item;best=score}
+      }
+    }
+    if(next){choose(next,{shiftKey:event.shiftKey});reveal()}
+  }
   function bind(item,v){
     view.items.set(v.id,item)
     view.records.set(v.id,v)
+    let deferred
     item.onpointerdown=e=>{
       if(e.target.closest('input'))return
       activate()
-      // Defer collapsing an existing selection until click, so it can be dragged.
-      if(e.button===0&&ids.has(v.id)&&!e.ctrlKey&&!e.shiftKey)return
+      // Ctrl held before pressing a selected item means copy on drag, deselect on click.
+      deferred=e.button===0&&ids.has(v.id)?e.pointerId:null
+      if(deferred!==null)return
       choose(v,e)
     }
     item.onclick=e=>{
-      if(!e.ctrlKey&&!e.shiftKey&&!e.target.closest('input'))choose(v)
+      if(e.target.closest('input'))return
+      if(deferred===e.pointerId)choose(v,e)
+      else if(!e.ctrlKey&&!e.shiftKey)choose(v)
+      deferred=null
     }
     item.onfocus=()=>{if(item.matches(':focus-visible')&&!ids.has(v.id))choose(v)}
   }
@@ -70,7 +112,7 @@ window.createSelection=(view,activate)=>{
       if(!rect){
         rect=document.createElement('div');rect.className='zf-marquee'
         document.body.append(rect)
-        if(origin.isConnected)origin.setPointerCapture(ev.pointerId)
+        if(origin.isConnected)desktop.pointers.capture(origin,ev.pointerId)
       }
       Object.assign(rect.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
       const next=new Set(e.ctrlKey?old:[])
@@ -83,11 +125,12 @@ window.createSelection=(view,activate)=>{
       set(next)
     }
     const cancel=event=>{
+      if(event.pointerId!=null&&event.pointerId!==e.pointerId)return
       if(event.type==='keydown'&&event.key!=='Escape')return
       if(event.type!=='pointerup')set(old)
       anchor=lead
       rect?.remove()
-      if(origin.hasPointerCapture(e.pointerId))origin.releasePointerCapture(e.pointerId)
+      desktop.pointers.release(origin,e.pointerId)
       controller.abort()
     }
     const controller=new AbortController()
@@ -95,7 +138,7 @@ window.createSelection=(view,activate)=>{
     addEventListener('pointermove',move,options)
     for(const type of ['pointerup','pointercancel','keydown','blur'])addEventListener(type,cancel,options)
   }
-  return {bind,choose,box,selected,has:id=>ids.has(id),
+  return {bind,choose,box,selected,navigate,selectResults,has:id=>ids.has(id),
     all(){activate();set(view.records.keys());anchor=[...ids][0]},
     refresh(){set([...ids].filter(id=>view.records.has(id)),ids.has(lead)?lead:null)}
   }
@@ -105,16 +148,19 @@ window.createIconLayout=(view,xp)=>{
   const dx=xp?86:90,dy=xp?84:90
   let positions=new Map(),auto=false,snap=true,sort='default'
   const dimensions=()=>({
-    w:view.root.clientWidth||innerWidth,h:view.root.clientHeight||innerHeight-(xp?30:48)
+    w:view.root.clientWidth||innerWidth,h:view.root.offsetHeight||innerHeight-(xp?30:48)
   })
   const clamp=(v,low,high)=>Math.max(low,Math.min(v,high))
   function arrange(){
-    const {w,h}=dimensions()
-    const rows=Math.max(1,Math.floor((h-2)/dy)),cols=Math.max(1,Math.floor(w/dx))
+    const {w,h:height}=dimensions()
+    const width=Math.max(1,Math.floor(w/dx))
+    const crowded=view.records.size>width*Math.max(1,Math.floor((height-2)/dy))
+    // Reserve space for a horizontal scrollbar only once the desktop fills up.
+    const h=height-(crowded?16:0)
+    const rows=Math.max(1,Math.floor((h-2)/dy)),cols=Math.max(width,Math.ceil(view.records.size/rows))
     const used=[]
     function free([x,y]){
-      return x>=0&&y>=0&&x+dx-8<=w&&y+dy-4<=h&&
-        used.every(([a,b])=>Math.abs(a-x)>=dx-8||Math.abs(b-y)>=dy-4)
+      return used.every(([a,b])=>Math.abs(a-x)>=dx-8||Math.abs(b-y)>=dy-4)
     }
     const cell=i=>[4+dx*Math.floor(i/rows),Math.min(h-dy+4,6+dy*(i%rows))]
     const records=[...view.records.values()]
@@ -127,26 +173,42 @@ window.createIconLayout=(view,xp)=>{
       const rank=new Map([...positions.keys()].map((id,i)=>[id,i]))
       records.sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity))
     }
-    let next=0
+    const points=new Map()
+    // Reserve valid saved positions before finding gaps for displaced icons.
     for(const v of records){
-      const item=view.items.get(v.id)
       let point=!auto&&positions.get(v.id)
       if(point&&snap)point=cell(clamp(Math.round((point[0]-4)/dx),0,cols-1)*rows+
         clamp(Math.round((point[1]-6)/dy),0,rows-1))
-      if(!point||!free(point)){
-        while(next<rows*cols&&!free(cell(next)))next++
-        point=cell(next++)
-      }
+      if(!point||point[0]<0||point[1]<0||point[0]+dx-8>Math.max(w,cols*dx)||point[1]+dy-4>h||!free(point))continue
       used.push(point)
+      points.set(v.id,point)
+    }
+    let next=0
+    for(const v of records){
+      const item=view.items.get(v.id)
+      let point=points.get(v.id)
+      if(!point){
+        while(!free(cell(next)))next++
+        point=cell(next++)
+        used.push(point)
+        points.set(v.id,point)
+      }
       Object.assign(item.style,{left:point[0]+'px',top:point[1]+'px',width:(dx-8)+'px',height:(dy-4)+'px'})
     }
+    view.order=records.map(v=>({v,x:points.get(v.id)[0],y:points.get(v.id)[1]}))
+      .sort((a,b)=>a.x-b.x||a.y-b.y).map(p=>p.v)
+    view.root.classList.toggle('zf-overflow',used.some(([x])=>x+dx-8>w))
   }
   function place(ids,x,y){
     if(auto||!ids.length)throw Error('请先关闭自动排列')
     const elements=ids.map(id=>view.items.get(id))
     if(elements.some(v=>!v))throw Error('桌面项目已变化')
-    const bounds=elements.map(el=>el.getBoundingClientRect())
-    const {w,h}=dimensions()
+    const root=view.root,rect=root.getBoundingClientRect()
+    x+=root.scrollLeft-rect.left
+    y-=rect.top
+    const bounds=elements.map(el=>({x:el.offsetLeft,y:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight,
+      left:el.offsetLeft,top:el.offsetTop,right:el.offsetLeft+el.offsetWidth,bottom:el.offsetTop+el.offsetHeight}))
+    const w=root.scrollWidth,h=root.clientHeight
     const r=bounds[0]
     let mx=x-r.x-r.width/2,my=y-r.y-r.height/2
     if(snap){

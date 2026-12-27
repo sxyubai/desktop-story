@@ -39,7 +39,7 @@ window.createDesktopEngine=function(layout,dialogs){
       messages:Object.fromEntries(dialogs.map(d=>[d.id,d.messages.filter(m=>m.at<=0&&!m.mine)])),
       drafts:Object.fromEntries(dialogs.map(d=>[d.id,''])),gpt:'',shop:'',posted:'',marked:false,
       thread:[],attached:false,answer:'',audio:null,range:false,scan:null,paper:false,width:955,
-      notice:'',noticeUntil:0,drag:null}
+      notice:'',noticeUntil:0,drag:null,todesk:'',todeskHidden:false,todeskDevice:false,todeskConnected:false,todeskLegacy:true}
   }
   function activate(s,id,t){
     const w=s.windows[id]
@@ -149,6 +149,15 @@ window.createDesktopEngine=function(layout,dialogs){
       if(id==='gpt')s.thread.push(text)
       field(s,id,'');s.focus=id+'.input';s.ime=null
       return
+    }
+    if(id==='todesk'){
+      if(op==='input'){s.focus=target;if(a.text!==undefined)s.todesk=a.text;return}
+      if(op==='tab'){s.todeskTab=target.slice('todesk.tab.'.length);return}
+      if(op==='eye'){s.todeskHidden=!s.todeskHidden;return}
+      if(op==='copy'){say('邀请码已复制到本机剪贴板');return}
+      if(op==='connect'){s.todeskConnected=!!s.todesk.trim();say(s.todeskConnected?'已连接到林遥的电脑':'请输入设备代码');return}
+      if(op==='device'){s.todeskDevice=true;return}
+      if(['remote','files','watch','add','edit','settings','history'].includes(op)){say({remote:'正在打开远程控制',files:'正在打开文件传输',watch:'已进入观看模式',add:'已打开添加设备',edit:'临时密码已更新',settings:'高级设置暂不可用',history:'暂无历史连接'}[op]||'');return}
     }
     switch(target){
       case 'shop.mark':s.marked=!s.marked;break

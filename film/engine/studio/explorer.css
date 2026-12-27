@@ -64,6 +64,8 @@
 .zf-xp .zf-item.zf-selected img{filter:brightness(.8) sepia(.2) hue-rotate(170deg)}
 .zf-item .zf-rename{width:100%;padding:0 1px}
 .zf-desk.zf-desk{position:absolute;inset:0;pointer-events:none;background:transparent;color:white;text-shadow:1px 1px 2px black}
+.zf-desk.zf-overflow{overflow:auto hidden;pointer-events:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.zf-desk.zf-overflow .zf-item{overflow:hidden}
 .zf-desk .zf-item{pointer-events:auto;position:absolute;gap:4px;padding:12px 2px 0;font:12px/16px "Microsoft YaHei UI",sans-serif;box-sizing:border-box;cursor:default;user-select:none}
 .zf-desk .zf-item img,.zf-desk .zf-item svg{width:36px;height:36px;object-fit:contain;flex:none}
 .zf-desk.zf-win .zf-item{padding-top:16px;gap:6px}
@@ -79,6 +81,10 @@
 .zf-menu.zf-xp{background:white;border:1px solid #888;padding:2px;border-radius:0;box-shadow:2px 2px 3px #0005;width:148px}
 .zf-menu.zf-xp button{padding-block:3px;border-radius:0}
 .zf-menu.zf-xp button:hover{background:#316ac5;color:white;box-shadow:none}
+.note-file-group>:not(:first-child){display:none!important}
+.zf-menu.zf-xp:has([data-control="note.menu.saveAs"]){width:215px}
+[data-control="note.file"]{cursor:default;user-select:none}
+[data-control="note.file"]:hover{background:#8883}
 .zf-dialog{position:fixed;inset:0;margin:auto;padding:0;border:1px solid #505050;border-radius:8px;width:390px;max-width:95vw;box-shadow:0 12px 46px #0006;background:#242424}
 .zf-dialog::backdrop{background:transparent}
 .zf-dialog .zf-head{display:flex;justify-content:space-between;align-items:center;padding-left:10px;height:34px}
@@ -113,6 +119,13 @@
 .zf-menu button:focus-visible{outline:1px solid #559eee;outline-offset:-2px}
 .zf-menu hr{border:0;border-top:1px solid #8885;margin:4px 8px}
 .zf-menu button:disabled{pointer-events:none}
+.zf-menu button[aria-haspopup=menu]::after{content:'';width:6px;height:6px;rotate:-45deg;border:solid currentColor;border-width:0 1px 1px 0;margin-left:auto;margin-right:4px}
+.zf-menu button[aria-expanded=true]{background:#8883}
+.zf-menu[data-scope="qq.chat"]{width:165px;padding:5px;border-radius:8px;font:14px/20px "Microsoft YaHei UI",sans-serif}
+.zf-menu[data-scope="qq.chat"] .zf-menu{width:185px}
+.zf-menu[data-scope="qq.chat"] button{height:29px}
+.zf-menu[data-scope="qq.chat"] button:has(svg){padding-left:9px}
+.zf-menu[data-scope="qq.chat"] svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .zf-count{white-space:pre}
 
 .zf-grid .zf-item svg{width:72px;height:72px}
@@ -124,3 +137,58 @@
 .zf-preview small{opacity:.78}
 .zf-xp .zf-preview{background:white}
 .zf-pane .zf-tools{overflow-x:auto;scrollbar-width:thin}
+/* Compact Win11 mode keeps the native frame, navigation and real file selection. */
+.zf-pane .zf-crumbs,.zf-pane [data-control="files.refresh"],.zf-pane [data-control="files.more"]{display:none}
+#explorerApp.zf-compact{
+  border:1px solid #454745;border-radius:9px;overflow:hidden;background:#0b0d0b;color:#eee;
+  &>.toolbar{height:32px;min-height:32px;background:#0b0d0b;border:none}
+  & .topInfo{max-width:222px;height:32px;padding:0 12px;background:#222422;border-radius:7px 7px 0 0;margin-right:auto;gap:10px}
+  & .appFullName{font:12px/1.35 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#fff}
+  & .actbtns{margin-left:auto}
+  & .actbtns>.uicon{width:47px}
+  & .windowScreen{background:#1b1d1b}
+  & .zf-pane{font:12px/1.35 "Segoe UI","Microsoft YaHei UI",sans-serif;background:#1b1d1b;color:#f2f3f4}
+  & .zf-nav{order:-1;height:45px;background:#232523;padding:6px 10px;gap:5px}
+  & .zf-nav>button{padding:0 2px;width:20px;justify-content:center;display:flex;font-size:16px}
+  & .zf-nav>[data-control="files.refresh"]{font-size:20px;margin:0 22px 0 9px}
+  & .zf-nav input,& .zf-crumbs{height:32px;border:0;border-radius:5px;background:#ffffff0d}
+  & .zf-crumbs{display:flex;align-items:center;flex:1;min-width:0;overflow:hidden;cursor:text}
+  & .zf-crumbs button{font-size:13px;padding-inline:10px;gap:14px}
+  & .zf-crumbs button:after{content:"❯";font-size:11px;color:#eee}
+  & .zf-crumbs img{width:15px;height:15px}
+  & .zf-address:not(:focus){position:absolute;width:0;height:0;opacity:0;padding:0;pointer-events:none}
+  & .zf-nav:has(.zf-address:focus) .zf-crumbs{display:none}
+  & .zf-nav input:focus{border-bottom:2px solid #66b3f6;background:#111}
+  & .zf-search{width:26%;font-size:13px;padding-inline:12px;margin-left:4px}
+  & .zf-search::placeholder{color:#ddd}
+  & .zf-tools{height:44px;padding:0 6px;border-block:1px solid #303230;background:#1b1d1b;gap:6px}
+  & .zf-tools button{display:flex;margin:0;height:33px;padding-inline:9px;justify-content:center}
+  & .zf-tools button img{width:16px;height:16px}
+  & .zf-tools :is([data-control="files.new"],[data-control="files.view"],[data-control="files.sort"]):after{content:"⌄";font-size:12px}
+  & .zf-tools [data-control="files.preview"]{margin-left:auto}
+  & .zf-tools [data-control="files.preview"]:before{content:"◫";font-size:16px}
+  & .zf-main{min-width:0}
+  & .zf-side{width:166px;background:#1b1d1b;padding:0;border-right:1px solid #2b2d2b}
+  & .zf-side button{padding:0 13px 0 16px;height:25px;gap:11px}
+  & .zf-side button img{width:16px;height:16px}
+  & .zf-side button:is([data-control^="files.side.pin."],[data-control="files.side.桌面"],[data-control="files.side.文档"],[data-control="files.side.图片"],[data-control="files.side.下载"]):after{content:"✦";margin-left:auto;color:#999;font-size:8px}
+  & .zf-side hr{border:none;border-top:1px solid #363836;margin:10px 0}
+  & .zf-preview{width:20%;justify-content:center;border:0;background:#212321}
+  & .zf-count{white-space:pre;height:26px;padding:6px 10px 3px;background:#1b1d1b;color:#fafafa}
+  & .zf-details{padding:0 5px 0 13px;scrollbar-width:thin;scrollbar-color:#999 transparent}
+  & .zf-details .zf-item,& .zf-columns{width:100%;min-width:550px;display:grid;height:22px;align-items:center;column-gap:0;padding:0 2px;
+    grid-template-columns:16px minmax(198px,1fr) 146px 115px 80px;text-align:left;font-size:12px}
+  & .zf-columns{position:sticky;top:0;z-index:1;height:30px;margin:0;background:#1b1d1b;border:0;color:#e7e7e7}
+  & .zf-columns span{border:0}
+  & .zf-columns span:first-child{grid-column:1/3;padding:0}
+  & .zf-details .zf-item img,& .zf-details .zf-item svg{width:14px;height:14px}
+  & .zf-details .zf-item span{padding-left:2px}
+  & .zf-details .zf-item span:last-child{text-align:right;padding-right:4px}
+  & .zf-details .zf-selected{background:#234160;box-shadow:inset 0 0 0 1px #4b7399}
+}
+body[data-theme=light] #explorerApp.zf-compact{
+  & .toolbar,& .zf-nav,& .zf-tools,& .zf-count,& .zf-preview{color:#181818;background:#f0f0f0;border-color:#ddd}
+  & .topInfo,& .zf-pane,& .zf-columns,& .zf-side,& .zf-nav input,& .zf-crumbs{color:#181818;background:white;border-color:#ddd}
+  & .appFullName,& .zf-crumbs button:after,& .zf-search::placeholder{color:#333}
+  & .zf-details .zf-selected{background:#cce8ff;box-shadow:inset 0 0 0 1px #99d1ff}
+}

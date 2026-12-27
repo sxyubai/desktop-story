@@ -1,0 +1,108 @@
+桌面故事 ｜ Windows XP 与经典 QQ 素材索引
+整理于 2026-12-22。以下为查找入口，仓库地址和核对时的提交号分开列出。
+下文的本地路径相对项目根目录。实际采用范围和验收记录见 film/engine/XP_MATERIALS.md。
+本地素材包所用的 32 个下载地址和文件 SHA-256 见同目录 xp-assets.json。
+
+一、Windows XP 原版资源
+https://github.com/bartekl1/windows-ui-assets
+本次核对版本 21970f48b8f66b4d44742cb30388c1454512d681
+光标（CUR 和 ANI）
+https://github.com/bartekl1/windows-ui-assets/tree/main/Cursors/Windows%20XP
+声音（开关机、通知、系统事件）
+https://github.com/bartekl1/windows-ui-assets/tree/main/Sounds/Windows%20XP
+图标文件
+https://github.com/bartekl1/windows-ui-assets/tree/main/Icons/Windows%20XP
+图标预览表
+https://github.com/bartekl1/windows-ui-assets/blob/main/Tables/Windows%20XP%20Icons.md
+壁纸预览表
+https://github.com/bartekl1/windows-ui-assets/blob/main/Tables/Windows%20XP%20Wallpapers.md
+壁纸原文件
+https://github.com/bartekl1/windows-ui-assets/tree/main/Wallpapers/Windows%20XP
+注意：作者说明仓库结构和 Markdown 使用 MIT，微软素材另属原权利人。
+
+二、QQ2006 界面和声音
+https://github.com/mengkunsoft/QQ2006
+本次核对版本 2dce4e47beb9b55494c492a6cf6e2c01eb77dbe3
+演示 https://lab.ur1.fun/QQ2006/
+预览 https://github.com/mengkunsoft/QQ2006/blob/HEAD/preview.png
+图片 https://github.com/mengkunsoft/QQ2006/tree/HEAD/img
+声音 https://github.com/mengkunsoft/QQ2006/tree/HEAD/sound
+页面 https://github.com/mengkunsoft/QQ2006/blob/HEAD/index.html
+注意：作者注明仅供学习交流、勿商用，代码修改和分享需保留出处。素材版权归腾讯。
+
+三、千禧年网吧桌面、QQ2005 和桌面故事制作
+https://github.com/cheeryeee/millennium-desktop-video
+本次核对版本 8bc05c5372970a3cfef0fbcb5e93b011e9e2e24f
+页面、点阵字体和阴影
+https://github.com/cheeryeee/millennium-desktop-video/tree/main/desktop
+https://github.com/cheeryeee/millennium-desktop-video/blob/main/desktop/ASSET-SOURCES.json
+《23号机，禁止下机》分镜、渲染检查与声音
+https://github.com/cheeryeee/millennium-desktop-video/tree/main/story-video
+https://github.com/cheeryeee/millennium-desktop-video/blob/main/story-video/render.py
+https://github.com/cheeryeee/millennium-desktop-video/blob/main/story-video/SFX-SOURCES.md
+制作教程及成片入口
+https://github.com/cheeryeee/millennium-desktop-video/tree/main/tutorial-video
+https://github.com/cheeryeee/millennium-desktop-video/releases
+第三方素材与许可
+https://github.com/cheeryeee/millennium-desktop-video/blob/main/THIRD_PARTY_NOTICES.md
+字体子集只含原剧本用字。动态中文需完整字库或匹配字形的回退字体。
+缝合像素字体 https://github.com/TakWolf/fusion-pixel-font
+文泉驿点阵宋体 https://sourceforge.net/projects/wqy/files/wqy-bitmapfont/
+
+四、故事制作流程参考
+https://github.com/cheeryeee/skills
+本次核对版本 b6b3a1fd6b1ed9766d2df46c4ac29ed6ae8eeaea
+模拟恐怖、群聊伪纪录、镜头设计和验收
+https://github.com/cheeryeee/skills/blob/main/analog-horror-video-production/SKILL.md
+
+五、声音原出处（据上述 SFX-SOURCES.md，使用时逐项核对原页和署名要求）
+电脑风扇 Broken Fan Loop / dklon / CC BY 3.0
+https://opengameart.org/content/broken-fan-loop
+键盘 Keyboard Soundpack #1 / unicaegames / CC0
+https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes
+鼠标、脚步 Sound Effects Pack / OwlishMedia / CC0
+https://opengameart.org/content/sound-effects-pack
+敲门 25 spooky sound effects / bart / 可选 CC BY 3.0
+https://opengameart.org/content/25-spooky-sound-effects
+https://creativecommons.org/licenses/by/3.0/
+https://creativecommons.org/publicdomain/zero/1.0/
+用户提到的 B 站键鼠音效分享暂缺原视频地址和 UP 主信息，未核实是否与以上音效相同。
+可搜“鼠标点击 键盘打字 音效素材 分享”。项目现有样本记录在 film/assets_audio_src/SOURCES.md。
+站内检索入口（不是已确认的来源）
+https://search.bilibili.com/all?keyword=%E9%BC%A0%E6%A0%87%E7%82%B9%E5%87%BB%20%E9%94%AE%E7%9B%98%E6%89%93%E5%AD%97%20%E9%9F%B3%E6%95%88%E7%B4%A0%E6%9D%90%20%E5%88%86%E4%BA%AB
+
+六、项目原有 XP 桌面来源
+https://github.com/ducbao414/win32.run
+本地挂载说明见 film/engine/DESKTOP.md。旧版 QQ 预览见 film/site/qq-preview/README.md。
+
+七、QQ 秀和两版界面的年代核对
+2003 年 QQ 1230 版已经加入 QQ 秀，8 月评测写明私聊右侧可显示或隐藏对方形象。
+https://tech.sina.com.cn/i/c/2003-05-20/1048188834.shtml
+https://tech.sina.com.cn/s/n/2003-08-08/1444218783.shtml
+2006 年 4 月 QQ 2006 Beta1 的 QQ 秀教程
+https://tech.sina.com.cn/s/2006-04-26/1602919167.shtml
+经典款布局采用用户提供的 QQ2006 全图，右栏依次为对方形象、个人空间和我的形象。
+https://raw.githubusercontent.com/mengkunsoft/QQ2006/2dce4e47beb9b55494c492a6cf6e2c01eb77dbe3/preview.png
+QQ 2008 Beta1 登录框与图 11 的聊天窗口、双人 QQ 秀及快速换装
+https://tech.sina.com.cn/s/s/2008-04-10/09072129627.shtml
+https://i2.sinaimg.cn/IT/cr/2008/0410/2024726956.jpg
+https://i0.sinaimg.cn/IT/cr/2008/0410/2023684655.jpg
+https://tech.sina.com.cn/s/s/2008-04-10/09072129629.shtml
+https://i3.sinaimg.cn/IT/cr/2008/0410/2434944477.jpg
+2008 年 7 月 QQ2008 正式版主面板、搜索栏和聊天工具栏
+https://tech.sina.com.cn/s/2008-07-08/0920723724.shtml
+https://i1.sinaimg.cn/IT/s/2008-07-08/3c7ae29e15af417aa5a3e75986fe939d.jpg
+https://i0.sinaimg.cn/IT/s/2008-07-08/e29b3188ca40754d22df6a2f62fc7f27.jpg
+QQ 2008 主面板与私聊同屏、双人 QQ 秀和中间的小工具条
+https://www.woshipm.com/ucd/76894.html
+https://image.woshipm.com/wp-files/2014/04/d9feace6b40129c8383babd8d6260cf42.jpg
+2008 年 9 月的主界面及聊天页签介绍
+https://soft.zol.com.cn/107/1077505.html
+https://soft.zol.com.cn/107/1077507.html
+本地参照在 references/xp-materials/QQ2006、references/xp-materials/Sina-QQ2008 和 references/xp-materials/QQ2008。
+好友主面板与私聊是两个独立窗口。QQ 秀在私聊右侧，不能按有没有 QQ 秀判断 06 或 08。
+
+八、当前 XP 字体原包
+https://github.com/TakWolf/fusion-pixel-font/releases/download/2026.11.10/fusion-pixel-font-12px-proportional-otf.woff2-v2026.11.10.zip
+https://deb.debian.org/debian/pool/main/x/xfonts-wqy/xfonts-wqy_1.0.0~rc1.orig.tar.gz
+字库与许可在 film/site/assets/xp/fonts，音效署名见 film/assets_audio_src/SOURCES.md。

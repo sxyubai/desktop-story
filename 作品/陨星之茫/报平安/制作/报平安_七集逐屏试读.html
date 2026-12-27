@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>报平安 · 七集逐屏试读</title>
+<style>
+:root{color-scheme:light;--ink:#202f30;--muted:#596860;--accent:#993e2e;--rule:#d3cec0;--paper:#fcfaf3}
+*{box-sizing:border-box}
+body{margin:0;background:#eae8df;color:var(--ink);font:16px/1.72 "Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:clamp(0px,3vh,40px) auto;background:var(--paper);min-height:94svh;display:flex;flex-direction:column;padding:clamp(16px,4vw,44px) clamp(18px,6vw,76px) 22px;box-shadow:0 6px 24px #342f220c}
+header,nav,.meta,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding-bottom:16px;border-bottom:1px solid var(--rule)}
+b{letter-spacing:.18em;font-size:20px}
+small,.muted{color:var(--muted);font-size:14px}
+select,button{font:inherit;cursor:pointer;border:1px solid var(--rule);border-radius:6px;color:inherit;background:transparent;padding:6px 12px}
+button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button:disabled{opacity:.36;cursor:default}
+#next{background:var(--ink);color:var(--paper);min-width:8em;padding:9px 15px}
+#dots{display:flex;gap:5px;margin:22px 0 10px}
+#dots i{height:3px;flex:1;background:var(--rule)}
+#dots i.past{background:#62817a}
+#dots i.now{background:var(--accent)}
+.meta{color:var(--accent);font-size:15px;letter-spacing:.06em;font-weight:600}
+#story{margin:auto 0;padding:clamp(20px,5vh,68px) 0}
+h1{font-size:clamp(23px,3.5vw,34px);font-family:"Noto Serif CJK SC","Songti SC",SimSun,serif;margin:0 0 1.1em;line-height:1.4}
+p{margin:.92em 0;font-size:clamp(18px,2.35vw,23px);overflow-wrap:anywhere}
+p:last-child{margin-bottom:0}
+.move{font-size:clamp(16px,2vw,19px);color:var(--muted)}
+.document,.draft{border-left:3px solid #62817a;padding:6px 16px;background:#eaece5;font-variant-numeric:tabular-nums}
+.draft{background:#f6eade;border-color:var(--accent)}
+.draft small{display:block;color:var(--accent)}
+.speech{display:grid;grid-template-columns:5.2em 1fr;gap:1em;align-items:baseline}
+.who{font-size:.8em;color:#305652;font-weight:600}
+audio{width:min(100%,420px);height:42px}
+nav{margin-top:8px;border-top:1px solid var(--rule);padding-top:18px}
+footer{font-size:13px;color:var(--muted);margin-top:14px;line-height:1.7}
+@media(max-width:650px){main{min-height:100svh;margin:0}.speech{display:block}.who{display:block}header small,nav small{display:none}.meta{font-size:14px}button,select{font-size:15px}h1{font-size:24px}.document,.draft{padding:6px 10px}#page{white-space:nowrap}}
+@media(max-height:860px){
+ main{margin:0 auto;min-height:100svh;padding-top:18px;padding-bottom:14px}
+ header{padding-bottom:10px}#dots{margin:14px 0 8px}
+ #story{padding:18px 0}h1{font-size:clamp(23px,3vw,29px);margin:0 0 .75em}
+ p{font-size:clamp(18px,2.2vw,21px);margin:.72em 0}.move{font-size:clamp(16px,2vw,18px)}
+ nav{padding-top:12px}footer{margin-top:8px}
+}
+@media(max-width:650px){
+ .speech{display:grid;grid-template-columns:3.9em 1fr;gap:.4em}.who{font-size:15px}
+}
+@media(max-height:700px){
+ main{padding-top:10px;padding-bottom:10px}#story{padding:12px 0}
+ p{font-size:18px;margin:.52em 0}.move{font-size:16px}h1{font-size:23px}
+ #dots{margin:10px 0 6px}nav{padding-top:9px}footer{font-size:12px}
+}
+@media(max-width:360px){footer{line-height:1.35}nav{margin-top:0}}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair section{padding:12px 16px;background:#e7efe9;min-height:255px}
+.pair section+section{background:#f2e9db}
+.pair strong{display:block;border-bottom:1px solid #bbc1b7;padding-bottom:6px;color:#264940}
+.pair p{font-size:19px;line-height:1.55;margin:.55em 0 0}
+.pair small{display:block;color:var(--muted)}
+.pair .new{color:var(--accent)}
+@media(max-width:650px){
+ .pair{gap:8px}.pair section{padding:8px;min-height:300px}
+ .pair p{font-size:16px}.pair strong{font-size:15px}
+}
+@media(max-height:700px) and (max-width:650px){
+ .pair section{min-height:0;padding:6px}.pair p{font-size:15px;line-height:1.36}
+ .pair strong,.pair small{font-size:13px}#story:has(.pair) h1{font-size:19px}
+}
+.take{padding:.3em 0;display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}
+.take strong{font-size:16px;color:#305652}.take audio{grid-row:2;grid-column:1/-1;width:100%}
+.take button{font-size:14px;padding:4px 10px}
+.afterVoice{visibility:hidden}
+.take p{grid-row:3;grid-column:1/-1;margin:0;font-size:18px}
+.samples{display:flex;gap:12px;align-items:center;font-size:15px;flex-wrap:wrap;margin-top:14px}
+.samples a{color:#305652;text-underline-offset:4px}
+.samples a:focus-visible{outline:2px solid var(--accent)}
+#story:has(.take) .move{margin:.52em 0}
+@media(max-width:650px){.samples{font-size:14px;gap:8px}.take{gap:5px}.take strong{font-size:15px}.take p{font-size:16px}}
+@media(max-height:700px){#story:has(.take){padding:6px 0}.take audio{height:36px}#story:has(.take) h1{margin-bottom:.4em}.samples{margin-top:7px}}
+</style>
+<main>
+<header><div><b>报平安</b> <small>陨星之茫　/　逐屏试读</small></div><select id="pick" aria-label="选集"></select></header>
+<div id="dots" aria-hidden="true"></div>
+<div class="meta"><span id="chapter"></span><span id="page"></span></div>
+<section id="story" aria-live="polite" aria-atomic="true"></section>
+<nav><button id="back">← 上一屏</button><small>用 ← → 键翻页，按自己的速度读</small><button id="next">下一屏 →</button></nav>
+<footer>七集试读　·　灰字表示动作和声音，浅红底是草稿。语音可点播或查看文字，片尾歌以歌词代读。</footer>
+</main>
+<script type="text/plain" id="script">
+#七秒
+2026 年 8 月 16 日 · 老许照相馆
+~「老许照相馆歇业清仓」。许满把最后一台扫描仪挂上去。
+妈|满满，十点半我去接你。
+妈|明天去给爸爸扫墓。花我来买。
+许满|好。妈，爸以前给我唱歌那张盘，你收哪儿了？
+/
+旧硬盘 · 妈妈的文件夹
+妈|你爸那张盘没刻完。我这儿还有一小段。
+~封面上写着「爸爸唱给满满的歌」。第四行只有一个 04。
+=爸爸唱歌_2008.wav　00:00:07
+/
+七秒 · 试音
+@第01集_爸爸唱歌_2008.wav
+爸爸|黄豆黄豆，躲进鞋口……
+~歌声停住。收音机还在报天气。
+男人|老许，关了。
+/
+许满的电脑 · 回听
+@回听_3至5秒.wav
+许满|我爸停的地方，剪过吗？
+GPT|广播还在。只凭七秒，分不清挂断还是剪过。
+!我当时以为他明天还会接着唱。
+/
+许满和妈妈 · 发送音频文件
+~许满从旧录音末尾截出 2.4 秒，另存为文件，发给妈妈。
+=爸爸唱歌_末段.wav　225.04 KB
+许满|妈，你老说我认错人。叫我爸关掉的，是周叔叔吧？
+妈|是他。
+/
+妈妈的回信
+~许满刚打了两个字，妈妈录了一条语音回复。
+!那你
+%妈妈_少听一回|妈 · QQ 语音条　5″|那阵子你天天戴着耳机听。我说不是，你能少听一回。
+~她把「你」删了。又删掉「那」。
++妈妈
+/
+电子报存档 · 南湾老许照相馆
+~许满搜「南湾 老许照相馆 2008」，在庭审报道里选中「周恪」。
+=2008 年 8 月 16 日晚，原合伙人周恪持刀阻止许某离开，拉扯中刺伤许某，致其死亡。
+~她翻回妈妈的聊天窗。
+许满|我爸走的那天，他来店里到底想找什么？
+/
+照相馆 · 清仓帖
+~旧消息里，妈妈还在交代收摊的事。
+妈|扫描仪留给遥遥。他要扫以前的全班照。
+~许满点开「遥哥·修图」的资料。头像旁边是姓名「周遥」。
+周遥|我明早自己搬。今天不派车。
+许满|留着呢。
+/
+毕业照 · 扫描预览
+~嘀，嘀。照片右边有道黑线。许满把裁切框往左收了一点。
+=南湾小学　2002 届　老许照相馆
+许满|明天带张大的来试试。右边那道还在。
+周遥|丫头那张画够大。她说给你留两个格子。
+许满|分一个给帮她改作文的。
+/
+庭审报道 · 放大店门上的一张纸
+~玻璃上贴着一个缺了颗牙的小男孩。照片旁边印着「寻人启事」。
+=周遥，男，八岁。2002 年 5 月 28 日在南湾小学附近失踪。
+=联系人　周恪（父亲）
+/
+2026 年 · 同一个名字
+~许满把写着「周遥」的启事移到「遥哥·修图」的资料旁。
+妈|他来找底片，想知道那天谁带走了遥遥。
+妈|后来遥遥回来了，你爸没等到。
+~周遥的头像亮了一下。
+周遥|你扫的那张，是我们班的吗？
+#谁在举手
+2026 年 · 旧照
+许满|是你们班。那天你们在操场拍的？
+周遥|嗯。我爸跟你爸一块儿拍的。
+~许满翻回报道。周遥走失那天，有一卷底片不见了。
+/
+存档 · 周恪的庭审原话
+周恪|他跟我说，操场那卷根本没拍出来。
+周恪|我跟他挨家挨户找了六年。现在你跟我说，那卷一直在他柜子后面？
+/
+扫描预览 · 底片移交收条
+~报道写着，工人拆旧暗房时发现了铁盒。老许当天下午把底片交给了警方。
+=操场　　移交日期　2008 年 8 月 16 日
+~许满选中「移交日期」。收条上没有「发现日期」这一栏。
+/
+事发次日的晚报
+隔壁老板|听见里面摔东西，我才报的警。跑过去，卷帘门已经拉到底了。
+~许满把报纸留在桌面上，翻回爸爸的旧盘。那晚只有一段父女通话。
+=下一项　小满，今天轮到你当老师。
+/
+爸爸的电脑兴趣班 · 教学演示
+=心里想个数。卡片上有它就选狗，没有就选猫。
+~演示里的小手点完七张卡，猜中数字 12。下面可以给老师留言。
+小满|爸爸笨蛋
+~小手按下「举手」。老师那头响了一声小铃铛。
+/
+2008 年 · 最后一局
+=学生　许满　8 岁
+~许满翻到聊天的最后两行。
+爸爸|明天爸爸去度假村接你，吃儿童套餐。
+小满|那我要自己挑玩具
+/
+2008 年 · 八月十六日晚
+~五张卡已经翻开。许满把回放拖到最后。
+=有一张找错啦。
+~她把进度条又拖了回去。
+/
+2026 年 · 许满的输入框
+!那天我要是做对了，铃一响，爸爸会不会回来坐下？
+~她没按发送。鼠标回到当年的第七张卡上。
+/
+2026 年 · 20:36
+~街坊群里有人发了张紫色流星的照片。
+~叮铃。许满把回放拖回第五张，弹出来的窗口没跟着退。
+=学生「小满」举手了。
+/
+20:36:11 · 接听
+~许满点下接听。旧电脑的桌面出现在她的屏幕里，角落提示「临时回放已开启」。
+=2008 年 8 月 16 日　20:36
+~许满把遮住卡片的记事本拖到一边。另一支鼠标又把它拖了回来。
+小满|爸爸？别偷看。
+#八月十二号
+接通的小电脑 · 2008 年
+~刚保存的父女通话旁边，是「那我要自己挑玩具」。游戏也正好做完第五张。
+~后面开着度假村的内网页。许满把光标放进小满的记事本。
+许满|快叫妈妈。周叔叔在店里，爸爸有危险。
+小满|你谁
+/
+2008 年 · 记事本
+许满|黄豆在妈妈的雨鞋里。你怕它冷。
+小满|你怎么知道
+许满|我是长大以后的你。快叫妈妈。
+~小满把字号调到最大。
+=妈妈看这
+/
+等待妈妈 · 两份课堂记录
+~许满把自己八岁的旧记录拖到小满的窗口旁边。她只把课堂窗口共享给 GPT。
+旧记录|20:35　语音结束。老师已下课。
+小满这边|20:35　语音结束。老师在线。
+~那支小鼠标动了一下。
+/
+2008 年 · 妈妈接手
+妈妈|我来了。孩子在外面。
+许满|南湾老许照相馆。周恪可能有刀。先打110，别让隔壁进去。
+妈妈|在报。
+/
+2026 年 · 联系遥哥
+许满|急，十四岁时你叫什么？
+~许满收起周遥的聊天窗和扫描预览，把旧报和课堂记录留在桌面。
+~她截下画面。右下角正好弹出周遥的消息「记着啊，今晚谁来搬都别给，我明早自己来」。
+/
+20:38 · 截图发到小满的电脑
+~妈妈先放大报上「听见里面摔东西，我才报的警」这一行。旁边是七秒录音的完整文件。
+=爸爸唱歌_2008.wav　00:00:07
+妈妈|店里电话没人接。隔壁说周的车在，卷帘门快到底了。
+妈妈|我叫他别进去。孩子让小姨带走了。
+/
+2008 年 · 用小满的 QQ 找爸爸
+妈妈|周哥在吗？我这儿有个人认识遥遥。
+爸爸|谁？
+~妈妈把输入框让给许满。
+许满|我刚跟周遥说过话。他说要店里的扫描仪。
+/
+2008 年 · 照相馆
+爸爸|我没事。周哥要找送相纸的，电话不通。
+爸爸|他要自己问你。我把键盘给他。
+~头像还是爸爸。过了一会儿，同一个头像下又多了一句。
+爸爸|我是周恪。你刚见过他？
+/
+2008 年 · 爸爸的账号
+许满|周叔叔，刚在 QQ 上说的。我这儿是二〇二六年，他三十二了。
+爸爸|我让他妈报学校了。你别等她，接着说。
+许满|您要找的底片，今天拆柜子才找到。
+爸爸|今天交的。哪天找的？
+/
+2026 年 · 许满翻出收条
+~纸上只写着「移交日期」。许满删掉草稿里的「今天」。
+爸爸|你也有那张单子？后四位。
+~许满找到号码，往小满那边只送了四个数字。
+许满|0417
+/
+2008 年 · 爸爸的账号
+爸爸|对。老许也知道。
+爸爸|八月十二号，我儿子叫什么？
+~许满在自己的黑色记事本里写了两个字。
+!周遥
+/
+2026 年 · 遥哥的消息
+周遥|十四岁换了两回学校。几月份？
+~许满点开他的对话，读完这条消息。旁边记事本里的「周遥」被她一个字一个字删掉。
+许满|八月十二。
+#也印一张自己的
+2026 年 · 遥哥的回复
+周遥|陈浩。你翻着我那封信了？
+许满|你确定是哪天？
+周遥|那天留校，就我一个人。我给我爸写了封信。
+许满|信封两面能给家里人和警察看吗？
+周遥|行，我找找。
+/
+2008 年 · 爸爸的账号
+~许满在小满的 QQ 里只发了两个字。
+许满|陈浩
+爸爸|连名字都一样。谁教谁说的？
+爸爸|上回那个人连他缺哪颗牙都说对了。
+~许满翻出那张贴在街上的寻人启事。男孩咧着嘴，豁牙正对镜头。
+/
+2008 年 · 周恪出题
+许满|周叔叔，您现在出道题。问个照片上看不见的。
+爸爸|问他爸给他右鞋里缝过什么。
+~许满回到自己这边。她删了开头那句「你爸让我问」。
+许满|你爸给你右鞋里缝过什么？
+/
+2026 年 · 遥哥
+周遥|右鞋？他把两只鞋缝一块了。
+~下一条消息也到了。许满只选中第一行，复制。
+/
+2008 年 · 送到照相馆
+许满|右鞋？他把两只鞋缝一块了。
+~输入框清空。许满没有再发第二条。
+/
+2008 年 · 爸爸的账号
+爸爸|他妈拿那个小眉剪，一根一根挑的。
+~许满停住。她把自己这边的聊天往下滚了一行。
+/
+刚才没转发的第二条
+周遥|我妈拿修眉毛那把小剪子拆了半天。后来右鞋都没让他碰。
+~许满这才把带着时间的两条原话一起截给妈妈。
+妈妈|隔壁说警察到店门外了。
+/
+2008 年 · 爸爸的账号
+爸爸|你问他，我现在站他跟前，他认得我吗？
+~许满切回遥哥。
+许满|你那时候还认得你爸吗？
+/
+2026 年 · 遥哥
+周遥|我那会儿就想让他别光在外头贴我的照片。也印张他自己的。
+周遥|我怕他来接我，我认不出来。
+~许满把两句话原样送过去。启事上只有孩子一张照片。
+/
+2008 年 · 爸爸的账号
+爸爸|也印张他自己的
+爸爸|明天让你爸给我照一张吧。
+爸爸|我把刀放下了。
+许满|爸
+~没有回复。
+/
+2008 年 · 妈妈转来隔壁的短信
+妈妈|门开了，警察进去了。
+~许满在「爸」后面打了个问号。还没发出去，记事本又动了。
+妈妈|两个人都出来了。
+#他也在找你
+2026 年 · 遥哥发来两张扫描件
+~信封正面盖着「查无此址」。翻到背面。
+=2008 年 8 月 12 日　青河中学　暑期留校宿舍　陈浩
+周遥|开学前一天我才离开那间宿舍。
+~小满的电脑右下角还是八月十六日。
+/
+2008 年 · 交给妈妈
+许满|才过四天，他可能还在。把宿舍号一起报给警察。
+妈妈|报过去了。周嫂也报过青河中学，她那儿没有宿舍号。
+~许满找到周恪说的「我让他妈报学校了」。这句话在她发出「陈浩」之前。
+/
+等爸爸的消息 · 底片袋
+许满|遥哥，能帮我认两张底片吗？你走那天的。
+周遥|发来。
+~印出来的照片到第 30 张就没了。底片袋里还压着一截，第 31 格。
+/
+2002 年 · 同一根校门柱
+~许满把第 30 张照片叠回底片。往右放开裁切框，一截蓝书包带露出来。
+~下一格，蓝书包挨着车尾。背带上有个红布结。
+~她把没画圈的两张原图发给周遥。
+许满|你认得什么？
+/
+2026 年 · 遥哥
+周遥|我的包。带子长了，我爸打的结。
+周遥|我坐过这辆车。
+周遥|来接我的是给店里送相纸的。我见过他跟我爸一块儿卸货。
+周遥|他说我爸叫我去另一个学校找他。
+/
+2026 年 · 一本旧练习本
+周遥|后来才查出来，送相纸的收了钱，把我送去了外省。
+~练习本左页反复写着「南湾　老许照相馆　周恪」。右边贴着寄往不同省份的信封。
+=查无此址　　查无此址　　查无此址
+周遥|我记得店名，不记得省。
+/
+第一封退信 · 2003 年冬
+许满|第一张邮票哪儿来的？
+%周遥_邮票钱|遥哥 · QQ 语音条　4″|左鞋里藏的六块。我拿指甲剪拆了半晚上。
+~语音响着。许满放大寄件人的位置。空的。下一封，还是空的。
+/
+2008 年 8 月 12 日 · 终于留了地址
+许满|这是头一回敢留学校？
+周遥|嗯。小时候求老师找我爸，老师给接我的人打了电话。
+周遥|那天晚上就搬了家。
+~许满把写着宿舍号的信封留在最上面。
+/
+2026 年 · 那张毕业照
+周遥|2016 年有人把我们那届的毕业照晒上网。我认得校门口这两棵树。
+~许满把照片往下移。校名、年份、照相馆的电话都在。
+周遥|找着老师，老师陪我去报的警。我妈跟你妈一块儿来接的我。
+周遥|你妈说，你爸搬了几回店，都舍不得换这个号。
+/
+2026 年 · 两句话
+周遥|我后来头回去见我爸，他先问我你爸葬在哪儿。
+~许满在小满的电脑上搜「照一张」。还是爸爸的头像。
+爸爸|明天让你爸给我照一张吧。
+/
+八岁和三十二岁
+~周遥发来近照。他举着那张寻人启事，也咧着嘴。那颗牙早长齐了。
+周遥|就你跟咱俩的妈看啊，别往网上发。
+~许满把照片传给妈妈。
+妈妈|我能带给周嫂看吗？
+许满|等认完人再给她。别拿三十二岁的照片去找十四岁的他。
+/
+2008 年 · 妈妈的消息
+妈妈|刚跟爸爸通过电话，等他回来再关，好吗？
+许满|好。插上电，别退课堂。
+#有一张找错啦
+21:08 · 小满回到电脑前
+妈妈|爸爸去包手了。
+小满|爸爸说做完就下课
+小满|我不做完 他是不是得一直坐那儿
+许满|他已经出来了。题放到明天也行。
+小满|姐姐 你能不能帮我做完
+/
+还差两张 · 先找房间钥匙上的数
+小满|我选的55。妈妈说不能把房号发给别人。
+许满|那你干嘛拿它考爸爸？
+小满|他知道几号 他送我们来的
+小满|你又不是他
+/
+两个数字 · 前五张选得都一样
+许满|那换成23行吗？前面五张不用重新点。
+小满|我替23报平安 我们班点名就报号
+小满|那55谁报
+许满|我。
+/
+最后一张 · 小满停住了
+~卡片上有 23。小满的光标停在小狗上，有这个数就该点小狗。
+~许满翻出自己的旧记录。她小时候选了 55，最后一张没有 55。她点了猫。
+=有一张找错啦。
+许满|我八岁也点了纸上看见的。它说我错了。
+/
+爸爸的教师版 · 今天轮到你当老师
+~许满点开爸爸留下的课程目标。
+=如果题出错了，你能找出来吗？
+~她把原卡换上去，55 出现了。换回爸爸那天给她的卡，55 又没了。
+~她把光标停在「如果题出错了」这几个字上。
+/
+2026 年 · 许满重做一次
+~许满翻回接听前没发的那句话。「爸爸会不会回来坐下？」
+~她按八岁时的记录点完前六张。最后一张换回原卡。这回，55 在上面。她点小狗。
+=我猜你想的是 55！
+~她点「存起来，等老师回来」。又点了一次。
+/
+2026 年 · 举手
+~她把鼠标移到灰色的举手键上。
+=老师已离线
+~等了一会儿。没有铃声。
+/
+2008 年 · 许满自己那一晚的记录
+=20:35　老师已下课
+=20:42　有一张找错啦
+~许满从第二行往上选中第一行。
+!我还在找第七张的时候，他就已经下课了。
+/
+另一边 · 小满的鼠标
+~许满把原卡发过去。小满在原卡上找不到 23，自己回到题目上，点猫。
+=我猜你想的是 23！
+小满|爸爸 第七张是你找错啦 我没事
+~她把留言存起来，等老师回来。
+/
+2008 年 · 记事本
+许满|我那次一直以为，我要是再聪明一点就好了。
+小满|可是那张纸本来就是爸爸出的错题呀
+小满|姐姐 你八岁的时候 也有姐姐帮你吗
+许满|没有。
+小满|那你怎么办呀
+/
+2008 年 · 妈妈回来了
+妈妈|他自己抬的门。门边划了左手背，已经包好了。
+~小满来回选着「他自己抬的门」。许满把这个窗口留在右边，在左边刷新旧报。
+/
+同一块屏幕
+2008 年|他自己抬的门。门边划了左手背，已经包好了。
+2026 年|拉扯中刺伤许某，致其死亡。
+~左边的妈妈发来一束花的照片。
+妈|明天带这个行吗？
+许满|行。明天咱们早点去看爸。
+#报平安
+22:15 · 度假村 55 号房
+小满|姐姐 爸爸回来了
+小满|他手上贴了好大一块纱布
+小满|他说明天带我去吃肯德基
+许满|让他给你买儿童套餐。这个月的玩具特别好看。
+小满|你怎么知道
+/
+2026 年 · 许满的草稿
+!他也答应过我。
+~删掉。送过去的只有一句。
+许满|记得自己挑。
+/
+22:16:40 · 记事本
+小满|你答应给55报平安的
+许满|跟谁报？
+小满|跟我呀
+许满|五十五号，大人小孩都平安。
+/
+55 号 · 还有谁
+小满|还有一个
+许满|黄豆也平安。
+/
+爸爸想谢谢你
+小满|爸爸问你叫什么名字
+~许满在自己的电脑上打出「我叫许满」。选中，删除。
+许满|你问问他，能不能给我唱首歌？
+/
+22:18:54 · 试音
+~爸爸还没戴耳机。许满的扫描仪在预扫。
+%许满_试音三秒|许满 · 课堂试音|许满轻声问「听得出来我哭过吗？」扫描仪响了两下。
+~小满在记事本里回答。
+小满|有一点点
+/
+22:19 · 接通
+~录音的两条音量线开始跳动。玻璃被敲响。两个人几乎同时开口。
+%爸爸与门外_叠声四秒|课堂通话 · 叠声|爸爸问「喂？听得见吗？」另一边有人喊「周遥叫我来搬，开下门。」
+~许满点了静音。只有她这条线停了。
+许满|听得见。
+/
+22:19:20 · 从头唱
+爸爸|黄豆黄豆，躲进鞋口……
+~唱到旧录音断掉的地方，爸爸吸了一口气。
+/
+这一次
+爸爸|留条尾巴在外头。
+爸爸|大黄找了一下午，急得咬住自己的手。
+~小满在「有一点点」下面添了一行。
+小满|我不跟爸爸说
+/
+小满小满，别笑它
+爸爸|明天你也长大一点点。
+爸爸|鞋子小了换一双，旧的留给黄豆住。
+~许满拖来空着第四行的封面。小满把刚才写的「五十五号，大人小孩都平安」翻了回来。
+/
+22:20:56 · 唱到最后
+爸爸|下雨啦，下雨啦，两只鞋子两条船。
+爸爸|一只坐着小黄豆，一只坐着谁呀？
+小满|我！
+~爸爸笑了。最后一遍唱到「小满小满，明天长大一点点」。
+/
+2008 年 · 爸爸打字
+爸爸|姑娘，你多大了？
+许满|26。
+爸爸|比我们满满大十八岁。也不知道她长大了什么样。
+/
+2026 年 · 留在自己这边
+!爸，我就是满满。我长大了。我跟妈妈都过得很好。
+~许满读完一遍。全选，删除。
+/
+2008 年 · 送过去的话
+许满|她会过得很好的。
+爸爸|借你吉言。
+小满|姐姐 我明天把玩具照给你看
+许满|好。
+/
+22:21:50 · 连接结束
+~画面停住。临时回放已释放。许满按了一次重连。
+=找不到该会话
+GPT|已从回放中单独保存这首歌。
+许满|我没让你录。
+GPT|嗯。
+许满|谢谢。
+/
+许满的电脑 · 按名称排序
+=爸爸唱歌_2008.wav　00:00:07
+=爸爸唱歌_2026.wav　00:01:36
+~鼠标停在第二行。
+~玻璃上又响了两下。
+</script>
+<script>
+const $=id=>document.getElementById(id), names="一二三四五六七", pages=[], starts=[];
+for(const [i,part] of $('script').textContent.trim().slice(1).split('\n#').entries()){
+ const [name,...rest]=part.split('\n'),scenes=rest.join('\n').split('\n/\n'),ep='第'+names[i]+'集';
+ starts.push(pages.length);
+ $('pick').add(new Option(ep,i));
+ scenes.forEach((scene,n)=>{const [title,...lines]=scene.split('\n');pages.push({ep,i,n,total:scenes.length,name,title,lines})})
+}
+let pos=0;
+function el(tag,cls,txt){const node=document.createElement(tag);node.className=cls;node.textContent=txt;return node}
+function shoe(story,n){
+ const pair=el('div','pair',''),left=el('section','',''),right=el('section','','');
+ left.append(el('strong','','2026 · 遥哥'));right.append(el('strong','','2008 · 照相馆'));
+ const row=(side,idx)=>{
+  const [name,words]=pages[starts[3]+idx].lines[0].split('|');
+  const p=el('p',n===idx?'new':'',words);p.prepend(el('small','',name));side.append(p)
+ };
+ row(left,3);if(n===6)row(left,6);
+ if(n>=4)row(right,4);
+ if(n>=5)row(right,5);
+ pair.append(left,right);story.append(pair);
+}
+const sampleRoot='../../../../样片/报平安/试音/';
+function sample(track){
+ const [file,name,words]=track.split('|');
+ const box=el('div','take',''),a=document.createElement('audio'),txt=el('p','',words);
+ const btn=el('button','','看这句文字');
+ txt.hidden=true;
+ a.controls=true;a.preload='metadata';a.setAttribute('aria-label','试听'+name);
+ btn.setAttribute('aria-expanded','false');
+ function toggle(hidden){
+  txt.hidden=hidden;btn.textContent=hidden?'看这句文字':'收起文字';
+  btn.setAttribute('aria-expanded',String(!hidden));
+ }
+ btn.onclick=()=>toggle(!txt.hidden);
+ a.onerror=()=>{toggle(false);btn.remove();a.replaceWith(el('small','','本地试音文件未载入'))};
+ a.src=sampleRoot+'七集试排/'+file+'.wav';
+ box.append(el('strong','',name),btn,a,txt);return box;
+}
+function compareLinks(){
+ const div=el('div','samples','');div.append(el('small','','桌面试拍'));
+ for(const mode of ['语音版','文字版']){
+  const a=el('a','',mode+' ↗');a.target='_blank';a.rel='noopener';
+  a.href=sampleRoot+'七集试排/妈妈_'+mode+'.mp4';div.append(a)
+ }
+ return div;
+}
+function show(){
+ const [,ch,s]=location.hash.match(/^#(\d+)-(\d+)$/)||[];
+ const found=pages.findIndex(p=>p.i+1===Number(ch)&&p.n+1===Number(s));
+ pos=Math.max(0,found);
+ const {ep,i,n,total,name,title,lines}=pages[pos],story=$('story');
+ const old=story.querySelector('audio'); if(old)old.pause();
+ $('pick').value=String(i);$('chapter').textContent=ep+'　'+name;
+ $('page').textContent=(n+1)+' / '+total;
+ $('dots').replaceChildren(...Array.from({length:total},(_,j)=>el('i',j<n?'past':j===n?'now':'','')));
+ story.replaceChildren(el('h1','',title));
+ const compare=i===3&&n>=3&&n<=6;
+ if(compare)shoe(story,n);
+ for(const line of compare?lines.slice(1):lines){
+  const text=line.slice(1);
+  if(line.startsWith('%')){
+   const block=sample(text);story.append(block);
+   const cue=block.querySelector('audio'),btn=block.querySelector('button');
+   const reveal=()=>{if(block.isConnected)for(const node of story.querySelectorAll('.afterVoice'))node.classList.remove('afterVoice')};
+   cue.addEventListener(i===4?'play':'ended',reveal);
+   cue.addEventListener('error',reveal);
+   btn.addEventListener('click',reveal)
+  }else if(line==='+妈妈'){
+   story.append(compareLinks())
+  }else if(line.startsWith('@')){
+   const a=document.createElement('audio');a.controls=true;a.preload='metadata';
+   a.setAttribute('aria-label','点播试音');a.addEventListener('error',()=>a.replaceWith(el('small','','试音文件未随稿携带，可直接读下方文字。')));
+   a.src=sampleRoot+text;story.append(a);
+  }else if(line.startsWith('!')){
+   const p=el('p','draft',text);p.prepend(el('small','','草稿 · 未发送'));story.append(p)
+  }else if(line.includes('|')){
+   const [who,what]=line.split('|');const p=el('p','speech','');
+   p.append(el('span','who',who),el('span','',what));story.append(p)
+  }else story.append(el('p',line.startsWith('~')?'move':'document',text));
+ }
+ const take=story.querySelector('.take');
+ if(take)for(let el=take.nextElementSibling;el;el=el.nextElementSibling){
+  if(!el.matches('.samples'))el.classList.add('afterVoice');
+ }
+ $('back').disabled=pos===0;
+ $('next').textContent=pos===pages.length-1?'从头再读':n+1===total?'下一集 →':'下一屏 →';
+ window.scrollTo(0,0)
+}
+function go(to){const p=pages[to];if(!p)return;history.replaceState(null,'','#'+(p.i+1)+'-'+(p.n+1));show()}
+$('pick').onchange=e=>{go(starts[e.target.value]);e.target.blur()};
+$('back').onclick=()=>go(pos-1);$('next').onclick=()=>go((pos+1)%pages.length);
+window.addEventListener('hashchange',show);
+window.addEventListener('keydown',e=>{
+ if(e.target.matches('audio,select')||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+ if(e.key==='ArrowRight'&&pos<pages.length-1){e.preventDefault();go(pos+1)}
+ if(e.key==='ArrowLeft'){e.preventDefault();go(pos-1)}
+});
+show();
+</script>
+</html>

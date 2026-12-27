@@ -1,4 +1,4 @@
-"""Exercise scripted search, download, navigation, clipboard and preferences."""
+"""Exercise shared shell entry points, search, downloads, history and preferences."""
 from studio import FILM, Studio, sync_playwright, run_actions, SYSTEMS
 
 out=FILM/"out/studio/web"
@@ -21,12 +21,38 @@ with sync_playwright() as pw:
     p.set_default_timeout(6000)
     for system in SYSTEMS:
         f=s.select(system)
+        modern=system=="w11"
+        task="task.browser" if modern else "task.web"
         def item(key):
             return f.locator(f'[data-control="{key}"]:visible').first
         def app(verb,**data):
             return f.evaluate("([verb,data])=>desktop.apps.send('web',verb,data)",[verb,data])
+        def check_window(front=True,running=True):
+            f.wait_for_function("""([front,running,modern])=>{
+              const visible=desktop.snapshot().windows
+              const tasks=[...document.querySelectorAll('[data-control="task.browser"],[data-control="task.web"]')]
+                .filter(n=>n.offsetWidth)
+              return visible.filter(v=>v.app==='web').length===Number(front)
+                && !visible.some(v=>v.app==='browser')
+                && tasks.length===Number(modern||running)
+                && (!modern||(tasks[0].dataset.open===String(running)&&tasks[0].dataset.active===String(front)))
+            }""",arg=[front,running,modern])
+        def from_start():
+            item("task.start").click()
+            if modern:
+                f.locator('.startMenu[data-hide=false] .pinnedApps [data-action="MSEDGE"]').first.click()
+            else:
+                f.locator('#start-menu .group').filter(has_text="Internet Explorer").first.click()
+            f.wait_for_function("!document.querySelector('.startMenu[data-hide=false],#start-menu:not(.hidden)')")
+            check_window()
+        check_window(False,False)
+        assert not app("state")["downloads"]
         app('configure',pages=pages)
-        item('desktop.browser').dblclick()
+        if modern:
+            item(task).click()
+        else:
+            from_start()
+        check_window()
         item('web.address').fill("广播站")
         item('web.address').press("Enter")
         item('web.result.0').click()
@@ -55,6 +81,31 @@ with sync_playwright() as pw:
         assert len(app("state")["tabs"])==1
         f.evaluate("s=>desktop.session.load(s)",state)
         assert len(app("state")["tabs"])==2
-        print(system,"PASS offline browsing and downloads")
+        before=app("state")
+        for theme in (["light","dark"] if modern else [None]):
+            if theme:
+                f.evaluate("mode=>desktop.theme.set(mode)",theme)
+            item(task).click()
+            check_window(False)
+            item('desktop.browser').dblclick()
+            check_window()
+            from_start()
+            assert app("state")==before
+            item("web.min").click()
+            check_window(False)
+            run_actions(p,[{"target":"task.web"}],studio=s)
+            check_window()
+            assert app("state")==before
+            p.screenshot(path=out/(system+"-"+(theme or 'classic')+"-task.png"))
+        item("web.close").click()
+        check_window(False,False)
+        f.evaluate("desktop.notifications.push({id:'browse',app:'web',title:'浏览器',message:'返回网页'})")
+        item("task.notifications").click()
+        item("notifications.item.browse").click()
+        check_window()
+        assert app("state")==before
+        item("web.close").click()
+        check_window(False,False)
+        print(system,"PASS taskbar, desktop, Start, notification, old task name, state and downloads")
     assert not errors,errors
     b.close()

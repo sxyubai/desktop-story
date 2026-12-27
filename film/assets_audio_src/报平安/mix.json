@@ -1,0 +1,48 @@
+{
+  "rate": 48000,
+  "frames": 336000,
+  "channels": 1,
+  "bits": 16,
+  "stem_gain": 1.0,
+  "dad": [
+    0.15944,
+    4.00229
+  ],
+  "other": [
+    4.99033,
+    6.53473
+  ],
+  "gap_between_speakers": 0.988,
+  "dad_start": 0.152,
+  "other_start": 4.89,
+  "presence": -6.2,
+  "radio_start_offset": 0.22,
+  "radio_remaining": 2.74,
+  "radio_rms_at_stop": [
+    -39.02,
+    -40.2,
+    -36.3,
+    -28.99,
+    -37.44,
+    -33.31,
+    -36.01,
+    -36.32
+  ],
+  "mix_peak_db": -2.2,
+  "mix_rms_db": -18.25,
+  "sources": [
+    {
+      "file": "hum0.wav",
+      "sha256": "15cedb4c9151531afb69fe674e2aa5c5ebda5e90657f509c59f0fafbac5be819"
+    },
+    {
+      "file": "qwen-off-Uncle_Fu-8b93f7be.wav",
+      "sha256": "587896559e602c2e8686cbafc6ef10f6ac9d37242e99956bdf06484db172e325"
+    },
+    {
+      "file": "qwen-fm-Serena-b218daf2.wav",
+      "sha256": "bb465dfec1ef0db37ad424f83b3e5f54d501f6a036b01c470814146090fa57da"
+    }
+  ],
+  "sha256": "254e9366cf954976fedbd0cb98292a262255b4641a907824a5dd66431f8834d3"
+}

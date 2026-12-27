@@ -18,7 +18,7 @@ const page = read('templates/stage.html').split('<script src=')[0]
   .replace(/<title>.*?<\/title>/,'<title>报平安 · 桌面交互预览（离线）</title>')
 writeFileSync(new URL('../site/桌面预览.html',import.meta.url), page+
   '<link rel="stylesheet" href="ping/desktop.css">'+
-  ['qq-preview/windows','ping/desktop','ping/open','ping/score','ping/timeline','ping/runtime']
+  ['qq-preview/windows','ime-preview/candidates','ping/desktop','ping/open','ping/codex_effort','ping/codex_view','ping/gpt_view','ping/score','ping/timeline','ping/runtime']
     .map(name=>'<script src="'+name+'.js"></script>').join('')+
   '<script>const bootDesktop=(wave='+JSON.stringify(peaks)+',auto=false)=>startDesktop(...'+
   JSON.stringify(data).replaceAll('<','\\u003c')+

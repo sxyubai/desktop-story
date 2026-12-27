@@ -33,6 +33,7 @@ def execute(pw,directory):
     w.evaluate("desktop.apps.send('gpt','launch')")
     p.wait_for_timeout(400)
     click(w,"gpt.attach")
+    click(w,"gpt.addFile")
     click(w,"gpt.pick.item.D")
     from urllib.parse import quote
     click(w,"gpt.pick.item."+quote("测试.txt"))

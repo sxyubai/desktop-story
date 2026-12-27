@@ -10,11 +10,6 @@
 [data-theme="dark"] .tb-tray-ic { color: #eceef2;}
 [data-theme="dark"] .w11-clock { color: #f2f3f5;}
 [data-theme="dark"] .w11-tb-right svg path { fill: #eceef2;}
-[data-theme="dark"] .qq-toast { background: #212122; border-color: #363637; box-shadow: 0 16px 44px rgba(0, 0, 0, .50), 0 2px 10px rgba(0, 0, 0, .35); color: #f2f2f2;}
-[data-theme="dark"] .toast-brand { color: #68a8ff;}
-[data-theme="dark"] .toast-ctl { color: #bdbdbd;}
-[data-theme="dark"] .toast-title { color: #f5f5f5;}
-[data-theme="dark"] .toast-body { color: #a9a9a9;}
 [data-theme="dark"] .qqm { background: #1e1f22; box-shadow: 0 26px 64px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .07);}
 [data-theme="dark"] .qqm-title { background: #18191c; border-bottom-color: #2c2e33;}
 [data-theme="dark"] .qqm-me { color: #e6e7ea;}
@@ -84,10 +79,3 @@
 [data-theme="dark"] .gpt-model svg { filter: invert(1);}
 [data-theme="dark"] .mdl-caret { color: #aaa;}
 [data-theme="dark"] .gpt-send { background: #fff; color: #000;}
-[data-theme="dark"] .ime-modern { background: #2b2b2e; border-color: #4a4b52; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); color: #d7dceb;}
-[data-theme="dark"] .sg-line1 { color: #cfd8ee;}
-[data-theme="dark"] .sg-item { color: #cdd6ea;}
-[data-theme="dark"] .sg-item i { color: #a9b3cc;}
-[data-theme="dark"] .sg-item.sel, [data-theme="dark"] .sg-item.sel i { color: #ff8a3d;}
-[data-theme="dark"] .sg-page { color: #7e8190;}
-[data-theme="dark"] .ime-modern::after { opacity: .22;}

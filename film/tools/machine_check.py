@@ -57,11 +57,13 @@ def main():
         assert d.evaluate("desktop.windows.front()")== "wechat"
         app(d,"machine","shutdown",duration=45)
         p.wait_for_function("studio.phases.get('desk')==='off'")
+        assert p.locator("#powerOn").is_visible()
         app(w,"wechat","send",text="later")
         p.wait_for_function("studio.network.state('desk').pending===1")
         assert len(messages())==2
-        app(d,"machine","boot",duration=75)
+        p.keyboard.press("Enter")
         d.wait_for_function("desktop.machine.state().phase==='login'")
+        assert not p.locator("#powerOn").is_visible()
         app(d,"machine","login")
         d.wait_for_function("desktop.apps.send('wechat','state').dialogs[0].messages.length===3")
         assert messages()[-1]["text"]=="later"

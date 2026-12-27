@@ -71,8 +71,12 @@ def attach_desktop(page, os_name, shoot=False, machine_id=None, demo=False, qq=N
         pack=FILM/"site/assets/xp/local/qq2006"
         page.evaluate("on=>desktop.qqBanner08=on",(pack/"about2008.jpg").is_file())
         page.evaluate("on=>desktop.qqShow08=on",(pack/"show2008.jpg").is_file())
+        # The vintage renderer is optional.  Keep the 2008 skin flags when its
+        # image pack is present, but fall back to the maintained classic
+        # renderer if the optional module itself is absent.
         page.evaluate("on=>desktop.vintageQQ=on",all((pack/f).is_file() for f in
-                      ("windows.html","skin.css","img/im/IMBorderTop.png")))
+                      ("windows.html","skin.css","img/im/IMBorderTop.png")) and
+                      (FILM/"site/qq-preview/xp.js").is_file())
     page.add_script_tag(path=str(FILM/"engine/vendor/wmkit/core.js"))
     page.add_script_tag(path=str(FILM/"engine/vendor/aplayer/APlayer.min.js"))
     page.add_style_tag(path=str(FILM/"engine/studio/music.css"))

@@ -69,6 +69,14 @@ with sync_playwright() as pw:
         control("desktop.qq").dblclick()
         page.wait_for_timeout(650)
         story=next(f for f in frame.child_frames if f.name=="story")
+        if name=="xp" and frame.evaluate("!!desktop.qqSkin"):
+            control("task.qqPanel").wait_for(state="visible")
+            assert not control("task.qq").is_visible()
+            story.locator('.qq-panel [data-conversation]:visible').first.dblclick()
+            control("task.qq").wait_for(state="visible")
+            story.locator('[data-control="qqPanel.min"]').click()
+            story.locator('.qq-panel').wait_for(state="hidden",timeout=3500)
+            assert control("task.qqPanel").is_visible()
         story.locator('[data-control="qq.input"]').first.click()
         frame.evaluate("desktop.compose({target:'qq.input',text:'',py:'chang',options:['唱','长']})")
         assert len(frame.evaluate("desktop.snapshot().ime.options"))>=5

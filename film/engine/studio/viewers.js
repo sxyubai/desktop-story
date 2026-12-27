@@ -10,6 +10,11 @@
   const videoIcon=symbol('#a73a72','M15 10l16 10-16 10z','M2 32L38 11V38H2')
   const docIcon=symbol('#3576ca','M10 7h14l6 6v20H10zm4 8v2h12v-2zm0 6v2h12v-2zm0 6v2h8v-2z')
   function viewer(id,label,icon,extensions,geometry={}){
+    if(host.ui.xp){
+      icon=node('img')
+      icon.src='/images/xp/icons/'+({photo:'WindowsPictureandFaxViewer',video:'WindowsMediaPlayer9',reader:'Wordpad'})[id]+'.png'
+      icon.draggable=false
+    }
     let file,release,dispose
     const ui=panel({id,label,icon,...geometry,close:()=>{dispose?.();release?.();file=null}})
     const toolbar=node('nav','sys-tools'),stage=node('div','view-stage'),info=node('div','sys-info','尚未打开文件')
@@ -50,7 +55,7 @@
       {id:'copy',label:'复制文件',disabled:!file,run:copy},
       {id:'reveal',label:'打开所在文件夹',disabled:!file,run:()=>host.apps.send('files','reveal',{path:current().path})}
     ])
-    host.drag.target(stage,id+'.view',{accept:data=>data.kind==='file'&&host.transfer.accepts(data,supports)&&'copy',drop:open})
+    host.drag.target(stage,id+'.view',{label:'打开',accept:data=>data.kind==='file'&&host.transfer.accepts(data,supports)&&'copy',drop:open})
     host.viewerSessions??={}
     host.viewerSessions[id]={
       save:()=>file&&fs.pathOf(file.id)?{ref:host.apps.reference(file),view:api.state(),scroll:[stage.scrollLeft,stage.scrollTop]}:null,

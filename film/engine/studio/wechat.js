@@ -12,6 +12,11 @@
     y:Math.max(0,Math.round((innerHeight-height-(xp?30:48))/2)),width,height,minWidth:576,minHeight:395})
   const header=ui.root.querySelector('header')
   const profile=host.wechatProfile||{id:'self',name:host.user||'我',avatar:host.roleAvatar,contacts:[{id:'helper',name:'文件传输助手',avatar:'helper'}]}
+  function skin(mode='default'){
+    if(!['default','spacious'].includes(mode))throw Error('未知微信界面')
+    ui.root.classList.toggle('wx-spacious',!xp&&mode==='spacious')
+  }
+  skin(profile.skin)
   const wrap=node('div','wx-layout'),rail=node('div','wx-rail'),side=node('div','wx-side'),room=node('div','wx-room')
   const search=node('input'),list=node('div','wx-list'),heading=node('div','wx-heading'),thread=node('div','wx-thread')
   const compose=node('div','wx-compose'),bar=node('div','wx-bar'),draft=node('textarea'),emoji=node('div','wx-emoji')
@@ -121,6 +126,7 @@
   room.append(heading,panelSearch,thread,compose,members)
   wrap.append(rail,side,room);ui.body.append(wrap)
   host.drag.target(compose,'wechat.composer',{
+    label:'添加附件',
     accept:data=>host.transfer.accepts(data)&&!ui.root.querySelector('[data-picker]')&&'copy',
     drop(data){ui.launch();choose(false,host.transfer.resolve(data))}
   })
@@ -142,6 +148,8 @@
     if(mode==='files')rows=rows.filter(c=>c.messages.some(m=>m.attachment))
     if(mode==='unread')rows=rows.filter(c=>c.unread)
     unreadBtn.classList.toggle('wx-dot',contacts().some(c=>c.unread))
+    const total=contacts().reduce((n,c)=>n+(muted.has(c.id)?0:c.unread||0),0)
+    chatBtn.dataset.unread=total?String(Math.min(99,total)):''
     if(mode==='people')rows.sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'))
     else rows.sort((a,b)=>Number(pins.has(b.id))-Number(pins.has(a.id))||
         (b.messages.at(-1)?.at||0)-(a.messages.at(-1)?.at||0)||
@@ -193,12 +201,21 @@
     if(a.type==='image'&&entry.bytes){
       const img=node('img'),url=URL.createObjectURL(new Blob([entry.bytes]))
       img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;img.alt=a.name;img.draggable=false;file.append(img)
-    }else file.append(node('span','',a.name))
+    }else{
+      const filename=node('span','wx-filename',a.name)
+      file.append(filename)
+      const foot=node('span','wx-origin','微信电脑版')
+      foot.prepend(icon.cloneNode(true))
+      file.append(foot,node('span','wx-type','?'))
+    }
     const status=node('small')
     entry.refresh=()=>{
       const pending=entry.status==='pending'
       file.dataset.control='wechat.'+(pending?'accept':'file')+'.'+m.uid
-      status.textContent=(a.size/1024).toFixed(1)+' KB  ·  '+(pending?'点击保存':entry.ref?'打开':'已拒绝')
+      const bytes=a.displaySize??a.size
+      const size=bytes>=1048576?(bytes/1048576).toFixed(1)+' MB':(bytes/1024).toFixed(1)+' KB'
+      status.textContent=size+'  '+(pending?'点击保存':entry.ref?entry.status==='saved'?'已接收':'打开':'已拒绝')
+      file.dataset.status=entry.status
     }
     entry.refresh();file.append(status);bubble.append(file)
   }
@@ -208,16 +225,12 @@
     const atBottom=ui.root.hidden||thread.scrollHeight-thread.scrollTop-thread.clientHeight<44
     const same=thread.dataset.chat===c.id
     thread.dataset.chat=c.id;thread.replaceChildren()
-    let time=''
+    let previous=null
     for(const m of c.messages){
       if(filesOnly&&!m.attachment)continue
       if(key&&!m.text?.toLowerCase().includes(key))continue
-      if(m.time&&time!==m.time){
-        const minutes=t=>/^\d{1,2}:\d\d$/.test(t)?Number(t.split(':')[0])*60+Number(t.slice(-2)):NaN
-        const diff=minutes(m.time)-minutes(time)
-        if(!(diff>=0&&diff<5))thread.append(node('time','',m.time))
-        time=m.time
-      }
+      if((m.stamp&&m.time)||host.story.chatTimeBreak(previous,m))thread.append(node('time','',m.time))
+      if(m.time)previous=m
       if(m.withdrawn){thread.append(node('time','',m.text));continue}
       const person=m.mine?profile:styleOf(c.members?.find(v=>v.id===m.from)||c)
       const name=person.name
@@ -279,10 +292,50 @@
     thread.scrollTop=thread.scrollHeight
     draft.focus({preventScroll:true})
   }
+  // Seed an earlier exchange using saved virtual files, without generating a new
+  // network packet, unread badge or download. Validate the batch before loading.
+  function appendHistory({id,messages}){
+    const saved=chat.session.save()
+    const dialog=saved.mailbox.dialogs.find(c=>c.id===id&&!c.castHidden)
+    if(!dialog||!Array.isArray(messages))throw Error('请选择会话并提供消息数组')
+    const used=new Set(saved.mailbox.dialogs.flatMap(c=>c.messages.map(m=>m.uid)))
+    for(const {text,path,time,from,mine=false,at=0,stamp=false,uid=crypto.randomUUID()} of messages){
+      if(typeof uid!=='string'||!uid||used.has(uid))throw Error('历史消息编号重复或无效')
+      used.add(uid)
+      if(!Number.isFinite(at))throw Error('历史消息顺序必须为数字')
+      const row={uid,at,mine:!!mine,time,from:mine?profile.id:from||id,text}
+      if(stamp)row.stamp=true
+      saved.mailbox.order=Math.max(saved.mailbox.order,at)
+      if(path){
+        const file=host.apps.lookup({path})
+        if(file.dir)throw Error('附件必须是文件')
+        const bytes=host.files.read(file.path)
+        const image=/\.(png|jpe?g|gif|bmp|webp)$/i.test(file.name)
+        const a={id:crypto.randomUUID(),type:image?'image':'file',name:file.name,modified:file.modified,
+          size:bytes.length,displaySize:file.size}
+        saved.media.push({id:a.id,a,ref:host.apps.reference(file),status:mine?'sent':'saved',content:bytes.toBase64()})
+        row.attachment=a;row.text=text||(image?'[图片]':'[文件] '+file.name)
+      }
+      if(typeof row.text!=='string'||!row.text.trim())throw Error('请提供消息正文或附件')
+      dialog.messages.push(row)
+    }
+    last=''
+    chat.session.load(saved)
+    return dialog.messages.length
+  }
   host.apps.register('wechat',{label:'微信',actions:{...chat.actions,launch,
+    history:appendHistory,
+    appearance:({mode,bounds}={})=>{
+      if(mode)skin(mode)
+      if(bounds)host.windows.place('wechat',bounds)
+      thread.scrollTop=thread.scrollHeight
+      return ui.root.classList.contains('wx-spacious')?'spacious':'default'
+    },
     open:({id})=>{enter(id);launch()},pin:({value})=>setPin(!!value)}})
-  host.session.register('wechat',{save:()=>({...chat.session.save(),pins:[...pins],muted:[...muted]}),
+  host.session.register('wechat',{save:()=>({...chat.session.save(),pins:[...pins],muted:[...muted],
+      skin:ui.root.classList.contains('wx-spacious')?'spacious':'default'}),
     load(data){
+      skin(data.skin||profile.skin)
       last='';pins=new Set(data.pins);muted=new Set(data.muted)
       chat.session.load(data)
     }})

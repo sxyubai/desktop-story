@@ -38,7 +38,11 @@ with sync_playwright() as pw:
         frame.wait_for_function("desktop.explorer().some(v=>v.selected==='新录音.wav')")
         assert frame.evaluate("events.includes('reveal')")
         run({"app":"music","verb":"stop"},
-            {"app":"system","verb":"open","data":{"path":"D:/说明.TXT"},"expect":"text"})
+            {"app":"system","verb":"open","data":{"path":"D:/说明.TXT"},"expect":"note"})
+        frame.wait_for_function("desktop.apps.send('note','state')?.text==='测试'")
+        frame.evaluate("desktop.apps.send('text','open',{path:'D:/说明.TXT'})")
+        assert frame.locator(".zf-text").inner_text()=="测试"
+        frame.locator('[data-control="files.ok"]').click()
         frame.evaluate("desktop.files.delete('D:/新录音.wav')")
         assert frame.evaluate("""()=>{try{desktop.apps.send('music','reveal')}catch(e){return e.message}}""")=="文件已移除"
         print(name,"OK",flush=True)

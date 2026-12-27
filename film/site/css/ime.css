@@ -1,6 +1,6 @@
 /* ============ 输入法（IME）层 ============ */
 
-/* ---- 现代：搜狗拼音候选框（极简两行：第一行只有拼音 / 第二行候选；无品牌字、无多余装饰） ---- */
+/* ---- 现代：搜狗拼音两行候选框 ---- */
 .ime-modern {
   position: absolute; z-index: 600; display: none; padding: 5px 14px 6px 16px;
   background: #fff; border: 1px solid #b9cbe4; border-radius: 3px;
@@ -24,6 +24,16 @@
 .sg-item.sel { color: #ff5a1f; }
 .sg-item.sel i { color: #ff5a1f; }
 .sg-page { margin-left: 6px; color: #a8b8d8; font-size: 15px; letter-spacing: 2px; }
+[data-theme="dark"] .ime-modern { background: #2b2b2e; border-color: #4a4b52; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); color: #d7dceb;}
+[data-theme="dark"] .sg-line1 { color: #cfd8ee;}
+[data-theme="dark"] .sg-item { color: #cdd6ea;}
+[data-theme="dark"] .sg-item i { color: #a9b3cc;}
+[data-theme="dark"] .sg-item.sel, [data-theme="dark"] .sg-item.sel i { color: #ff8a3d;}
+[data-theme="dark"] .sg-page { color: #7e8190;}
+[data-theme="dark"] .ime-modern::after { opacity: .22;}
+.ime-modern { padding-right: 50px; }
+.ime-modern .sg-item { display: inline-flex; align-items: baseline; }
+.ime-modern .sg-page { position: relative; margin-left: 0; }
 
 /* ---- XP 老式输入法：灰白候选框 + 状态条 ---- */
 .ime-lcand {

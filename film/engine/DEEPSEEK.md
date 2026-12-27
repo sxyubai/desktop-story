@@ -17,7 +17,7 @@
 
 任务书写清交付范围、可改和只读文件、输入输出样例、兼容要求、测试命令、禁止事项及停止点。两边都要改同一个文件时，由一方交接后另一方集成。不要让两边同时录屏或写同一个输出目录。
 
-首轮实例为 [2.5.3 QQ 任务书](2.5.3_QQ_DeepSeek开发任务书.md)。A 批群聊投递已合入，**不要因任务书写着默认做 A 就重复派工**。下文以 B 批的会话列表小任务演示如何缩小范围，只有在它仍待做且已获授权时才执行派工段。后续换任务时一起替换文件清单、提示词和测试命令。
+首轮实例为 [2.5.3 QQ 任务书](../../计划与建议/引擎/2.5.3_QQ_DeepSeek开发任务书.md)。A 批群聊投递已合入，**不要因任务书写着默认做 A 就重复派工**。下文以 B 批的会话列表小任务演示如何缩小范围，只有在它仍待做且已获授权时才执行派工段。后续换任务时一起替换文件清单、提示词和测试命令。
 
 ## 2. 确认入口并创建临时配置
 
@@ -63,7 +63,7 @@ $repo,$cli,$job
 当前工作树可能含未提交文件。只复制指定文件，保留相对目录。base 存派工前快照，work 供 DeepSeek 编辑。新文件只创建父目录。副本用于隔离修改，不能当成操作系统安全沙箱。
 
 ~~~powershell
-$brief = 'film/engine/2.5.3_QQ_DeepSeek开发任务书.md'
+$brief = '计划与建议/引擎/2.5.3_QQ_DeepSeek开发任务书.md'
 $inputs = @($brief,'film/engine/core/qq.js','film/engine/studio/qq.js',
     'film/site/ping/open.js','film/site/ping/runtime.js','film/site/qq-preview/windows.js')
 foreach ($file in $inputs) {
@@ -91,7 +91,7 @@ try {
 
 ~~~powershell
 $task = @'
-按 film/engine/2.5.3_QQ_DeepSeek开发任务书.md 做 B 批的第一个子任务。A 已完成。
+按 计划与建议/引擎/2.5.3_QQ_DeepSeek开发任务书.md 做 B 批的第一个子任务。A 已完成。
 只改 film/site/qq-preview/windows.js 中的 QQNT 会话列表。按现有消息数据支持列表滚动，
 长昵称与多位未读数不重叠，切换后仍选中正确会话。保留 data-conversation、
 setMessages 和 renderChat，保持旧版时间轴可倒放。不要动 XP、GPT 或公共入口。

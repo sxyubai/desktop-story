@@ -1,3 +1,5 @@
+/* Shell menus must also cover Studio panels and the projected guest. */
+.startMenu[data-hide=false],#start-menu{z-index:100003!important}
 .sys-window,.sys-pop,.sys-activity,.sys-center,.sys-task{
   --bg:#202020;--raised:#2c2c2d;--line:#ffffff20;--ink:#f6f6f6;--sub:#b2b2b8;--accent:#96d6ff;--hover:#ffffff14;
   box-sizing:border-box;font:13px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--ink);
@@ -39,6 +41,23 @@
 .sys-activity,.sys-center{position:fixed;right:12px;bottom:55px;z-index:100006;width:330px;background:#27282bed;backdrop-filter:blur(18px);border:1px solid #ffffff2a;box-shadow:0 5px 22px #0004;border-radius:10px;text-align:left}
 .sys-center{max-height:75vh;overflow:auto;padding:14px}
 .sys-activity{padding:14px 18px;pointer-events:none}
+/* Preserve the existing 1920-wide title, avatar and control proportions.
+   The host's controls are in CSS pixels while the film template is at 150%. */
+.sys-activity.qq-toast{
+  width:560px;height:196px;right:16px;bottom:55px;box-sizing:border-box;
+  transform:scale(.69);transform-origin:right bottom;pointer-events:auto;opacity:1;
+  padding:15px 22px 18px;border-radius:16px;overflow:hidden;backdrop-filter:none;
+  font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;
+  background:#fafafa;border:1px solid #e6e6e6;
+}
+body[data-theme=dark] .sys-activity.qq-toast{background:#212122;border-color:#414143;box-shadow:0 12px 34px #0006}
+.sys-activity.qq-toast .toast-av{display:grid;place-items:center;overflow:hidden;background:#496ca6;color:white;font-size:34px}
+.sys-activity.qq-toast .toast-av>div{width:60px;height:60px;transform:scale(1.467)}
+.sys-activity.qq-toast .toast-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sys-activity.qq-toast .toast-body{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+.sys-activity.qq-toast .toast-ctl button{padding:0;width:28px;height:28px;line-height:1;font-family:"Segoe UI",sans-serif}
+.sys-activity.qq-toast .toast-dots{font-weight:700;font-size:20px}
+.sys-activity.qq-toast .toast-x{font-size:21px}
 .sys-center article{margin-top:10px;padding:10px;border-radius:6px;background:var(--hover);overflow-wrap:anywhere}
 .sys-center header{display:flex;justify-content:space-between;align-items:center;gap:4px}
 .sys-center header strong{margin-right:auto;font-size:15px}
@@ -48,10 +67,12 @@
 .sys-activity progress,.sys-center progress{width:100%;height:5px;border:0;accent-color:var(--accent)}
 .sys-activity.sys-classic,.sys-center.sys-classic{background:#ffffe1;border:1px solid #444;bottom:36px;border-radius:4px}
 .sys-activity.sys-classic:after{content:"";position:absolute;right:18px;bottom:-8px;width:14px;height:14px;background:#ffffe1;transform:rotate(45deg);border:solid #444;border-width:0 1px 1px 0}
-.story-task.sys-unread:not(.on){animation:task-alert 1.4s ease-in-out 4;box-shadow:inset 0 -3px #f09b45}
+:is(.story-task,[data-task-alias]).sys-unread:not(.on){animation:task-alert 1.4s ease-in-out 4;box-shadow:inset 0 -3px #f09b45}
 @keyframes task-alert{50%{background:#fd952e99}}
 .sys-bell{border:0;background:transparent;color:white;cursor:default;font:12px Tahoma;display:flex;align-items:center;justify-content:center;gap:3px;height:25px;min-width:28px;position:relative}
 .sys-bell svg{width:17px;height:17px}
+.sys-bell[data-quiet=true]::after{content:"";position:absolute;left:5px;width:20px;height:2px;background:currentColor;transform:rotate(-46deg)}
+body[data-theme=light] .sys-bell{color:#222}
 .sys-bell[hidden]{display:none}
 .sys-bell:hover{background:#ffffff20}
 
@@ -102,6 +123,8 @@
 
 .machine-screen{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;text-align:center;outline:none;background:#08090b;color:white;font:18px/1.45 "Segoe UI","Microsoft YaHei UI";user-select:none}
 .machine-screen[hidden]{display:none}
+.machine-screen[data-phase=off]{background:#000}
+.machine-screen:is([data-phase=shutdown],[data-phase=boot],[data-phase=restart]){cursor:none}
 .machine-screen[data-phase=locked],.machine-screen[data-phase=login]{background:linear-gradient(#00152d40,#041b3880),url('/story/site/assets/w11_wallpaper.jpg') center/cover}
 .machine-screen[data-phase=login]{background:linear-gradient(120deg,#407baf,#152e55)}
 .machine-screen.classic:not([data-phase=off]){background:#547edc;box-shadow:inset 0 76px #063492,inset 0 -76px #063492}
@@ -123,9 +146,21 @@
 .machine-error.classic,body[data-theme=light] .machine-error{background:#fafafa;color:#111}
 .machine-error.classic{border:3px solid #175de8;background:#ece9d8}
 
-.machine-ime{position:fixed;z-index:100012;pointer-events:none;font:15px/1.8 "Microsoft YaHei UI";padding:3px 10px;background:#fff;color:#333;border-radius:6px;border:1px solid #ccc;box-shadow:1px 3px 8px #0002;max-width:96vw}
-.machine-ime div{color:#1a4363;border-bottom:1px solid #ddd}
-.machine-ime span{display:inline-block;padding:1px 6px}
-.machine-ime span.selected{color:#ee642c}
+.machine-ime{position:fixed;z-index:100012;pointer-events:none}
+.machine-preedit{position:fixed;z-index:100011;white-space:nowrap;pointer-events:none;border-right:1px solid currentColor;overflow:hidden}
+body:has(.machine-preedit) :is(input,textarea):focus{caret-color:transparent}
+.machine-ime.ime-modern{display:block;transform:scale(.78);transform-origin:0 0;box-sizing:border-box}
+.machine-ime.classic{padding:3px 10px;color:#333;box-shadow:1px 3px 8px #0002;max-width:96vw}
+.machine-ime.classic div{color:#1a4363;border-bottom:1px solid #ddd}
+.machine-ime.classic span{display:inline-block;padding:1px 6px}
 .machine-ime.classic{background:#d4d0c8;border:2px outset #eee;border-radius:0;font:15px/1.65 SimSun}
 .machine-ime.classic span.selected{background:#000080;color:white}
+.window[data-studio-snap],.floatTab[data-studio-snap]{
+  left:var(--studio-left)!important;top:var(--studio-top)!important;
+  width:var(--studio-width)!important;height:var(--studio-height)!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  transform:none!important;transition:none!important
+}
+.zf-desk .zf-item[data-pointer-hover]:not(.zf-selected){background:#ffffff1c;outline:1px solid #ffffff30}
+.zf-grid .zf-item[data-pointer-hover]:not(.zf-selected){background:#4699ff24}
+.sys-window button[data-pointer-hover],.zf-button[data-pointer-hover]{background:var(--hover,#4699ff24)}

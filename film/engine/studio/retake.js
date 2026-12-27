@@ -17,7 +17,7 @@ window.retakeEditor=({el,icon,btn,run,caption,chosen,stamp,message,modal,submit,
     for(const row of all){
       if(term&&!(row.label+row.time+row.id).toLowerCase().includes(term))continue
       const b=chosen(btn('clip-'+row.id,null,()=>run('recordings',{recording:row.id}),'person clip-item'),row.id===model.clip?.id)
-      const text=caption(row.label,row.time.slice(5)+' · '+timed(row.frames/row.fps))
+      const text=caption(row.label,row.time.slice(5)+' · '+timed(row.frames/row.fps)+' · '+row.fps+' fps')
       b.append(stamp(row.parent?'branch':'film'),text)
       b.title=row.id
       if(row.parent)text.prepend(el('em','','重录'))
@@ -177,7 +177,7 @@ window.retakeEditor=({el,icon,btn,run,caption,chosen,stamp,message,modal,submit,
     }
     function update(){
       left.value=first;right.value=end
-      a.value=(first/fps).toFixed(2);b.value=(end/fps).toFixed(2)
+      a.value=(first/fps).toFixed(3);b.value=(end/fps).toFixed(3)
       span.textContent=timed(first/fps)+' – '+timed(end/fps)
       bar.style.left=(first*100/frames)+'%';bar.style.right=((frames-end)*100/frames)+'%'
       const inMs=1000*first/fps,outMs=1000*end/fps
@@ -185,7 +185,7 @@ window.retakeEditor=({el,icon,btn,run,caption,chosen,stamp,message,modal,submit,
       const current=focus?.device||clip.active
       const remote=focus?.host&&focus.host!==current
       const included=clip.cues.filter(c=>c.kind==='line'&&c.first<outMs&&c.last>=inMs)
-      actor.replaceChildren(icon('person'),caption((remote?'远程 · ':'')+clip.labels[current],((end-first)/fps).toFixed(2)+' 秒 · '+(end-first)+' 帧'+(clip.camera&&s.camera?' · 保留镜头':'')))
+      actor.replaceChildren(icon('person'),caption((remote?'远程 · ':'')+clip.labels[current],((end-first)/fps).toFixed(3)+' 秒 · '+(end-first)+' 帧 · '+fps+' fps'+(clip.camera&&s.camera?' · 保留镜头':'')))
       transcript.replaceChildren()
       if(!included.length)transcript.append(el('p','muted','这段没有台词。可移动入点或出点选择输入过程。'))
       for(const line of included){

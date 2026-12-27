@@ -25,7 +25,9 @@ window.createWechatArt=({ui:{node},files})=>{
     mail:'M2 4h20v16H2ZM3 6l9 6 9-6',
     channels:'M2 4q6 0 9 4v12q-9-2-9-9Zm20 0q-6 0-9 4v12q9-2 9-9Z',
     service:'M2 12L7 3l5 9-5 9ZM12 12l5-9 5 9-5 9Z',
-    helper:'M3 4h18v13H3ZM7 21h10M12 17v4'
+    helper:'M3 4h18v13H3ZM7 21h10M12 17v4',
+    pay:'M4 13l5 5L21 6',
+    transfer:'M2 5h8l2 2h10v13H2ZM7 13h10m-3-3 3 3-3 3'
   }
   function glyph(key){
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
@@ -43,7 +45,9 @@ window.createWechatArt=({ui:{node},files})=>{
   function portrait(person){
     const n=node('span','wx-face'),{name,avatar,members,id}=person
     n.title=name||id
-    if(['mail','service','channels','helper'].includes(avatar)){
+    if(avatar==='blank'){
+      n.dataset.kind='blank';n.textContent='-'
+    }else if(['mail','service','channels','helper','pay','transfer'].includes(avatar)){
       n.dataset.kind=avatar;n.append(glyph(avatar))
     }else if(Number.isInteger(avatar)&&avatar>=0&&avatar<9)n.append(tile(avatar))
     else if(typeof avatar==='string'&&/\.(png|jpg|jpeg|webp|bmp|gif)$/i.test(avatar)&&files.exists(avatar)){

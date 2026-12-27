@@ -1,0 +1,23 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[{"id":"zhou","name":"周格","avatar":"old1"},{"id":"mom","name":"妈妈","avatar":"url(ping/yao.png) center/cover"}]}
+  }},
+  {"target":"desktop.qq","double":true},{"wait":900},
+  {"app":"qq","verb":"open","data":{"id":"zhou"}},{"wait":800},
+  {"app":"qq","verb":"send","data":{"text":"你爸给你右鞋里缝过什么？不要翻记录，直接回。"}},
+  {"wait":1600},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","text":"右鞋？他把两只鞋缝一块了。"}},
+  {"wait":1200},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","text":"我妈拿修眉毛那把小剪子拆了半天。后来右鞋都没让他碰。"}},
+  {"wait":1600},
+  {"camera":"cut","target":"qq.title","zoom":1.22,"offset":[0,35]},
+  {"wait":900},
+  {"target":"desktop.gpt","double":true},{"wait":800},
+  {"camera":"cut","target":"gpt.input","zoom":1.42,"offset":[0,-105]},
+  {"app":"gpt","verb":"reply","data":{"text":"这两句不是公开资料里的答案。它们包含一个家庭内部动作：先缝两只鞋，再用修眉剪拆开。验证成立。"}},
+  {"wait":2300},
+  {"app":"gpt","verb":"reply","data":{"text":"但验证成立只说明对面确实知道周遥的私人记忆。它还不能证明对面就是安全的周遥。先把两条原话留档，不要继续透露旧窗口里的信息。"}},
+  {"wait":2400},
+  {"camera":"move","target":"gpt.input","zoom":1,"duration":0.9},{"wait":900}
+]

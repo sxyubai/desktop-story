@@ -73,10 +73,10 @@ window.installRemote=(host,button,focus)=>{
       return {id:'remote',x:Math.round((area.width-width)/2),y:Math.round((area.height-height)/2),
         width,height,minSize:{width:320,height:210}}
     },
-    publish(parts,blocked){
+    publish(parts,blocked,strips){
       const r=el.querySelector('main').getBoundingClientRect()
       const view=el.hidden||!online||!available?null:{target:target(),blocked,x:r.x,y:r.y,w:r.width,h:r.height,
-        parts:parts.map(p=>[p.left,p.top,p.right,p.bottom])}
+        parts:parts.map(p=>[p.left,p.top,p.right,p.bottom]),strips}
       const key=JSON.stringify(view)
       if(key!==last){last=key;top.postMessage({guestView:view},origin)}
     }

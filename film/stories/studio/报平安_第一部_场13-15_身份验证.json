@@ -1,0 +1,26 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[{"id":"mom","name":"妈妈","avatar":"url(ping/yao.png) center/cover"},{"id":"zhou","name":"周格","avatar":"old1"}],"groups":[{"id":"rescue","name":"南湾现场","announcement":"先保留原图，再确认窗牌。","members":[{"id":"mom","name":"妈妈","role":"管理员"},{"id":"zhou","name":"周格","role":"成员"},{"id":"man","name":"许满","role":"成员"}]}]}
+  }},
+  {"target":"desktop.qq","double":true},{"wait":900},
+  {"app":"qq","verb":"open","data":{"id":"rescue"}},{"wait":800},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"警察问报案人，老许身边还有谁。现场只回了一句：别找了。"}},
+  {"wait":1300},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","groupId":"rescue","text":"我把周遥的旧资料翻出来了。2002年失踪，后来找回。"}},
+  {"wait":1400},
+  {"app":"qq","verb":"open","data":{"id":"zhou"}},{"wait":800},
+  {"app":"qq","verb":"send","data":{"text":"遥哥，十四岁那年你叫什么？不要查资料，直接回。"}},
+  {"wait":1400},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","text":"陈浩。你为什么突然问这个？"}},
+  {"wait":1500},
+  {"camera":"cut","target":"qq.title","zoom":1.22,"offset":[0,35]},
+  {"wait":800},
+  {"target":"desktop.gpt","double":true},{"wait":800},
+  {"camera":"cut","target":"gpt.input","zoom":1.42,"offset":[0,-105]},
+  {"app":"gpt","verb":"reply","data":{"text":"同名和旧资料只能证明有人被这样记录过。下一步要问照片看不见的细节，让回话者在没有提示的情况下自己补全。"}},
+  {"wait":2400},
+  {"app":"gpt","verb":"reply","data":{"text":"先问右鞋里缝过什么。不要把周遥这个名字送回旧窗口。名字一旦被提前说出，验证就失去意义。"}},
+  {"wait":2400},
+  {"camera":"move","target":"gpt.input","zoom":1,"duration":0.9},{"wait":900}
+]

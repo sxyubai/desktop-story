@@ -1,0 +1,44 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[
+      {"id":"mom","name":"妈妈","avatar":"url(ping/yao.png) center/cover"},
+      {"id":"zhou","name":"周格","avatar":"old1"},
+      {"id":"dad","name":"爸爸","avatar":"face"}
+    ],"groups":[
+      {"id":"rescue","name":"南湾现场","announcement":"先保留原图，再确认窗牌。","members":[
+        {"id":"mom","name":"妈妈","role":"管理员"},
+        {"id":"zhou","name":"周格","role":"成员"},
+        {"id":"man","name":"许满","role":"成员"}
+      ]}
+    ]},
+    "xp":{"id":"mom","name":"妈妈","contacts":[
+      {"id":"man","name":"许满","avatar":"old1"},
+      {"id":"zhou","name":"周格","avatar":"old1"}
+    ],"groups":[
+      {"id":"rescue","name":"南湾现场","announcement":"先保留原图，再确认窗牌。","members":[
+        {"id":"mom","name":"妈妈","role":"管理员"},
+        {"id":"zhou","name":"周格","role":"成员"},
+        {"id":"man","name":"许满","role":"成员"}
+      ]}
+    ]}
+  }},
+  {"target":"desktop.qq","double":true},{"wait":850},
+  {"app":"qq","verb":"open","data":{"id":"rescue"}},{"wait":950},
+  {"camera":"cut","target":"qq.title","zoom":1.42,"offset":[0,42]},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"展馆下面进水了。老许还没上来。"}},
+  {"wait":1500},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","groupId":"rescue","text":"相机在我手里。还有一个蓝包孩子没进名单。"}},
+  {"wait":1700},
+  {"app":"qq","verb":"send","data":{"text":"先别关原图。把相机末六张和两边窗牌一起发来。"}},
+  {"wait":1800},
+  {"camera":"move","target":"qq.input","zoom":1.65,"offset":[0,-130],"duration":1.05},
+  {"wait":900},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","groupId":"rescue","text":"东窗有三下敲击。西口出现蓝包，像是在引人过去。"}},
+  {"wait":1800},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"答疑窗口说爸爸已经平安，让我们不要再传原图。"}},
+  {"wait":2100},
+  {"camera":"cut","target":"qq.title","zoom":1.3,"offset":[0,0]},
+  {"app":"qq","verb":"send","data":{"text":"这句话先不要信。它先让我们停止留下证据。"}},
+  {"wait":2600}
+]

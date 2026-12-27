@@ -20,6 +20,7 @@
   {"wait":1300},{"target":"gpt.input"},
   {"target":"gpt.input","compose":[["zher","这儿","折耳"],["jianguo","剪过","见过"],["ma","吗","妈"],["","？"]]},
   {"wait":1400},{"target":"gpt.send"},{"wait":1450},
+  {"app":"gpt","verb":"inspectAudio","data":{"lastAttachment":true}},
   {"target":"gpt.audio.1"},{"wait":7800},
   {"target":"gpt.wave.1"},{"wait":480},{"target":"gpt.audio.1"},{"wait":4200},
   {"app":"gpt","verb":"compareRanges","data":{"ranges":[[3.5,4],[4,4.5]]}},{"wait":3200},

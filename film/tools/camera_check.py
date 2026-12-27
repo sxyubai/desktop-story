@@ -1,5 +1,6 @@
 """Geometry and cut-list checks. Optionally verify a recorded studio-camera take."""
 import json
+import math
 from pathlib import Path
 import sys
 import subprocess
@@ -19,6 +20,16 @@ def check_geometry():
         x,y,s=pose(keys,i)
         assert 0<=x<=1-s+1e-8 and 0<=y<=1-s+1e-8
         assert s<=pose(keys,i+1)[2]
+    # Previous sessions keep their midpoint while new moves balance magnification.
+    for a,b in [(corner,full),(full,corner),(corner,[.42,.24,.5]),(full,[.16,.28,1/6])]:
+        step=120
+        lens=[{"frame":0,"frames":step,"from":a,"to":b,"curve":"balanced"}]
+        path=[pose(lens,i) for i in range(step+1)]
+        assert path[0]==a and path[-1]==b
+        for i,(x,y,s) in enumerate(path):
+            assert 0<=x<=1-s+1e-9 and 0<=y<=1-s+1e-9
+            assert math.isclose(s*path[-i-1][2],a[2]*b[2],abs_tol=1e-10)
+        assert abs(path[0][2]-path[1][2])<.00002
     assert list(spans([[0,2],[4,6],[9,10]],10))==[(2,4),(6,9)]
     try:
         list(spans([[1,4],[2,5]],8))

@@ -1,0 +1,16 @@
+{
+  "model": "qwen",
+  "device": "cuda",
+  "speaker": "Aiden",
+  "name": "Aiden",
+  "text": "黄豆黄豆，躲进鞋口。",
+  "style": "温柔的中低音男声，自然地轻轻唱一段给女儿听的摇篮曲。慵懒松弛，慢悠悠，气息柔和，声音不响，旋律简单，每个字唱半秒，清唱。",
+  "seed": 88,
+  "length": null,
+  "noise": null,
+  "temperature": 0.73,
+  "sample_rate": 24000,
+  "seconds": 9.52,
+  "inference_seconds": 41.6296,
+  "sha256": "37bcd2f64cba5762fc2ba70796e337439792b25904ba23c6fe9caa5411a2b7a2"
+}

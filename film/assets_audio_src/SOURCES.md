@@ -1,5 +1,23 @@
 # 音效素材来源 / 授权
 
+## 《报平安》第一集试音
+
+[实际选用的声音与混音参数](../../作品/陨星之茫/报平安/制作/第01集_七秒试音.md) · [模型和一键包来源](../../research/desktop-selection/语音模型链接.txt) · [源文件](报平安/)。当前试拍使用 Qwen3-TTS 三个预置音色。BertVITS2pp 的 AISHELL-3 权重只用于内部同句比较。旧“黄豆黄豆”另存为怪谈备选。商用发布前另核人声、音效、画面和权重的使用条件。
+
+## XP 工作台可选音效
+
+由 [import_xp_pack.py](../tools/import_xp_pack.py) 在本机生成 `xp/local/effects/`，单声道、48 kHz、16 位。输入文件与摘要见 [xp-assets.json](../../research/desktop-selection/xp-assets.json)。本地素材目录已排除出版本控制。
+
+| 用途 | 录音及出处 | 本地处理 |
+| --- | --- | --- |
+| 风扇 | dklon 的 [Broken Fan Loop](https://opengameart.org/content/broken-fan-loop)，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 从 [cheeryeee 选集](https://github.com/cheeryeee/millennium-desktop-video/blob/8bc05c5372970a3cfef0fbcb5e93b011e9e2e24f/story-video/SFX-SOURCES.md) 取样，归一化、衰减、循环、淡入淡出。有风扇声的成片目录会写出 `XP声音署名.txt`，发布时请带上署名。 |
+| 键盘 | unicaegames 的 [Keyboard Soundpack #1](https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes)，[CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 同一选集，截取 6 个单键和 1 个重键，去掉头尾静音 |
+| 鼠标 | OwlishMedia 的 [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack)，[CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 同一选集，截取 3 对按下、弹起声 |
+| XP 系统 | [bartekl1/windows-ui-assets](https://github.com/bartekl1/windows-ui-assets/tree/main/Sounds/Windows%20XP)，微软原素材 | 从 9 个 WAV 转码并统一电平 |
+| QQ 消息 | [mengkunsoft/QQ2006](https://github.com/mengkunsoft/QQ2006/tree/master/sound) 的 msg.mp3，腾讯原素材 | 转码并统一电平 |
+
+最后两组用于本地还原研究，随仓库的代码许可不代表已取得原声音的商业使用许可。B 站键鼠素材缺原视频地址，未列为本次实用来源。
+
 ## 当前使用（2026-12-17 更新）
 
 - **键盘敲击**：用户提供的录音 `user_typing.mp3`（6.95s）。由 `film/tools/make_sample_banks.py` 用 5ms 能量包络切出 **70 个单键样本** → `user_keys/k_00.wav … k_69.wav`；保留原录音的轻重起伏（按峰值压缩），字母键随机轮换，最重/最长的 5 个作空格/回车/退格。

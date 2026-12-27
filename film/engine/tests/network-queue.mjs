@@ -392,4 +392,54 @@ test('zero-delay callback chains do not overflow the stack', () => {
   assert.equal(queue.state('b').pending, 0);
 });
 
+test('save and resume preserves partial delays, FIFO and an offline link', () => {
+  const { queue, clock, delivered } = setup(['a','b']);
+  queue.configure('a',{latency:90,kbps:8});
+  queue.send('a','b','file',10);
+  queue.send('a','b','text');
+  clock.advance(35);
+  queue.suspend(true);
+  clock.advance(150);
+  const packets = queue.waiting();
+  assert.equal(packets[0].remaining,65);
+  assert.equal(packets[1].remaining,null);
+  assert.equal(queue.state('a').online,true);
+  assert.equal(delivered.length,0);
+  queue.reset();
+  queue.configure('b',{online:false});
+  for(const p of packets)queue.send(p.from,p.to,p.msg,p.bytes,p.remaining);
+  queue.suspend(false);
+  clock.advance(120);
+  queue.configure('b',{online:true});
+  clock.advance(64);
+  assert.equal(delivered.length,0);
+  clock.advance(1);
+  assert.equal(delivered[0].msg,'file');
+  clock.advance(90);
+  assert.equal(delivered[1].msg,'text');
+  assert.equal(queue.waiting().length,0);
+});
+
+test('disconnect cancels remote copies without resetting chat timers or dropping replies', () => {
+  const { queue, clock, delivered } = setup(['a','b']);
+  queue.configure('a',{latency:100});
+  queue.send('a','b','copy');
+  queue.send('a','b','chat');
+  queue.send('b','a','reply');
+  queue.send('b','a','copy');
+  clock.advance(60);
+  assert.equal(queue.cancel(msg=>msg==='copy'),2);
+  assert.equal(queue.state('a').pending,2);
+  clock.advance(40);
+  assert.deepEqual(delivered.map(p=>p.msg),['reply']);
+  clock.advance(60);
+  assert.deepEqual(delivered.map(p=>p.msg),['reply','chat']);
+  assert.equal(queue.state('b').pending,0);
+  queue.configure('b',{online:false});
+  queue.send('b','a','copy');
+  assert.equal(queue.cancel(msg=>msg==='copy'),1);
+  assert.equal(queue.waiting().length,0);
+  assert.equal(queue.state('a').pending,0);
+});
+
 console.log(`network-queue: ${passed} tests passed`);

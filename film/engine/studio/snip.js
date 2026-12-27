@@ -14,25 +14,26 @@
     }
     glass.oncontextmenu=e=>{e.preventDefault();close()}
     glass.onkeydown=e=>{e.stopPropagation();e.preventDefault();if(e.key==='Escape')close()}
-    glass.onpointercancel=close
-    let anchor
+    let anchor,owner
+    glass.onpointercancel=e=>{if(e.pointerId===owner)close()}
     glass.onpointerdown=e=>{
-      if(e.button!==0)return
+      if(e.button!==0||anchor)return
       e.preventDefault()
-      anchor=[e.clientX,e.clientY];glass.setPointerCapture(e.pointerId)
+      owner=e.pointerId
+      anchor=[e.clientX,e.clientY];desktop.pointers.capture(glass,e.pointerId)
     }
     function bounds(e){
       const [a,b]=anchor,x=Math.max(0,Math.min(innerWidth,e.clientX)),y=Math.max(0,Math.min(innerHeight,e.clientY))
       return {x:Math.min(x,a),y:Math.min(y,b),width:Math.abs(x-a),height:Math.abs(y-b)}
     }
     glass.onpointermove=e=>{
-      if(!anchor)return
+      if(!anchor||e.pointerId!==owner)return
       const {x,y,width,height}=bounds(e)
       Object.assign(selection.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'})
       selection.dataset.area=Math.round(width)+' × '+Math.round(height)
     }
     glass.onpointerup=async e=>{
-      if(!anchor||e.button!==0)return
+      if(!anchor||e.pointerId!==owner||e.button!==0)return
       const rect=bounds(e)
       close()
       if(rect.width<3||rect.height<3)return

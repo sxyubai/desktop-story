@@ -48,9 +48,15 @@ with sync_playwright() as pw:
         click('task.music')
         assert check('music','qq','files')[0]['box'][2]==1280
         click('music.max')
-        page.mouse.click(780,45)
+        # The XP client's normal title starts below y=45. Hit an exposed
+        # part of each actual window, away from its system buttons.
+        front,chat,_=check('music','qq','files')
+        x,y,w,h=chat['box']
+        mx,my,mw,mh=front['box']
+        assert not (mx<=x+w*.5<mx+mw and my<=y+13<my+mh)
+        page.mouse.click(x+w*.5,y+13)
         check('qq','music','files')
-        page.mouse.click(165,168)
+        page.mouse.click(mx+30,my+15)
         check('music','qq','files')
         click('task.files')
         layers = check('files','music','qq')

@@ -1,0 +1,16 @@
+{
+  "model": "qwen",
+  "device": "cuda",
+  "speaker": "Uncle_Fu",
+  "name": "Uncle_Fu",
+  "text": "老许，关了。",
+  "style": "用三十几岁男人日常聊天的声音，普通话。开口喊一声老许，停半拍，再随意告诉他关了吧。声音响亮但自然，生活化。",
+  "seed": 86,
+  "length": null,
+  "noise": null,
+  "temperature": 0.68,
+  "sample_rate": 24000,
+  "seconds": 1.68,
+  "inference_seconds": 7.4147,
+  "sha256": "587896559e602c2e8686cbafc6ef10f6ac9d37242e99956bdf06484db172e325"
+}

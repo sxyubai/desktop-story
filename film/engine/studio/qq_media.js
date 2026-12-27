@@ -130,6 +130,7 @@ window.installQQMedia=(host,story,mailbox,d,launch)=>{
   const input=d.querySelector('[data-control="qq.input"]')
   const root=input.closest('[data-app="qq"]')
   host.drag.target(input,'qq.composer',{
+    label:'添加附件',
     accept:data=>host.transfer.accepts(data)&&!root.querySelector('[data-picker]')&&'copy',
     drop(data){launch();choose(root,false,host.transfer.resolve(data))}
   })

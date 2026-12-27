@@ -1,3 +1,14 @@
+body[data-task-align=center]{
+  & .taskbar .tasksCont{position:absolute!important;inset:0!important;display:flex;justify-content:center!important;pointer-events:none}
+  & .taskbar .tsbar{pointer-events:auto;width:fit-content;margin:auto}
+  & .taskbar .story-task{margin-inline:1px}
+  & .taskbar .story-task.on{background:#ffffff11!important;box-shadow:none}
+  & .taskbar .story-task:after{content:"";position:absolute;bottom:1px;background:#999;border-radius:3px;width:6px;height:3px}
+  & .taskbar .story-task.on:after{width:17px;background:#64c3f3}
+  & .taskbar .story-task{position:relative}
+  & .taskbar .taskDate::after{font-size:13px;line-height:16px}
+}
+body[data-task-align=center][data-theme=dark] .taskbar{background:#202120f7!important;border-top:1px solid #ffffff26}
 body[data-theme=light]{
   & :is(.sys-window,.sys-task,.sys-pop,.sys-center,.sys-activity){
     --bg:#fff;--raised:#f3f3f3;--ink:#181818;--line:#0002;--accent:#005fb8;--hover:#0000000d;--sub:#5d5d5d;
@@ -20,4 +31,154 @@ body[data-theme=light]{
   & .zf-dialog button{color:#222}
   & .sys-window[data-app=photo] .view-stage{background:#e4e4e4}
   & .sys-window[data-app=photo] .view-empty{color:#565656}
+}
+
+/* Chinese Win11 Notepad at 100% zoom, measured in DIPs from the 150% desktop references. */
+#notepadApp[data-sheet=win11] {
+  --np-ink:#fff;--np-sub:#d5cfd0;--np-edge:#ffffff1b;--np-page:#272727;
+  --np-cap:linear-gradient(130deg,#190405,#120506 27%,#1d0107 78%,#1d0009);
+  --np-chrome:linear-gradient(110deg,#281c1d,#261d1e 45%,#281b20);
+  container-type:inline-size;
+  font:400 14px/1.36 "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif;
+  color:var(--np-ink);background:var(--np-cap);
+}
+body[data-theme=light] #notepadApp[data-sheet=win11] {
+  --np-ink:#151515;--np-sub:#383838;--np-edge:#0002;--np-page:white;
+  --np-cap:#e7eef8;--np-chrome:#f6f8fc
+}
+#notepadApp[data-sheet=win11] {
+  & .toolbar {height:40px;flex:0 0 40px;min-height:40px;background:transparent;align-items:start;position:relative}
+  & .toolbar .topInfo {min-width:0;padding:0;gap:0;height:40px;align-items:end;overflow:hidden}
+  & .topInfo>.uicon {width:48px;height:31px;display:grid;place-items:center;flex:none;margin:0;padding:0}
+  & .topInfo>.uicon img {width:16px;height:16px}
+  & .toolbar :is(.appFullName,.np-peer) {
+    position:relative;font:400 12px/31px "Segoe UI","Microsoft YaHei UI",sans-serif;
+    color:var(--np-ink);background:var(--np-chrome);margin:0;padding:0 28px 0 9px;
+    width:var(--np-tab-width,clamp(80px,100cqw - 266px,239px));min-width:0;box-sizing:border-box;flex:0 1 auto;
+    height:31px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;border-radius:8px 8px 0 0
+  }
+  & .appFullName::after {content:'×';position:absolute;right:14px;top:0;opacity:.8;font-size:15px}
+  & :is(.appFullName,.np-peer)[data-dirty=true]:not(:has(+ .np-tab-close:hover))::after {content:'';position:absolute;top:12px;right:18px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55}
+  & .toolbar .np-peer {background:transparent;cursor:default}
+  & .np-tab-close {height:23px;width:23px;margin:0 5px 4px -28px;position:relative;flex:none;background:transparent;border:0;padding:0;cursor:default;border-radius:4px}
+  & .np-plus,& .np-tab-nav {height:30px;width:45px;flex:none;display:grid;place-items:center;cursor:default;border-radius:4px}
+  & .np-tab-nav {width:26px}
+  & .np-tab-nav[hidden] {display:none}
+  & .np-tab-nav[aria-disabled=true] {opacity:.45}
+  & .toolbar :is(.np-peer,.np-plus,.np-tab-close,.np-tab-nav[aria-disabled=false]):hover {background:var(--np-edge)}
+  & .toolbar .actbtns {height:28px;flex:none}
+  &[data-size=full] .toolbar {height:32px;min-height:32px;flex-basis:32px}
+  &[data-size=full] .toolbar .topInfo {height:32px}
+  &[data-size=full] .toolbar .topInfo>.uicon {width:45px}
+  /* The shell sets data-payload on both parent and image. Only the parent is 46 × 28. */
+  & .toolbar .actbtns .uicon[data-payload] {position:relative;width:46px;height:28px;padding:0;display:grid;place-items:center;box-sizing:border-box;color:var(--np-ink)}
+  & .toolbar .actbtns .uicon>img {width:10px;height:10px;opacity:0}
+  & .toolbar .actbtns .uicon::after {
+    content:'';position:absolute;pointer-events:none;inset:0;
+    background:currentColor;mask:var(--np-symbol) center/100% 100% no-repeat;
+  }
+  & [data-control="note.min"] {--np-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-25 -13 69 42'%3E%3Cpath fill='black' d='M0 7h15v1H0z'/%3E%3C/svg%3E")}
+  & [data-control="note.max"] {--np-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-25 -13 69 42'%3E%3Crect x='.75' y='.75' width='13.5' height='13.5' rx='1.8' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")}
+  &[data-size=full] [data-control="note.max"] {--np-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-25 -13 69 42'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='.75' y='3.75' width='10.5' height='10.5' rx='1.5'/%3E%3Cpath d='M3.75 2.5v-.25q0-1.5 1.5-1.5h7.5q1.5 0 1.5 1.5v7.5q0 1.5-1.5 1.5h-.25'/%3E%3C/g%3E%3C/svg%3E")}
+  & .toolbar .actbtns [data-control="note.close"]::after {--np-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-27 -13 69 42'%3E%3Cpath d='M.75 .75l13.5 13.5m0-13.5L.75 14.25' fill='none' stroke='black' stroke-width='1.44' stroke-linecap='round'/%3E%3C/svg%3E")}
+  & .toolbar .actbtns [data-control="note.close"]:hover {background:#c42b1c;color:white}
+  & .windowScreen {position:relative;flex:1 1 0;min-height:0;height:auto;background:var(--np-chrome)}
+  & .windowScreen .topBar {color:var(--np-ink);font:inherit;flex:0 0 33.333px;min-height:33.333px;padding:0;position:relative;box-sizing:border-box;align-items:center;border-bottom:1px solid #0003}
+  & .windowScreen .topBar>div:not(.np-tools,.np-end) {margin:0;width:56px;flex:none;text-align:center;line-height:26px;white-space:nowrap;cursor:default;border-radius:4px}
+  & .windowScreen :is([data-control="note.file"],[role=button],.np-status button):hover {background:var(--np-edge)}
+  & :is(.np-tools,.np-end) {color:var(--np-ink);display:flex;align-items:center;gap:16px;position:absolute;pointer-events:none}
+  & :is(.np-tools,.np-end,.np-plus) svg {display:block;overflow:visible}
+  & .np-tools {left:50%;transform:translateX(-50%);gap:17px}
+  & .np-tools [role=button] {pointer-events:auto;cursor:default;border-radius:3px}
+  & .np-end {right:14px;gap:18px}
+  & .np-tools .np-caret {margin-left:-10px}
+  & .np-tools .np-caret svg {width:13px;height:13px}
+  & .np-tools :is(b,i) {font-size:16px;width:15px;text-align:center}
+  & .np-tools i {font:italic 18px/1 Georgia,serif}
+  & .np-more {display:none;font:bold 15px/1 "Segoe UI";letter-spacing:1px}
+  & .windowScreen .restWindow {flex:1 1 0;min-height:0;background:var(--np-page);color:var(--np-ink);height:auto}
+  & :is(textarea.noteText,.np-preview) {
+    color:var(--np-ink);caret-color:var(--np-ink);padding:16px;box-sizing:border-box;
+    background:var(--np-page);border:0;outline:0;
+    font:400 calc(11pt * var(--np-zoom,1))/calc(18.6667px * var(--np-zoom,1)) "Microsoft YaHei","Microsoft YaHei UI",Consolas,sans-serif;
+    font-synthesis:none;letter-spacing:normal;white-space:pre-wrap;tab-size:4
+  }
+  & :is(textarea.noteText,.np-preview)[hidden] {display:none}
+  & .windowScreen.np-nowrap :is(textarea.noteText,.np-preview) {white-space:pre;overflow:auto;overflow-wrap:normal}
+  & .np-status[hidden] {display:none}
+  & .np-preview {width:100%;height:100%;overflow:auto;overflow-wrap:anywhere;user-select:text}
+  & .np-preview :is(h1,h2,h3,h4,h5,h6) {font-weight:600;line-height:1.3;margin:.4em 0}
+  & .np-preview h1 {font-size:1.7em}
+  & .np-preview h2 {font-size:1.4em}
+  & .np-preview u {color:#65b9ff}
+  & .np-preview table {border-collapse:collapse}
+  & .np-preview :is(td,th) {border:1px solid var(--np-edge);min-width:60px;padding:4px}
+  & .np-status {display:flex;flex:none;align-items:center;box-sizing:border-box;min-height:32px;height:32px;border-top:1px solid #0003;
+    font:400 12px/16px "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--np-sub);white-space:nowrap;overflow:hidden;padding:0 11px 0 14px}
+  & .np-status button {box-sizing:border-box;padding:0 9px;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto;white-space:nowrap;
+    font:inherit;color:inherit;text-align:left;display:block;background:none;border:0;cursor:default;min-width:0}
+  & .np-status button+button {border-left:1px solid var(--np-edge)}
+  & .np-status .np-where {min-width:82px}
+  & .np-status .np-count {width:208px}
+  & .np-status .np-format {flex:1 1 auto}
+  & .np-status .np-zoom {width:68px;padding-left:12px}
+  & .np-status .np-eol {width:168px;padding-left:12px}
+  & .np-status .np-eol::after {content:attr(data-suffix)}
+  & .np-status .np-encoding {width:133px;padding-left:12px}
+}
+.zf-menu[data-layout="headings"] {
+  width:186px;
+  & button {padding:5px 14px!important;line-height:1.35}
+  & button:nth-child(-n+6) {font-weight:600}
+  & button:nth-child(1) {font-size:24px}
+  & button:nth-child(2) {font-size:22px}
+  & button:nth-child(3) {font-size:19px}
+  & button:nth-child(4) {font-size:17px}
+  & button:nth-child(5) {font-size:15px}
+  & button:nth-child(6) {font-size:13px}
+}
+.zf-menu[data-layout="tools"] {
+  display:flex;align-items:center;width:max-content;gap:1px;
+  & button {padding:0!important;height:31px;width:31px;justify-content:center;font:16px "Segoe UI",sans-serif}
+  & .np-extra {display:grid;place-items:center;pointer-events:none}
+  & i {font:italic 18px/1 Georgia,serif}
+  & .np-extra svg {display:block;overflow:visible}
+  & button:has(.np-table) {width:46px;gap:6px}
+  & button:has(.np-table)::after {content:'';width:6px;height:6px;rotate:45deg;border:solid currentColor;border-width:0 1px 1px 0}
+}
+.np-goto label {display:flex;align-items:center;gap:12px;padding:14px}
+.np-goto input {padding:4px 6px;flex:1;border:1px solid #8886;background:transparent;color:inherit}
+@container (max-width:740px) {
+  #notepadApp .topBar .np-tools {left:auto;right:102px;transform:none;gap:19px}
+  #notepadApp .topBar .np-tools .np-caret {margin-left:-12px}
+  #notepadApp .np-tools .np-extra,#notepadApp .np-tools .np-table+.np-caret {display:none}
+  #notepadApp .np-tools .np-more {display:inline}
+  #notepadApp .windowScreen .np-status {padding:0 2px 0 0}
+  #notepadApp .windowScreen .np-status .np-where {min-width:80px;padding-left:7px;flex-shrink:1}
+  #notepadApp .windowScreen .np-status .np-count {width:auto;min-width:78px;flex-shrink:1}
+  #notepadApp .windowScreen .np-status .np-zoom {width:58px}
+  #notepadApp .windowScreen .np-status .np-eol {width:73px}
+  #notepadApp .windowScreen .np-status .np-eol::after {content:none}
+  #notepadApp .windowScreen .np-status .np-encoding {width:84px}
+  #notepadApp .windowScreen .np-status.np-utf8 .np-encoding {width:64px}
+  #notepadApp .windowScreen .np-status.np-selecting button {padding:0 5px}
+  #notepadApp .windowScreen .np-status.np-selecting .np-count {min-width:86px}
+}
+@container (max-width:465px) {
+  #notepadApp .windowScreen .np-status:not(.np-utf8) .np-format {padding-inline:5px}
+  #notepadApp .windowScreen .np-status:not(.np-utf8) .np-zoom {width:49px;padding-inline:7px}
+  #notepadApp .windowScreen .np-status:not(.np-utf8) .np-eol {width:65px;padding-inline:7px}
+  #notepadApp .windowScreen .np-status:not(.np-utf8) .np-encoding {padding-inline:7px}
+}
+@container (max-width:400px) {
+  #notepadApp .windowScreen .topBar .np-tools {display:none}
+  #notepadApp .windowScreen .np-status .np-eol {display:none}
+}
+@container (max-width:340px) {
+  #notepadApp .windowScreen .np-status .np-format {display:none}
+  #notepadApp .windowScreen .np-status .np-count {flex:1}
+  #notepadApp .toolbar .topInfo>.uicon {width:32px}
+  #notepadApp .toolbar .topInfo .appFullName {width:calc(100% - 58px);padding-left:6px;padding-right:18px}
+  #notepadApp .toolbar .topInfo .appFullName::after {right:6px}
+  #notepadApp .toolbar .np-plus {width:26px}
 }

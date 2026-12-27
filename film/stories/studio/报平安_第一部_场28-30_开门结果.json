@@ -1,0 +1,27 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[{"id":"mom","name":"妈妈","avatar":"url(ping/yao.png) center/cover"},{"id":"zhou","name":"周格","avatar":"old1"}],"groups":[{"id":"rescue","name":"南湾现场","announcement":"先保留原图，再确认窗牌。","members":[{"id":"mom","name":"妈妈","role":"管理员"},{"id":"zhou","name":"周格","role":"成员"},{"id":"man","name":"许满","role":"成员"}]}]}
+  }},
+  {"target":"desktop.qq","double":true},{"wait":900},
+  {"app":"qq","verb":"open","data":{"id":"rescue"}},{"wait":800},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"门开了。老许在里面，手上有血，但人是清醒的。"}},
+  {"wait":1300},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"警察在柜台后找到一个蓝包孩子。孩子一直说：别让周叔叔进来。"}},
+  {"wait":1500},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","groupId":"rescue","text":"我没有进门。我在外面等警察问话。"}},
+  {"wait":1300},
+  {"app":"qq","verb":"send","data":{"text":"先拍门牌和开门时间，不要碰柜台后的东西。把老许的第一句话原样发来。"}},
+  {"wait":1600},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"老许说：小满，爸爸没有关掉那首歌。"}},
+  {"wait":1500},
+  {"camera":"cut","target":"qq.title","zoom":1.18,"offset":[0,35]},
+  {"wait":900},
+  {"target":"desktop.gpt","double":true},{"wait":800},
+  {"camera":"cut","target":"gpt.input","zoom":1.42,"offset":[0,-105]},
+  {"app":"gpt","verb":"reply","data":{"text":"这条话来自现场当事人，且与七秒录音的断点相反。先保存原句和开门时间。不要把它改写成‘平安’，那会抹掉现场发生过什么。"}},
+  {"wait":2500},
+  {"app":"gpt","verb":"reply","data":{"text":"父亲被找到，蓝包孩子也被找到。下一步只做一件事：确认周格没有进入现场，再把门牌、血迹位置和原始回执分别存档。"}},
+  {"wait":2400},
+  {"camera":"move","target":"gpt.input","zoom":1,"duration":0.9},{"wait":900}
+]

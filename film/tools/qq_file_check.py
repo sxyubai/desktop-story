@@ -104,6 +104,9 @@ if __name__=="__main__":
         page.wait_for_timeout(500)
         history=win.evaluate("desktop.apps.send('gpt','state')")
         assert history[0]["file"]=="晚安.wav" and history[0]["text"]=="看看这段录音",history
+        assert len(history)==1 and not story(win).locator('[data-control="gpt.wave.1"]').count()
+        win.evaluate("desktop.apps.send('gpt','inspectAudio',{lastAttachment:true})")
+        history=win.evaluate("desktop.apps.send('gpt','state')")
         assert history[-1]["result"]["seconds"]==7
         win.evaluate("desktop.apps.send('gpt','reply',{text:'录音共七秒。',cps:80})")
         win.wait_for_function("desktop.apps.send('gpt','state').at(-1).status==='done'")
@@ -118,6 +121,16 @@ if __name__=="__main__":
         win.wait_for_function("desktop.music.state().playing")
         app(win,"reveal",id=offer["id"])
         win.wait_for_function("desktop.explorer().some(v=>v.selected==='晚安.wav')")
+        # An app card exported onto the same drive must create a separate local file.
+        assert win.evaluate("p=>desktop.files.read(p).toBase64()",dest)==before
+        win.locator('[data-control="files.close"]:visible').first.click()
+        app(win,"open",id="dad")
+        page.wait_for_timeout(520)
+        run_actions(page,[{"target":"qq.file."+offer["uid"],"dragTo":"desktop.grid","effect":"copy"}],studio=s)
+        assert win.evaluate("""path=>{
+          const f=desktop.files,p=f.desktop+'/晚安.wav'
+          return f.stat(p).id!==f.stat(path).id&&f.read(p).toBase64()===f.read(path).toBase64()
+        }""",dest)
         assert not errors,errors
         print("PASS attachment, duplicate/refuse, source deletion, byte equality, GPT, player, Explorer")
         browser.close()

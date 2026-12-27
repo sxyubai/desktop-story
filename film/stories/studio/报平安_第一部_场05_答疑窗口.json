@@ -1,0 +1,21 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[{"id":"mom","name":"妈妈","avatar":"url(ping/yao.png) center/cover"},{"id":"zhou","name":"周格","avatar":"old1"}],"groups":[{"id":"rescue","name":"南湾现场","announcement":"先保留原图，再确认窗牌。","members":[{"id":"mom","name":"妈妈","role":"管理员"},{"id":"zhou","name":"周格","role":"成员"},{"id":"man","name":"许满","role":"成员"}]}]},
+    "xp":{"id":"mom","name":"妈妈","contacts":[{"id":"man","name":"许满","avatar":"old1"}],"groups":[{"id":"rescue","name":"南湾现场","announcement":"先保留原图，再确认窗牌。","members":[{"id":"mom","name":"妈妈","role":"管理员"},{"id":"zhou","name":"周格","role":"成员"},{"id":"man","name":"许满","role":"成员"}]}]}
+  }},
+  {"target":"desktop.qq","double":true},{"wait":850},
+  {"app":"qq","verb":"open","data":{"id":"rescue"}},{"wait":700},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"答疑窗口说爸爸已经平安。让我们不要再传原图。"}},
+  {"wait":1350},
+  {"app":"qq","verb":"send","data":{"text":"先别关原图。它是在让我们只剩它挑过的那一部分。"}},
+  {"wait":1500},
+  {"target":"desktop.gpt","double":true},{"wait":900},
+  {"camera":"cut","target":"gpt.input","zoom":1.45,"offset":[0,-100]},
+  {"app":"gpt","verb":"reply","data":{"text":"先把原图留下。它先让你们停止留下证据，再告诉你们已经平安。"}},
+  {"wait":2200},
+  {"app":"gpt","verb":"reply","data":{"text":"这条回执没有现场时间，也没有相机原图。它只能证明有人看见了你们的窗口。"}},
+  {"wait":2400},
+  {"camera":"move","target":"gpt.input","zoom":1,"duration":0.9},
+  {"wait":1000}
+]

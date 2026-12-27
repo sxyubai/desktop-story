@@ -1,0 +1,54 @@
+{
+  "setup": [
+    {"system":"w11"},
+    {"computers":{
+      "w11":{"os":"w11","user":"许满","name":"许满","clock":"2026-08-16T20:40:02","theme":"dark","remoteTarget":"xp",
+        "hidden":["desktop.wechat","desktop.video","desktop.reader","desktop.music"],
+        "qq":{"id":"man","name":"许满","contacts":[{"id":"ma","name":"妈"},{"id":"yao","name":"遥哥·修图","avatar":"url(ping/yao.png) center/cover"}]}},
+      "xp":{"os":"xp","user":"小满","name":"小满","clock":"2008-08-16T20:40:02","wallpaper":"bliss",
+        "hidden":["desktop.wechat","desktop.reader","desktop.video","desktop.photo","desktop.remote",
+          "desktop.native.qjT2imnTvaaCrLmjmhS2tz","desktop.native.2RGmk4KccAD9K2D4ihfNoa",
+          "desktop.native.mPStWjybAjUKtMyKhgtAag","desktop.native.8zX2oGBMVx5CTM52LRBBbE",
+          "desktop.native.nM35mcpv9apczdh72U8Cos","desktop.native.71zhgse1wDqTXEGs8Z4zj3",
+          "desktop.native.4X92Ah8Hm1kvoC6PGWTVFB","desktop.native.8JtxSMGZFFUe1DBH4Nm2j5",
+          "desktop.native.jZ2bTHBno2363BxGs1LHCN","desktop.native.rugcCBKHiSYK5RFdud7m3p"],
+        "qq":{"id":"xiaoman","number":"30213586","name":"小满","avatar":50,"seconds":true,
+          "contacts":[{"id":"dad","number":"2304875","name":"爸爸","avatar":1,"signature":"老许照相馆","messages":[
+            {"text":"我是周恪。你刚见过他？","time":"20:39:13"},
+            {"text":"刚在 QQ 上说的。他三十二了。","time":"20:39:18","mine":true},
+            {"text":"我让他妈报学校了。你别等她，接着说。","time":"20:39:33"},
+            {"text":"您要找的底片，今天拆柜子才找到。","time":"20:39:40","mine":true},
+            {"text":"今天交的。哪天找的？","time":"20:39:45"},
+            {"text":"你也有那张单子？后四位。","time":"20:39:56"}
+          ]}]}}
+    }},
+    {"system":"xp"},
+    {"app":"role","verb":"configure","data":{"qqVersion":"2006","xpSound":{"input":0.23,"system":0.34,"fan":0.06}}},
+    {"app":"qq","verb":"open","data":{"id":"dad"}},{"wait":750},
+    {"system":"w11"},{"app":"note"},{"wait":900},
+    {"target":"note.title","dx":540,"dy":-29,"duration":0.73},{"wait":700},
+    {"target":"note.min"},{"wait":650},{"target":"task.remote"},{"wait":1150}
+  ],
+  "question": [
+    {"sound":0.38},{"remote":"xp"},{"wait":1700},
+    {"camera":"move","point":[618,340],"zoom":1.47,"duration":1.85},
+    {"wait":2650},{"target":"qq.input"},{"wait":470},{"type":"0417"},{"wait":880},
+    {"target":"qq.send"},{"wait":2860},
+    {"app":"qq","verb":"incoming","data":{"from":"dad","text":"对。老许也知道。"}},
+    {"wait":3480},
+    {"app":"qq","verb":"incoming","data":{"from":"dad","text":"八月十二号，我儿子叫什么？"}},
+    {"wait":3300},{"remote":"host"},
+    {"camera":"move","point":[694,405],"zoom":1.1,"duration":1.8},
+    {"target":"task.note"},{"wait":650},
+    {"camera":"move","point":[817,435],"zoom":1.39,"duration":1.6},
+    {"target":"note.input"},{"wait":420},
+    {"actor":{"style":"careful","seed":812}},
+    {"target":"note.input","compose":[["zhou","周","洲","州"],["yao","遥","姚","摇","要"]]},
+    {"wait":1220},
+    {"app":"qq","verb":"incoming","data":{"from":"yao","text":"十四岁换了两回学校。几月份？"}},
+    {"wait":650}
+  ],
+  "erase": [
+    {"wait":2840},{"key":"Backspace"},{"wait":770},{"key":"Backspace"},{"wait":3200}
+  ]
+}

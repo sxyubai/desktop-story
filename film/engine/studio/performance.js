@@ -46,7 +46,7 @@
     const {target,text,py='',options:words=[],highlight,exact}=entry
     const el=focus(target,select)
     if(!el)return false
-    if(target==='note.input'||(!py&&!entry.options)){
+    if((target==='note.input'&&desktop.ui.xp)||(!py&&!entry.options)){
       if('value' in el){
         el.value=text
         el.setSelectionRange?.(text.length,text.length)

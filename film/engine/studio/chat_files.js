@@ -16,7 +16,9 @@ window.createChatFiles=(host,mailbox,xp,channel)=>{
     if(voice)Object.assign(a,inspectPCM(bytes,40))
     entries.set(id,{a,bytes,status:'sent',ref:host.apps.reference(file)})
     try{
-      const uid=mailbox().send((voice?'[语音] ':a.type==='image'?'[图片] ':'[文件] ')+a.name,a)
+      // QQ voice clips are messages. The backing take's filename belongs only to the media store.
+      const preview=voice&&channel==='qq'?'[语音]':(voice?'[语音] ':a.type==='image'?'[图片] ':'[文件] ')+a.name
+      const uid=mailbox().send(preview,a)
       return {uid,id}
     }catch(e){entries.delete(id);throw e}
   }
@@ -69,14 +71,24 @@ window.createChatFiles=(host,mailbox,xp,channel)=>{
   }
   return {
     record,send,accept,reject,local,choose,
-    save:()=>[...entries].map(([id,{a,status,ref,bytes}])=>({id,a,status,ref,content:bytes?.toBase64()})),
+    save:()=>[...entries].map(([id,{a,status,ref,bytes,deviceRefs}])=>({
+      id,a,status,ref,...(deviceRefs?{deviceRefs}:{}),content:bytes?.toBase64()
+    })),
     load(records){
       for(const e of entries.values())clearTimeout(e.timer)
       entries.clear()
-      for(const {id,a,status,ref,content} of records){
+      for(const {id,a,status,ref,content,deviceRefs} of records){
         const bytes=content===undefined?null:Uint8Array.fromBase64(content)
         if(id!==a.id||status!=='rejected'&&bytes?.length!==a.size)throw Error('附件记录无效')
-        entries.set(id,{a,status,ref,bytes})
+        const entry={a,status,ref,bytes,deviceRefs}
+        if(!ref&&status==='pending'&&deviceRefs){
+          const prior=deviceRefs.find(r=>r.machine===disk.machineId&&disk.pathOf(r.id))
+          if(prior){
+            entry.ref={machine:disk.machineId,id:prior.id}
+            entry.status=prior.status
+          }
+        }
+        entries.set(id,entry)
       }
     },
     receive,outgoing:p=>p.attachment?record(p.attachment.id).bytes:null,

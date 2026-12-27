@@ -11,3 +11,7 @@ out/test-*/
 out/ping/v04/
 out/ping/unified/
 out/studio/
+
+# Optional original artwork for local XP reference comparisons, built by tools/import_xp_pack.py
+site/assets/xp/local/
+assets_audio_src/xp/local/

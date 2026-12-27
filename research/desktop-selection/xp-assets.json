@@ -1,0 +1,130 @@
+{
+  "QQ2006/source.zip": {
+    "url": "https://codeload.github.com/mengkunsoft/QQ2006/zip/2dce4e47beb9b55494c492a6cf6e2c01eb77dbe3",
+    "sha256": "29061be7d955bdd99ef6b1f55c22d98902feb0ea47d9e147bcc5631fe132c6d4"
+  },
+  "QQ2008/woshipm-2008.jpg": {
+    "url": "https://image.woshipm.com/wp-files/2014/04/d9feace6b40129c8383babd8d6260cf42.jpg",
+    "sha256": "6b42b89eda3b33931ba5a16e003c9f31c1d8d2eb7821970f152b8182c399375e"
+  },
+  "Sina-QQ2008/2.jpg": {
+    "url": "https://i0.sinaimg.cn/IT/s/2008-07-08/367f894c6c2e5d51b4e7675d2f833102.jpg",
+    "sha256": "09e0a569cdaf27bf9c16afd96284ac1fc93274c0030a2522c2c6fbd9816ab886"
+  },
+  "Sina-QQ2008/beta2.jpg": {
+    "url": "https://i2.sinaimg.cn/IT/cr/2008/0410/2024726956.jpg",
+    "sha256": "c5da74302b8d86850aa14ab1d27be4cf7f16ee7dce58bae1f57e4e6c23939d04"
+  },
+  "Sina-QQ2008/beta3.jpg": {
+    "url": "https://i0.sinaimg.cn/IT/cr/2008/0410/2023684655.jpg",
+    "sha256": "e285f1986c7540b4fc49abc58ccccb63cfa10bb5001ea045a39198e4f86627d3"
+  },
+  "Sina-QQ2008/4.jpg": {
+    "url": "https://i1.sinaimg.cn/IT/s/2008-07-08/3c7ae29e15af417aa5a3e75986fe939d.jpg",
+    "sha256": "995141568e89d8387a9fec69b7126996c9777966eb32e36332266e7518950a92"
+  },
+  "Sina-QQ2008/beta11.jpg": {
+    "url": "https://i3.sinaimg.cn/IT/cr/2008/0410/2434944477.jpg",
+    "sha256": "5c458c8677eb5847875dc635af616a7f9860e721e9f0166dacdb1e1cc8801351"
+  },
+  "windows-ui-assets/Sounds/Windows XP Startup.wav": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Sounds/Windows%20XP/Windows%20XP%20Startup.wav",
+    "sha256": "8f859ebb90247036ced11db854848abe1434dc3ffdfa5795f7c5f06db9a423d5"
+  },
+  "windows-ui-assets/Sounds/Windows XP Shutdown.wav": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Sounds/Windows%20XP/Windows%20XP%20Shutdown.wav",
+    "sha256": "3d937337075a647950f6aa557bca23dea6e17cf6d14814ca7dbc55b827678a0b"
+  },
+  "windows-ui-assets/Sounds/Windows XP Logon Sound.wav": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Sounds/Windows%20XP/Windows%20XP%20Logon%20Sound.wav",
+    "sha256": "8d71fba4267fb3454030c7289079421a08fc3e773caa47107d832f855ae85396"
+  },
+  "windows-ui-assets/Sounds/Windows XP Logoff Sound.wav": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Sounds/Windows%20XP/Windows%20XP%20Logoff%20Sound.wav",
+    "sha256": "e0c0e5dea2550c8f235c0bb1584d9011a35ca23bc18597bf7ac6581efcd7b7aa"
+  },
+  "windows-ui-assets/Sounds/Windows XP Notify.wav": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Sounds/Windows%20XP/Windows%20XP%20Notify.wav",
+    "sha256": "760cdd5685008255d6e188a8c528ebcb74daf806bb24a81c2a36086df6a95c76"
+  },
+  "windows-ui-assets/Sounds/Windows XP Balloon.wav": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Sounds/Windows%20XP/Windows%20XP%20Balloon.wav",
+    "sha256": "c9de87a87b68dd754fa29f2989c240949ad9b1f0423d019ca68afcd86e107639"
+  },
+  "windows-ui-assets/Sounds/Windows XP Error.wav": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Sounds/Windows%20XP/Windows%20XP%20Error.wav",
+    "sha256": "4b51ec1b1b14889bc2c2cdad8c80dafc974d78b9292c3ccb344e44e93383cac4"
+  },
+  "windows-ui-assets/Sounds/Windows XP Recycle.wav": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Sounds/Windows%20XP/Windows%20XP%20Recycle.wav",
+    "sha256": "a8a7028f9fe989cdde61bf22b73f0ff23ae291dbf8e056bb09682a7487c49ad7"
+  },
+  "windows-ui-assets/Sounds/Windows XP Start.wav": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Sounds/Windows%20XP/Windows%20XP%20Start.wav",
+    "sha256": "d5712a8963eb3e1e181b25649ecff3080ede89c96350eb07e7d7cad429e959ea"
+  },
+  "windows-ui-assets/Cursors/arrow_m.cur": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/arrow_m.cur",
+    "sha256": "a19a7c5c46920c0e652d3b77355b4d6364ff983dfa364a4d9db6127cf049ecb6"
+  },
+  "windows-ui-assets/Cursors/beam_m.cur": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/beam_m.cur",
+    "sha256": "5bd4208d3af71da183fb05b518443fa353c8b94eb8890118e4237e0626101480"
+  },
+  "windows-ui-assets/Cursors/help_m.cur": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/help_m.cur",
+    "sha256": "5675cce8f90b9cabab9063eddc8b0724932d3be29ee9af48d0bdd82c01a2122a"
+  },
+  "windows-ui-assets/Cursors/move_m.cur": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/move_m.cur",
+    "sha256": "cd785cdab5f57dbee946db3d106021085da4cf9c0633accb4b9cc7cce5d88653"
+  },
+  "windows-ui-assets/Cursors/no_m.cur": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/no_m.cur",
+    "sha256": "eccc655f2a4590288c3044db29f41ea822af08cdb3e2d1fabd39b1d7a762450c"
+  },
+  "windows-ui-assets/Cursors/cross.cur": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/cross.cur",
+    "sha256": "27d4eb0561556a8ef1c9c4843dfdd4302b6b399a75c10ff73cad726256ca550b"
+  },
+  "windows-ui-assets/Cursors/size1_m.cur": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/size1_m.cur",
+    "sha256": "9015acfb1d3bc29444990d289204512aeb32d620ecfd7db8150147710cc16c60"
+  },
+  "windows-ui-assets/Cursors/size2_m.cur": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/size2_m.cur",
+    "sha256": "2b52fbfff6650593ac0b2cf54231254cc45928e3ea593c62b67bd3aa927a3805"
+  },
+  "windows-ui-assets/Cursors/size3_m.cur": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/size3_m.cur",
+    "sha256": "8c49a1b8b5ef6a8942d4a38d784fd25335a1773ab41c0adbf0b2ccd484cbeae6"
+  },
+  "windows-ui-assets/Cursors/size4_m.cur": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/size4_m.cur",
+    "sha256": "3908330a417512370b32f67ff5abae2e18ae138d7991a09ca398840dcc6c79f3"
+  },
+  "windows-ui-assets/Cursors/appstart.ani": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/appstart.ani",
+    "sha256": "8e737bb76dda77cd3412dcebe21f1d68e6dcdf79e8042144cec5f76eee9e1849"
+  },
+  "windows-ui-assets/Cursors/hourglas.ani": {
+    "url": "https://raw.githubusercontent.com/bartekl1/windows-ui-assets/21970f48b8f66b4d44742cb30388c1454512d681/Cursors/Windows%20XP/hourglas.ani",
+    "sha256": "157adefc707907bf7e74e3879c2f627f9f484154627a754b775f3f354484d2bf"
+  },
+  "millennium-desktop-video/fan.wav": {
+    "url": "https://raw.githubusercontent.com/cheeryeee/millennium-desktop-video/8bc05c5372970a3cfef0fbcb5e93b011e9e2e24f/story-video/assets/audio/web/selected/fan.wav",
+    "sha256": "3ec6618c219f0bacc5bcffddfb34294f84ce6e17efe261045056d0c8f7ad55a5"
+  },
+  "millennium-desktop-video/key.wav": {
+    "url": "https://raw.githubusercontent.com/cheeryeee/millennium-desktop-video/8bc05c5372970a3cfef0fbcb5e93b011e9e2e24f/story-video/assets/audio/web/selected/key.wav",
+    "sha256": "7ade4b52fa82e996a0c5839d7b6e04cd38871fe004a3c79e88c6a17decf2d8cc"
+  },
+  "millennium-desktop-video/mouse.wav": {
+    "url": "https://raw.githubusercontent.com/cheeryeee/millennium-desktop-video/8bc05c5372970a3cfef0fbcb5e93b011e9e2e24f/story-video/assets/audio/web/selected/mouse.wav",
+    "sha256": "cf41f00a814b5c48ba6393abbd76562f8846c5fd0a08593c477229e5dba3a305"
+  },
+  "millennium-desktop-video/typing.wav": {
+    "url": "https://raw.githubusercontent.com/cheeryeee/millennium-desktop-video/8bc05c5372970a3cfef0fbcb5e93b011e9e2e24f/story-video/assets/audio/web/selected/typing.wav",
+    "sha256": "d5b54d849b976ded2b00944f6caebc33ca2e2112c39dbab492028158c7a3979c"
+  }
+}

@@ -1,0 +1,25 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[{"id":"mom","name":"妈妈","avatar":"url(ping/yao.png) center/cover"},{"id":"zhou","name":"周格","avatar":"old1"}],"groups":[{"id":"rescue","name":"南湾现场","announcement":"先保留原图，再确认窗牌。","members":[{"id":"mom","name":"妈妈","role":"管理员"},{"id":"zhou","name":"周格","role":"成员"},{"id":"man","name":"许满","role":"成员"}]}]}
+  }},
+  {"target":"desktop.qq","double":true},{"wait":900},
+  {"app":"qq","verb":"open","data":{"id":"rescue"}},{"wait":800},
+  {"app":"qq","verb":"send","data":{"text":"右鞋拆开后，鞋底里有没有六块钱？只回有或没有。"}},
+  {"wait":1500},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"门里没有马上回。警察听见里面有人翻抽屉。"}},
+  {"wait":1500},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"老许回：有。左鞋里藏的六块，我拿指甲剪拆了半晚上。"}},
+  {"wait":1500},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","groupId":"rescue","text":"这句话只有我爸知道。他找我那几年，一直说那六块钱是我第一次寄信的邮票钱。"}},
+  {"wait":1600},
+  {"camera":"cut","target":"qq.title","zoom":1.18,"offset":[0,35]},
+  {"wait":850},
+  {"target":"desktop.gpt","double":true},{"wait":800},
+  {"camera":"cut","target":"gpt.input","zoom":1.42,"offset":[0,-105]},
+  {"app":"gpt","verb":"reply","data":{"text":"六块钱和右鞋细节在两个窗口同时出现，身份核验成立。但门内的人仍在控制信息顺序：先让你们相信，再决定给不给现场。"}},
+  {"wait":2300},
+  {"app":"gpt","verb":"reply","data":{"text":"现在不要再问他是谁。让妈妈只发一句：把门打开，警察在门外。下一次回话只记录开门时间，不再提供任何新的旧记忆。"}},
+  {"wait":2400},
+  {"camera":"move","target":"gpt.input","zoom":1,"duration":0.9},{"wait":900}
+]

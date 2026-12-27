@@ -8,7 +8,8 @@ from tempfile import TemporaryDirectory
 
 from cast_manager import DEFAULT_CAST, CastLibrary, sync_playwright
 from cast_manager_check import OUT, Driver
-from retake import FPS, STEP, Shelf
+from manual_record import FPS
+from retake import Shelf
 from studio_verify import audit
 
 
@@ -109,7 +110,7 @@ def marks(d, first, end):
     d.click("selectAll")
     for name, val in (("first", first), ("end", end)):
         n = d.p.locator(f'.edit-stage [name="{name}"]')
-        n.fill(f"{val / FPS:.2f}")
+        n.fill(f"{val / FPS:.3f}")
         n.press("Enter")
     assert int(d.p.locator("[name=inMark]").input_value()) == first
     assert int(d.p.locator("[name=outMark]").input_value()) == end
@@ -204,7 +205,13 @@ def review(browser, folder, extended):
     if extended:
         second_pass(d, new, source, at)
         extras(d, original, source)
-    d.send("finish")
+    d.click("finish")
+    # The other computer is intentionally absent. Preserve its pending message
+    # through the same confirmation as the normal authoring workflow.
+    if d.p.locator('dialog[open] [data-action="confirm"]').count():
+        assert "未送达" in d.p.locator("dialog[open]").inner_text()
+        d.click("confirm")
+    d.pump()
     assert all(digest(path) == old for path, old in refs.items())
     m.close()
 
@@ -215,7 +222,7 @@ def second_pass(d, recent, source, at):
     configure(d, countdown=3, typing="rhythm", enter=True)
     # The first pass finished typing early and sent late. At the old send time
     # its draft must still be visible, including during the countdown.
-    start = at // STEP
+    start = int(at * FPS / 1000)
     marks(d, start, source["frames"] - 8)
     d.send("retake")
     job = m.retake

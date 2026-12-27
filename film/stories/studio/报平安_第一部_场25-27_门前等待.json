@@ -1,0 +1,27 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{
+    "w11":{"id":"man","name":"许满","contacts":[{"id":"mom","name":"妈妈","avatar":"url(ping/yao.png) center/cover"},{"id":"zhou","name":"周格","avatar":"old1"}],"groups":[{"id":"rescue","name":"南湾现场","announcement":"先保留原图，再确认窗牌。","members":[{"id":"mom","name":"妈妈","role":"管理员"},{"id":"zhou","name":"周格","role":"成员"},{"id":"man","name":"许满","role":"成员"}]}]}
+  }},
+  {"target":"desktop.qq","double":true},{"wait":900},
+  {"app":"qq","verb":"open","data":{"id":"rescue"}},{"wait":800},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"我已经把手机贴在门边。警察让里面的人自己开门。"}},
+  {"wait":1300},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"门里问：你们到底从哪儿知道六块钱？"}},
+  {"wait":1500},
+  {"app":"qq","verb":"send","data":{"text":"不要回答来源。只回：警察在门外，开门。"}},
+  {"wait":1500},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","groupId":"rescue","text":"老许的旧电话刚刚又响了一次。不是门里的号码。"}},
+  {"wait":1500},
+  {"app":"qq","verb":"incoming","data":{"from":"mom","groupId":"rescue","text":"门锁动了。先别发任何新信息。"}},
+  {"wait":1600},
+  {"camera":"cut","target":"qq.title","zoom":1.18,"offset":[0,35]},
+  {"wait":850},
+  {"target":"desktop.gpt","double":true},{"wait":800},
+  {"camera":"cut","target":"gpt.input","zoom":1.42,"offset":[0,-105]},
+  {"app":"gpt","verb":"reply","data":{"text":"门锁开始动作后，不要再让对方通过聊天选择信息。现场的下一条证据应该来自门口，而不是来自回话。"}},
+  {"wait":2300},
+  {"app":"gpt","verb":"reply","data":{"text":"记录时间：23点36分。把旧电话的来电记录和开门时间分开保存。有人可能在门外，也可能正在用另一个窗口观察你们。"}},
+  {"wait":2400},
+  {"camera":"move","target":"gpt.input","zoom":1,"duration":0.9},{"wait":900}
+]

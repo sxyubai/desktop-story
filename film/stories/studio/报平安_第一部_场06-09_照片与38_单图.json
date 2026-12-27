@@ -1,0 +1,14 @@
+[
+  {"system":"w11"},
+  {"qqAccounts":{"w11":{"id":"man","name":"许满","contacts":[{"id":"mom","name":"妈妈","avatar":"url(ping/yao.png) center/cover"},{"id":"zhou","name":"周格","avatar":"old1"}]},"xp":{"id":"mom","name":"妈妈","contacts":[{"id":"man","name":"许满","avatar":"old1"},{"id":"zhou","name":"周格","avatar":"old1"}]}}},
+  {"target":"desktop.remote","double":true},{"wait":700},{"remote":"xp"},
+  {"importAsset":{"source":"baopingan01/bridge.png","destination":"D:/bridge.png"}},
+  {"app":"qq","verb":"open","data":{"id":"man"}},{"wait":900},{"target":"qq.chooseFile"},{"wait":420},{"target":"qq.pick.item.D"},{"wait":350},{"target":"qq.pick.item.bridge.png"},{"wait":420},{"target":"qq.pick.send"},{"wait":1800},
+  {"remote":"host"},{"qqWait":{"id":"mom","count":1}},{"target":"desktop.qq","double":true},{"wait":750},{"camera":"cut","target":"qq.title","zoom":1.25,"offset":[0,35]},
+  {"wait":1200},{"app":"qq","verb":"incoming","data":{"from":"mom","text":"蓝包，橘袖箍。周格说这孩子不在海风班名单里。"}},{"wait":1500},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","text":"两套窗牌对不上。旧图是西一东二，今天照片正好反了。"}},{"wait":1600},{"app":"qq","verb":"send","data":{"text":"先别按旧的55。把今天牌子上的数字报给我。"}},{"wait":1400},
+  {"app":"qq","verb":"incoming","data":{"from":"zhou","text":"左牌亮38，右牌空着。车站箭头朝右。"}},{"wait":1500},{"camera":"move","target":"qq.title","zoom":1,"duration":0.8},{"wait":800},
+  {"target":"desktop.gpt","double":true},{"wait":700},{"camera":"cut","target":"gpt.input","zoom":1.42,"offset":[0,-105]},{"app":"gpt","verb":"reply","data":{"text":"38 是现场刚出现的数字。答疑窗口提前说55，说明它读取的是旧记录，不是现场。"}},{"wait":2600},{"app":"gpt","verb":"reply","data":{"text":"蓝包孩子正在移动，东窗有敲击。不要让孩子被引到西口。"}},{"wait":2600},{"camera":"move","target":"gpt.input","zoom":1,"duration":0.9},{"wait":900}
+]
+
+

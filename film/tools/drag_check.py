@@ -5,10 +5,15 @@ with sync_playwright() as pw:
     browser,page,studio,win,xp,errors=prepare(pw)
     def run(*steps):
         run_actions(page,list(steps),studio=studio)
-    def drag(src,dst,effect="copy"):
+    def drag(src,dst,effect=None):
         print(src,"→",dst,flush=True)
+        before=len(page.music_track.effects)
         run({"dragFrom":src,"dragTo":dst,"effect":effect,"duration":.24})
         page.wait_for_timeout(250)
+        sounds=[e for e in page.music_track.effects[before:] if e["kind"] in ("click","release")]
+        assert [e["kind"] for e in sounds]==["click","release"],sounds
+        assert sounds[0]["pair"]==sounds[1]["pair"] and sounds[1]["at"]-sounds[0]["at"]>=230,sounds
+        assert sounds[0].get("sample")==sounds[1].get("sample")
     def seed(frame):
         frame.evaluate("""()=>{
             const f=desktop.files
@@ -18,18 +23,39 @@ with sync_playwright() as pw:
         }""")
         page.wait_for_timeout(350)
 
+    page.music_track.start()
     for os in ["xp","w11"]:
         frame=studio.select(os)
+        frame.evaluate("()=>{desktop.director.sound(.4);desktop.xpSound?.set({input:.4})}")
         seed(frame)
-        drag("desktop.item.说明.txt","desktop.item.归档","move")
+        before=frame.evaluate("desktop.files.stat(desktop.files.desktop+'/说明.txt').id")
+        drag("desktop.item.说明.txt","desktop.item.归档")
+        assert frame.evaluate("desktop.files.stat(desktop.files.desktop+'/归档/说明.txt').id")==before
         assert frame.evaluate("""()=>{
           const f=desktop.files
           return !f.exists(f.desktop+'/说明.txt')&&f.exists(f.desktop+'/归档/说明.txt')
         }""")
-        drag("desktop.item.测试.wav","desktop.item.归档")
+        drag("desktop.item.测试.wav","desktop.item.归档","copy")
         assert frame.evaluate("""()=>{
           const f=desktop.files
           return f.read(f.desktop+'/测试.wav').toBase64()===f.read(f.desktop+'/归档/测试.wav').toBase64()
+        }""")
+        # Hold Ctrl before pressing an already selected item; releasing the drag must not deselect it early.
+        frame.evaluate("desktop.files.write(desktop.files.desktop+'/留存.txt','保留')")
+        tile=frame.locator('[data-control="desktop.item.留存.txt"]')
+        tile.click()
+        page.keyboard.down("Control")
+        try:
+            tile.hover()
+            page.mouse.down()
+            page.mouse.move(*frame.evaluate("desktop.drag.point('desktop.item.归档')"),steps=8)
+            assert frame.evaluate("desktop.drag.preview()?.effect")== "copy"
+            page.mouse.up()
+        finally:
+            page.keyboard.up("Control")
+        assert frame.evaluate("""()=>{
+            const f=desktop.files,d=f.desktop
+            return f.stat(d+'/留存.txt').id!==f.stat(d+'/归档/留存.txt').id
         }""")
         run({"app":"music"},{"wait":450},{"target":"music.title","dx":360})
         drag("desktop.item.测试.wav","music.list")
@@ -63,6 +89,7 @@ with sync_playwright() as pw:
     win.evaluate("document.getElementById('testInbox').remove()")
     click(win,"gpt.removeFile")
     run({"file":"mkdir","args":["D:/妈妈"]},
+        {"file":"write","args":["D:/妈妈/跨盘.txt","跨盘移动"]},
         {"file":"link","args":["D:/妈妈/爸爸唱歌.wav","dad2008"]},
         {"file":"write","args":["D:/妈妈/儿歌光盘封面.txt","末曲  ______"]},
         {"app":"files","verb":"open","data":{"path":"D:/妈妈"}},{"wait":600})
@@ -82,7 +109,12 @@ with sync_playwright() as pw:
     page.mouse.up()
     assert not story(win).locator('[data-control="gpt.removeFile"]').count()
     drag("files.item.爸爸唱歌.wav","desktop.grid")
-    assert win.evaluate("desktop.files.exists(desktop.files.desktop+'/爸爸唱歌.wav')")
+    assert win.evaluate("""()=>{
+      const f=desktop.files
+      return f.stat('D:/妈妈/爸爸唱歌.wav').id!==f.stat(f.desktop+'/爸爸唱歌.wav').id
+    }""")
+    drag("files.item.跨盘.txt","desktop.grid","move")
+    assert win.evaluate("!desktop.files.exists('D:/妈妈/跨盘.txt')&&desktop.files.exists(desktop.files.desktop+'/跨盘.txt')")
     try:
         drag("files.item.爸爸唱歌.wav","desktop.grid")
     except RuntimeError as exc:
@@ -93,6 +125,8 @@ with sync_playwright() as pw:
     page.screenshot(path=OUT/"drag-draft.png")
     assert not win.evaluate("desktop.apps.send('gpt','state').length")
     click(win,"gpt.send")
+    assert win.evaluate("desktop.apps.send('gpt','state').map(m=>m.role)")==["user"]
+    win.evaluate("desktop.apps.send('gpt','inspectAudio',{lastAttachment:true})")
     win.wait_for_function("desktop.apps.send('gpt','state').at(-1)?.result?.seconds===7")
     assert not xp.evaluate("desktop.files.exists(desktop.files.desktop+'/爸爸唱歌.wav')")
     assert not errors,errors

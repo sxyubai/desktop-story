@@ -1,0 +1,31 @@
+{
+  "setup":[
+  {"system":"w11"},
+  {"computers":{"w11":{"os":"w11","user":"许满","clock":"2026-08-16T20:31:50","theme":"dark",
+    "hidden":["desktop.wechat","desktop.video","desktop.reader","desktop.music","desktop.remote"],
+    "qq":{"id":"man","name":"许满","contacts":[{"id":"ma","name":"妈"},{"id":"yao","name":"遥哥·修图","avatar":"url(ping/yao.png) center/cover"}]}}}},
+  {"file":"mkdir","args":["D:/旧硬盘备份"]},
+  {"file":"mkdir","args":["D:/旧硬盘备份/妈妈"]},
+  {"importAsset":{"source":"报平安/第01集_爸爸唱歌_2008.wav","destination":"D:/旧硬盘备份/妈妈/爸爸唱歌_2008.wav","metadata":{"created":"2008-08-16T20:35:00+08:00","modified":"2008-08-16T20:35:00+08:00"}}},
+  {"importAsset":{"source":"报平安/第01集_儿歌光盘封面.png","destination":"D:/旧硬盘备份/儿歌光盘封面.png"}},
+  {"app":"gpt"},{"wait":450},
+  {"app":"files","verb":"open","data":{"path":"D:/旧硬盘备份/妈妈"}},{"wait":700},
+  {"target":"files.title","dx":-122,"dy":-48,"duration":0.72},{"wait":420},
+  {"app":"photo","verb":"open","data":{"path":"D:/旧硬盘备份/儿歌光盘封面.png"}},{"wait":720},
+  {"target":"photo.title","dx":286,"dy":8,"duration":0.8},{"wait":4700},
+  {"target":"photo.min"},{"wait":490},
+  {"dragFrom":"files.item.爸爸唱歌_2008.wav","dragTo":"gpt.composer","duration":0.95},
+  {"camera":"move","point":[723,374],"zoom":1.32,"duration":1.65},
+  {"wait":500},{"target":"gpt.input"},
+  {"target":"gpt.input","compose":[["zher","这儿","折耳"],["jianguo","剪过","见过"],["ma","吗","妈"],["","？"]]},
+  {"wait":480},{"target":"gpt.send"},{"wait":950},
+  {"app":"gpt","verb":"inspectAudio","data":{"lastAttachment":true}},
+  {"target":"gpt.audio.1"}
+  ],
+  "afterReplay":[
+  {"app":"gpt","verb":"reply","data":{"text":"广播还在。只凭七秒，分不清挂断还是剪过。","cps":13}},
+  {"wait":3770},{"camera":"move","point":[725,425],"zoom":1.62,"duration":1.55},{"target":"gpt.input"},
+  {"target":"gpt.input","compose":[["wo","我","握"],["dangshi","当时","当世"],["yiwei","以为","意味"],["ta","他","她"],["mingtian","明天","明田"],["haihui","还会","还回"],["jiezhe","接着","借着"],["chang","唱","长"],["","。"]]},
+  {"wait":4200}
+]
+}

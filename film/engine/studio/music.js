@@ -80,6 +80,7 @@ window.installMusic=(panel,xp,show)=>{
     })
   }
   desktop.drag.target(panel.querySelector('main'),'music.list',{
+    label:'添加到播放列表',
     accept:data=>desktop.transfer.accepts(data,item=>!item.dir&&desktop.apps.supports('music',item))&&'copy',
     drop(data){
       const files=desktop.transfer.resolve(data)

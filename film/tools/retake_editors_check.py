@@ -138,6 +138,7 @@ def input_test(b, temp):
     p.keyboard.press("a")
     assert frame.evaluate("desktop.snapshot().note") == "见面"
     control(frame, "note.close").click()
+    control(frame, "note.confirm.discard").click()
     p.wait_for_timeout(290)
     frame.evaluate("""()=>{
       desktop.apps.send('wechat','launch')

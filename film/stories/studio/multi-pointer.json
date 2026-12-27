@@ -1,0 +1,27 @@
+[
+  {"file":"mkdir","args":["D:/并行操作"]},
+  {"file":"mkdir","args":["D:/并行操作/归档 A"]},
+  {"file":"mkdir","args":["D:/并行操作/归档 B"]},
+  {"file":"write","args":["D:/并行操作/线索 A.txt","第一份虚构文件"]},
+  {"file":"write","args":["D:/并行操作/线索 B.txt","第二份虚构文件"]},
+  {"app":"files","verb":"open","data":{"path":"D:/并行操作"}},
+  {"wait":800},
+  {"pointers":[
+    {"at":0,"id":"guest","type":"move","x":150,"y":100},
+    {"at":0,"id":"assistant","type":"move","x":740,"y":420},
+    {"at":950,"id":"guest","type":"move","target":"files.item.线索 A.txt","smooth":true},
+    {"at":950,"id":"assistant","type":"move","target":"files.item.线索 B.txt","smooth":true},
+    {"at":1350,"id":"guest","type":"down","target":"files.item.线索 A.txt"},
+    {"at":1350,"id":"assistant","type":"down","target":"files.item.线索 B.txt"},
+    {"at":2550,"id":"guest","type":"move","target":"files.item.归档 A","smooth":true},
+    {"at":2550,"id":"assistant","type":"move","target":"files.item.归档 B","smooth":true},
+    {"at":3700,"id":"guest","type":"up","target":"files.item.归档 A"},
+    {"at":3700,"id":"assistant","type":"up","target":"files.item.归档 B"},
+    {"at":4450,"id":"guest","type":"move","x":150,"y":100,"smooth":true},
+    {"at":4450,"id":"assistant","type":"move","x":740,"y":420,"smooth":true}
+  ]},
+  {"file":"exists","args":["D:/并行操作/线索 A.txt"],"expect":false},
+  {"file":"exists","args":["D:/并行操作/线索 B.txt"],"expect":false},
+  {"file":"exists","args":["D:/并行操作/归档 A/线索 A.txt"],"expect":true},
+  {"file":"exists","args":["D:/并行操作/归档 B/线索 B.txt"],"expect":true}
+]

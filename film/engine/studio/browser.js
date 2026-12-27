@@ -3,7 +3,7 @@
   const host=desktop,fs=host.files,{node,button,panel,xp}=host.ui
   const icon=host.icons.get('desktop.browser')?.icon.cloneNode(true)
   if(!icon)return
-  const ui=panel({id:'web',label:xp?'Internet Explorer':'Microsoft Edge',icon,shortcut:false,
+  const ui=panel({id:'web',label:xp?'Internet Explorer':'Microsoft Edge',icon,nativeShortcut:'browser',
     x:125,y:42,width:960,height:590,minWidth:565,minHeight:320})
   const tabs=node('div','web-tabs'),bar=node('div','sys-tools'),input=node('input')
   const favorites=node('div','web-favorites'),page=node('section','web-page'),drawer=node('aside','web-drawer')
@@ -89,8 +89,26 @@
     side('downloads',true)
     return f.path
   }
+  // Follow the original file id even if another file takes its old path.
+  const downloadRows=new Map()
+  function refreshDownloads(){
+    for(const item of downloads){
+      const path=item.ref?.machine===fs.machineId?fs.pathOf(item.ref.id):null
+      item.path=path
+      if(path)item.name=fs.stat(path).name
+      const row=downloadRows.get(item)
+      if(!row)continue
+      row.open.textContent=path?item.name:item.name+'（已移除）'
+      row.open.title=path||'文件已移除'
+      row.open.disabled=row.reveal.disabled=!path
+    }
+  }
+  fs.subscribe(({op})=>{
+    if(openPanel==='downloads'&&!['stage','mkdir','write','link','properties'].includes(op))refreshDownloads()
+  })
   function side(key,force=false){
     openPanel=force||key!==openPanel?key:''
+    downloadRows.clear()
     drawer.replaceChildren();drawer.hidden=!openPanel
     if(!openPanel)return
     const head=node('header')
@@ -104,13 +122,15 @@
       const b=ctrl(key+'.'+i,item.name||item.title,()=>item.ref?host.apps.open(item):go(item.url))
       row.append(b)
       if(item.ref){
-        if(fs.pathOf(item.ref.id))host.drag.file(b,()=>item.ref)
-        else b.disabled=true
-        row.append(ctrl('reveal.'+i,'位置',()=>host.apps.send('files','reveal',item)))
+        host.drag.file(b,()=>item.ref)
+        const reveal=ctrl('reveal.'+i,'位置',()=>host.apps.send('files','reveal',item))
+        downloadRows.set(item,{open:b,reveal})
+        row.append(reveal)
       }else if(key==='bookmarks')row.append(ctrl('remove.'+i,'×',()=>{marks.splice(i,1);render()}))
       else row.append(node('small','',item.time))
       drawer.append(row)
     })
+    if(key==='downloads')refreshDownloads()
     if(rows.length)drawer.append(ctrl('clear.'+key,'清空记录',()=>{rows.length=0;render()}))
   }
   function results(query){
@@ -173,7 +193,10 @@
     }
     if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
   })
-  const state=()=>structuredClone({tabs:models,active,marks,history,downloads,serial})
+  function state(){
+    refreshDownloads()
+    return structuredClone({tabs:models,active,marks,history,downloads,serial})
+  }
   host.session.register('web',{save:()=>({...state(),sites}),load(data){
     ;({tabs:models,active,marks,history,downloads,serial,sites}=structuredClone(data))
     openPanel='';render()
